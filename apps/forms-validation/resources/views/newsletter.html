@@ -1,0 +1,26 @@
+{% extends "layout" %}
+{% block title %}Newsletter{% endblock %}
+{% block content %}
+    <h1>Newsletter</h1>
+    <section id="subscribe">
+        <h2>Subscribe</h2>
+        <form method="post" action="/newsletter/subscribe" novalidate>
+            {{ csrf_field() }}
+            <label for="subscribe-email">Email</label>
+            <input id="subscribe-email" name="email" value="{{ old('email', '') }}">
+            {% if error('email', form='subscribe') %}<p class="error" id="subscribe-error">{{ error('email', form='subscribe') }}</p>{% endif %}
+            <button type="submit">Subscribe</button>
+        </form>
+    </section>
+    <section id="unsubscribe">
+        <h2>Unsubscribe</h2>
+        <form method="post" action="/newsletter/unsubscribe" novalidate>
+            {{ csrf_field() }}
+            <label for="reason">Reason</label>
+            <input id="reason" name="reason" value="{{ old('reason', '') }}">
+            {% if error('reason', form='unsubscribe') %}<p class="error" id="unsubscribe-error">{{ error('reason', form='unsubscribe') }}</p>{% endif %}
+            <button type="submit">Unsubscribe</button>
+        </form>
+    </section>
+    <p id="unnamed-errors">{{ errors|length }} unnamed errors</p>
+{% endblock %}

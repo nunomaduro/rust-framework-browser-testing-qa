@@ -1,0 +1,36 @@
+{% extends "layout" %}
+{% block title %}Fields{% endblock %}
+{% block content %}
+    <h1>Field states</h1>
+    <form id="states" onsubmit="event.preventDefault(); document.getElementById('sent').textContent = new URLSearchParams(new FormData(this)).toString();">
+        <label for="enabled">Enabled</label><input id="enabled" name="enabled" value="on">
+        <label for="disabled">Disabled</label><input id="disabled" name="disabled" value="off" disabled>
+        <label for="readonly">Read-only</label><input id="readonly" name="readonly" value="fixed" readonly>
+        <fieldset id="locked" disabled>
+            <legend>Locked section <input id="in-legend" name="in_legend" value="legend"></legend>
+            <input id="in-fieldset" name="in_fieldset" value="locked">
+            <button type="button" id="locked-button">Locked button</button>
+        </fieldset>
+        <button type="button" aria-disabled="true" id="aria-button">Aria disabled</button>
+        <label><input type="checkbox" id="partial" name="partial"> Partly selected</label>
+        <label><input type="checkbox" id="checked-box" name="checked_box" checked> Checked from the start</label>
+        <select id="size" name="size">
+            <option value="s">Small</option>
+            <option value="m" selected>Medium</option>
+            <option value="l">Large</option>
+            <option value="xl" disabled>Extra large</option>
+        </select>
+        <label for="hidden-input" class="hidden">Hidden</label><input id="hidden-input" name="secret" value="shh" type="hidden">
+        <input id="invisible" name="invisible" style="visibility: hidden" value="ghost">
+        <label for="notes">Notes</label><textarea id="notes" name="notes">Line one</textarea>
+        <label for="toggle-target">Toggle target</label><input id="toggle-target" name="toggle_target" value="">
+        <button type="button" id="toggle" onclick="const f = document.getElementById('toggle-target'); f.disabled = !f.disabled; this.textContent = f.disabled ? 'Enable field' : 'Disable field';">Disable field</button>
+        <button type="button" id="unlock" onclick="document.getElementById('locked').disabled = false">Unlock section</button>
+        <label for="when">Time</label><input id="when" name="when" type="time">
+        <label for="shade">Shade</label><input id="shade" name="shade" type="color" value="#000000">
+        <label for="volume">Volume</label><input id="volume" name="volume" type="range" min="0" max="10">
+        <button type="submit">Send fields</button>
+    </form>
+    <p id="sent"></p>
+    <script>document.getElementById('partial').indeterminate = true;</script>
+{% endblock %}

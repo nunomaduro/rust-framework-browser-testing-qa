@@ -1,0 +1,20 @@
+{% extends "layout" %}
+{% block title %}Welcome{% endblock %}
+{% block content %}
+    <h1>Welcome, {{ form.name }}</h1>
+    <dl id="received">
+        <dt>Name</dt><dd id="name">{{ form.name }}</dd>
+        <dt>Email</dt><dd id="email">{{ form.email }}</dd>
+        <dt>Age</dt><dd id="age">{{ form.age }}</dd>
+        <dt>Website</dt><dd id="website">{{ form.website or 'none' }}</dd>
+        <dt>Birthday</dt><dd id="birthday">{{ form.birthday or 'none' }}</dd>
+        <dt>Color</dt><dd id="color">{{ form.color }}</dd>
+        <dt>Plan</dt><dd id="plan">{{ form.plan }}</dd>
+        <dt>Roles</dt><dd id="roles">{{ form.roles|join(', ') or 'none' }}</dd>
+        <dt>Interests</dt><dd id="interests">{{ form.interests|join(', ') }}</dd>
+        <dt>Contact</dt><dd id="contact">{{ form.contact }}</dd>
+        <dt>Phone</dt><dd id="phone">{{ form.phone or 'none' }}</dd>
+        <dt>Bio</dt><dd id="bio">{{ form.bio or 'none' }}</dd>
+        <dt>Coupon</dt><dd id="coupon">{{ form.coupon or 'none' }}</dd>
+    </dl>
+{% endblock %}

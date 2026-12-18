@@ -1,0 +1,107 @@
+{% extends "layout" %}
+{% block title %}Sign up{% endblock %}
+{% block content %}
+    <h1>Sign up</h1>
+    {% if errors %}
+        <div id="summary" role="alert">
+            <p>{{ errors|length }} fields need fixing</p>
+            <ul>
+                {% for field, messages in errors|items %}<li data-field="{{ field }}">{{ messages[0] }}</li>{% endfor %}
+            </ul>
+        </div>
+    {% endif %}
+    <form method="post" action="/signup" novalidate>
+        {{ csrf_field() }}
+        <label for="name">Name</label>
+        <input id="name" name="name" value="{{ old('name', '') }}">
+        {% if error('name') %}<p class="error" id="name-error">{{ error('name') }}</p>{% endif %}
+
+        <label for="email">Email</label>
+        <input id="email" name="email" type="email" value="{{ old('email', '') }}">
+        {% if error('email') %}<p class="error" id="email-error">{{ error('email') }}</p>{% endif %}
+
+        <label for="age">Age</label>
+        <input id="age" name="age" type="number" value="{{ old('age', '') }}">
+        {% if error('age') %}<p class="error" id="age-error">{{ error('age') }}</p>{% endif %}
+
+        <label for="website">Website</label>
+        <input id="website" name="website" type="url" value="{{ old('website', '') }}">
+        {% if error('website') %}<p class="error" id="website-error">{{ error('website') }}</p>{% endif %}
+
+        <label for="birthday">Birthday</label>
+        <input id="birthday" name="birthday" type="date" value="{{ old('birthday', '') }}">
+        {% if error('birthday') %}<p class="error" id="birthday-error">{{ error('birthday') }}</p>{% endif %}
+
+        <label for="color">Favorite color</label>
+        <input id="color" name="color" type="text" value="{{ old('color', '#336699') }}">
+        {% if error('color') %}<p class="error" id="color-error">{{ error('color') }}</p>{% endif %}
+
+        <label for="plan">Plan</label>
+        <select id="plan" name="plan">
+            <option value="">Choose a plan</option>
+            {% for value, label in [("free", "Free"), ("pro", "Pro"), ("team", "Team"), ("enterprise", "Enterprise")] %}
+                <option value="{{ value }}" {% if old('plan', '') == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
+        {% if error('plan') %}<p class="error" id="plan-error">{{ error('plan') }}</p>{% endif %}
+
+        <label for="roles">Roles</label>
+        <select id="roles" name="roles[]" multiple>
+            {% for value in ["admin", "editor", "viewer", "owner"] %}
+                <option value="{{ value }}" {% if value in old('roles', []) %}selected{% endif %}>{{ value|capitalize }}</option>
+            {% endfor %}
+        </select>
+        {% if error('roles') %}<p class="error" id="roles-error">{{ error('roles') }}</p>{% endif %}
+        {% for i in range(4) %}{% if error('roles.' ~ i) %}<p class="error" id="roles-error">{{ error('roles.' ~ i) }}</p>{% endif %}{% endfor %}
+
+        <fieldset id="interests">
+            <legend>Interests</legend>
+            {% for value in ["rust", "php", "go", "js", "cobol"] %}
+                <label><input type="checkbox" name="interests[]" value="{{ value }}" {% if value in old('interests', []) %}checked{% endif %}> {{ value|upper }}</label>
+            {% endfor %}
+        </fieldset>
+        {% if error('interests') %}<p class="error" id="interests-error">{{ error('interests') }}</p>{% endif %}
+        {% for i in range(5) %}{% if error('interests.' ~ i) %}<p class="error" id="interests-error">{{ error('interests.' ~ i) }}</p>{% endif %}{% endfor %}
+
+        <fieldset>
+            <legend>Contact me by</legend>
+            <label><input type="radio" name="contact" value="email" {% if old('contact', 'email') == 'email' %}checked{% endif %}> Email</label>
+            <label><input type="radio" name="contact" value="phone" {% if old('contact', '') == 'phone' %}checked{% endif %}> Phone</label>
+            <label><input type="radio" name="contact" value="pigeon" {% if old('contact', '') == 'pigeon' %}checked{% endif %}> Pigeon</label>
+        </fieldset>
+        {% if error('contact') %}<p class="error" id="contact-error">{{ error('contact') }}</p>{% endif %}
+
+        <div id="phone-field" class="{% if old('contact', 'email') != 'phone' %}hidden{% endif %}">
+            <label for="phone">Phone</label>
+            <input id="phone" name="phone" value="{{ old('phone', '') }}">
+        </div>
+        {% if error('phone') %}<p class="error" id="phone-error">{{ error('phone') }}</p>{% endif %}
+
+        <label for="bio">Bio</label>
+        <textarea id="bio" name="bio" maxlength="250">{{ old('bio', '') }}</textarea>
+        <p id="bio-count"><span id="bio-length">0</span>/200</p>
+        {% if error('bio') %}<p class="error" id="bio-error">{{ error('bio') }}</p>{% endif %}
+
+        <label for="coupon">Coupon</label>
+        <input id="coupon" name="coupon" value="{{ old('coupon', '') }}">
+        {% if error('coupon') %}<p class="error" id="coupon-error">{{ error('coupon') }}</p>{% endif %}
+
+        <label><input type="checkbox" id="terms" name="terms" value="yes"> I accept the terms</label>
+        {% if error('terms') %}<p class="error" id="terms-error">{{ error('terms') }}</p>{% endif %}
+
+        <button type="submit" id="submit" disabled>Create my account</button>
+        <button type="reset">Start over</button>
+    </form>
+    <script>
+        const form = document.querySelector('form');
+        const toggle = () => {
+            document.getElementById('submit').disabled = !document.getElementById('terms').checked;
+            document.getElementById('phone-field').classList.toggle('hidden', form.contact.value !== 'phone');
+            document.getElementById('bio-length').textContent = document.getElementById('bio').value.length;
+        };
+        form.addEventListener('input', toggle);
+        form.addEventListener('change', toggle);
+        form.addEventListener('reset', () => setTimeout(toggle, 0));
+        toggle();
+    </script>
+{% endblock %}
