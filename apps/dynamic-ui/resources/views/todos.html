@@ -1,0 +1,35 @@
+{% extends "layout" %}
+{% block title %}Todos{% endblock %}
+{% block content %}
+<h1>Todos</h1>
+<form id="add"><label for="new-todo">New todo</label><input id="new-todo" name="new_todo"><button>Add</button></form>
+<ul id="todos"></ul>
+<p id="left">0 items left</p>
+<button id="clear-done">Clear completed</button>
+<script>
+    const load = () => JSON.parse(localStorage.getItem('todos') ?? '[]');
+    let todos = load();
+    const save = () => { localStorage.setItem('todos', JSON.stringify(todos)); render(); };
+    const render = () => {
+        const list = document.getElementById('todos');
+        list.replaceChildren(...todos.map((todo, index) => {
+            const item = document.createElement('li');
+            item.className = todo.done ? 'done' : '';
+            item.dataset.test = `todo-${index}`;
+            item.innerHTML = `<input type="checkbox" id="todo-${index}" ${todo.done ? 'checked' : ''}><label for="todo-${index}"></label> <button class="remove" aria-label="Remove ${index}">×</button>`;
+            item.querySelector('label').textContent = todo.text;
+            item.querySelector('input').addEventListener('change', () => { todo.done = !todo.done; save(); });
+            item.querySelector('.remove').addEventListener('click', () => { todos.splice(index, 1); save(); });
+            return item;
+        }));
+        document.getElementById('left').textContent = `${todos.filter((todo) => !todo.done).length} items left`;
+    };
+    document.getElementById('add').addEventListener('submit', (event) => {
+        event.preventDefault();
+        const input = document.getElementById('new-todo');
+        if (input.value.trim()) { todos.push({ text: input.value.trim(), done: false }); input.value = ''; save(); }
+    });
+    document.getElementById('clear-done').addEventListener('click', () => { todos = todos.filter((todo) => !todo.done); save(); });
+    render();
+</script>
+{% endblock %}

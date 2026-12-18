@@ -1,0 +1,27 @@
+{% extends "layout" %}
+{% block title %}Board{% endblock %}
+{% block content %}
+<h1>Board</h1>
+{% for column, cards in [("todo", ["Design", "Build", "Test"]), ("doing", []), ("done", [])] %}
+<div class="column" id="{{ column }}" data-test="column-{{ column }}"><h2>{{ column|capitalize }}</h2>
+    {% for card in cards %}<div class="card" draggable="true" id="card-{{ card|lower }}">{{ card }}</div>{% endfor %}
+</div>
+{% endfor %}
+<p id="moves">0 moves</p>
+<p id="last-move">Nothing moved</p>
+<script>
+    let moves = 0;
+    document.querySelectorAll('.card').forEach((card) => card.addEventListener('dragstart', (event) => { event.dataTransfer.setData('text/plain', card.id); }));
+    document.querySelectorAll('.column').forEach((column) => {
+        column.addEventListener('dragover', (event) => event.preventDefault());
+        column.addEventListener('drop', (event) => {
+            event.preventDefault();
+            const card = document.getElementById(event.dataTransfer.getData('text/plain'));
+            if (!card || card.parentElement === column) return;
+            column.append(card);
+            document.getElementById('moves').textContent = `${++moves} moves`;
+            document.getElementById('last-move').textContent = `${card.textContent} moved to ${column.id}`;
+        });
+    });
+</script>
+{% endblock %}

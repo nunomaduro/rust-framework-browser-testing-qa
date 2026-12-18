@@ -1,0 +1,27 @@
+{% extends "layout" %}
+{% block title %}Accordion{% endblock %}
+{% block content %}
+<h1>Questions</h1>
+<label><input type="checkbox" id="multiple"> Allow several open</label>
+<div id="faq">
+    {% for q, a in [("Shipping", "Ships in 2 days."), ("Returns", "Free within 30 days."), ("Warranty", "Two years, parts and labour.")] %}
+    <h3><button class="question" aria-expanded="false" aria-controls="answer-{{ loop.index }}" id="question-{{ loop.index }}">{{ q }}</button></h3>
+    <div class="answer" id="answer-{{ loop.index }}" hidden>{{ a }}</div>
+    {% endfor %}
+</div>
+<p id="open-count">0 open</p>
+<details id="more"><summary>More details</summary><p>Hidden by the browser until opened.</p></details>
+<script>
+    const questions = [...document.querySelectorAll('.question')];
+    const update = () => { document.getElementById('open-count').textContent = `${questions.filter((q) => q.getAttribute('aria-expanded') === 'true').length} open`; };
+    questions.forEach((question) => question.addEventListener('click', () => {
+        const open = question.getAttribute('aria-expanded') !== 'true';
+        if (open && !document.getElementById('multiple').checked) {
+            questions.forEach((other) => { other.setAttribute('aria-expanded', 'false'); document.getElementById(other.getAttribute('aria-controls')).hidden = true; });
+        }
+        question.setAttribute('aria-expanded', String(open));
+        document.getElementById(question.getAttribute('aria-controls')).hidden = !open;
+        update();
+    }));
+</script>
+{% endblock %}

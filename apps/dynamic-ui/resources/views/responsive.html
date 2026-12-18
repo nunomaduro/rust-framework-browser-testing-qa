@@ -1,0 +1,19 @@
+{% extends "layout" %}
+{% block title %}Responsive{% endblock %}
+{% block content %}
+<h1>Responsive</h1>
+<p class="wide-only" id="wide">Desktop navigation</p>
+<p class="narrow-only" id="narrow">Mobile navigation</p>
+<button class="narrow-only" id="hamburger" aria-expanded="false">Menu</button>
+<ul id="drawer" hidden><li>Drawer item</li></ul>
+<p id="size"></p>
+<script>
+    const size = () => { document.getElementById('size').textContent = `${innerWidth}x${innerHeight}`; };
+    addEventListener('resize', size); size();
+    document.getElementById('hamburger').addEventListener('click', (event) => {
+        const drawer = document.getElementById('drawer');
+        drawer.hidden = !drawer.hidden;
+        event.target.setAttribute('aria-expanded', String(!drawer.hidden));
+    });
+</script>
+{% endblock %}

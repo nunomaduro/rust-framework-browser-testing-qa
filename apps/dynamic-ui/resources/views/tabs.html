@@ -1,0 +1,43 @@
+{% extends "layout" %}
+{% block title %}Tabs{% endblock %}
+{% block content %}
+<h1>Tabs</h1>
+<div role="tablist" id="tabs">
+    {% for name in ["Overview", "Specs", "Reviews"] %}
+    <button role="tab" class="tab" id="tab-{{ name|lower }}" aria-controls="panel-{{ name|lower }}" aria-selected="{{ 'true' if loop.first else 'false' }}">{{ name }}</button>
+    {% endfor %}
+</div>
+<section role="tabpanel" id="panel-overview">A lightweight widget kit.</section>
+<section role="tabpanel" id="panel-specs" hidden>Weighs 42 grams.</section>
+<section role="tabpanel" id="panel-reviews" hidden><p>Five stars.</p><button id="load-reviews">Load more reviews</button><ul id="reviews"></ul></section>
+<script>
+    const tabs = [...document.querySelectorAll('[role=tab]')];
+    const select = (tab) => {
+        tabs.forEach((other) => {
+            other.setAttribute('aria-selected', other === tab ? 'true' : 'false');
+            document.getElementById(other.getAttribute('aria-controls')).hidden = other !== tab;
+        });
+        tab.focus();
+        history.replaceState(null, '', '#' + tab.id.replace('tab-', ''));
+    };
+    tabs.forEach((tab, index) => {
+        tab.addEventListener('click', () => select(tab));
+        tab.addEventListener('keydown', (event) => {
+            if (event.key === 'ArrowRight') select(tabs[(index + 1) % tabs.length]);
+            if (event.key === 'ArrowLeft') select(tabs[(index + tabs.length - 1) % tabs.length]);
+            if (event.key === 'Home') select(tabs[0]);
+            if (event.key === 'End') select(tabs[tabs.length - 1]);
+        });
+    });
+    const initial = document.getElementById('tab-' + location.hash.slice(1));
+    if (initial) select(initial);
+    let reviews = 0;
+    document.getElementById('load-reviews').addEventListener('click', () => {
+        for (let i = 0; i < 3; i++) {
+            const item = document.createElement('li');
+            item.textContent = `Review ${++reviews}`;
+            document.getElementById('reviews').append(item);
+        }
+    });
+</script>
+{% endblock %}

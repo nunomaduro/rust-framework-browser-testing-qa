@@ -1,0 +1,27 @@
+{% extends "layout" %}
+{% block title %}Counter{% endblock %}
+{% block content %}
+<h1>Counter</h1>
+<output id="count" aria-live="polite">0</output>
+<button id="decrement" aria-label="Decrement">−</button>
+<button id="increment" aria-label="Increment">+</button>
+<button id="reset">Reset</button>
+<label for="step">Step</label><input id="step" type="number" value="1" min="1" max="10">
+<p id="parity">even</p>
+<p id="limit" hidden>Limit reached</p>
+<script>
+    let count = 0;
+    const render = () => {
+        document.getElementById('count').textContent = count;
+        document.getElementById('parity').textContent = count % 2 === 0 ? 'even' : 'odd';
+        document.getElementById('increment').disabled = count >= 10;
+        document.getElementById('decrement').disabled = count <= -10;
+        document.getElementById('limit').hidden = Math.abs(count) < 10;
+    };
+    const step = () => Number(document.getElementById('step').value) || 1;
+    document.getElementById('increment').addEventListener('click', () => { count = Math.min(10, count + step()); render(); });
+    document.getElementById('decrement').addEventListener('click', () => { count = Math.max(-10, count - step()); render(); });
+    document.getElementById('reset').addEventListener('click', () => { count = 0; render(); });
+    render();
+</script>
+{% endblock %}

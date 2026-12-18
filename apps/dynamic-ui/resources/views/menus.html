@@ -1,0 +1,28 @@
+{% extends "layout" %}
+{% block title %}Menus{% endblock %}
+{% block content %}
+<h1>Menus</h1>
+<div class="menu" id="file-menu">
+    <button id="file">File</button>
+    <div class="items"><a href="#new" id="menu-new">New file</a><br><a href="#open" id="menu-open">Open file</a></div>
+</div>
+<p id="tooltip-target" title="native tooltip">Hover me for a tip</p>
+<p id="tip" hidden>Tips appear on hover.</p>
+<p id="hovered">Nothing hovered</p>
+<div id="canvas" style="width: 300px; height: 120px; border: 1px solid #000">Right-click here</div>
+<ul id="context" hidden role="menu"><li><button data-action="copy">Copy</button></li><li><button data-action="paste">Paste</button></li></ul>
+<p id="action">No action</p>
+<p id="clicks">0 left clicks</p>
+<script>
+    const target = document.getElementById('tooltip-target');
+    target.addEventListener('mouseenter', () => { document.getElementById('tip').hidden = false; document.getElementById('hovered').textContent = 'Hovered the tip target'; });
+    target.addEventListener('mouseleave', () => { document.getElementById('tip').hidden = true; });
+    let clicks = 0;
+    const canvas = document.getElementById('canvas');
+    const context = document.getElementById('context');
+    canvas.addEventListener('click', () => { document.getElementById('clicks').textContent = `${++clicks} left clicks`; context.hidden = true; });
+    canvas.addEventListener('contextmenu', (event) => { event.preventDefault(); context.style.left = event.clientX + 'px'; context.style.top = event.clientY + 'px'; context.hidden = false; });
+    context.addEventListener('click', (event) => { const action = event.target.dataset.action; if (action) { document.getElementById('action').textContent = `Chose ${action}`; context.hidden = true; } });
+    document.querySelectorAll('.items a').forEach((link) => link.addEventListener('click', () => { document.getElementById('action').textContent = link.textContent; }));
+</script>
+{% endblock %}

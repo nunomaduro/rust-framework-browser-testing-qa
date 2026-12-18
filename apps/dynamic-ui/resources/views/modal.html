@@ -1,0 +1,24 @@
+{% extends "layout" %}
+{% block title %}Modal{% endblock %}
+{% block content %}
+<h1>Modal</h1>
+<p id="result">No answer yet</p>
+<button id="open">Delete account</button>
+<dialog id="dialog" aria-labelledby="dialog-title">
+    <h2 id="dialog-title">Are you sure?</h2>
+    <label for="confirm-text">Type DELETE to confirm</label>
+    <input id="confirm-text" autocomplete="off">
+    <button id="confirm" disabled>Yes, delete it</button>
+    <button id="cancel">Keep my account</button>
+</dialog>
+<script>
+    const dialog = document.getElementById('dialog');
+    const input = document.getElementById('confirm-text');
+    const answer = (text) => { document.getElementById('result').textContent = text; dialog.close(); };
+    document.getElementById('open').addEventListener('click', () => { input.value = ''; document.getElementById('confirm').disabled = true; dialog.showModal(); input.focus(); });
+    input.addEventListener('input', () => { document.getElementById('confirm').disabled = input.value !== 'DELETE'; });
+    document.getElementById('confirm').addEventListener('click', () => answer('Account deleted'));
+    document.getElementById('cancel').addEventListener('click', () => answer('Account kept'));
+    dialog.addEventListener('cancel', () => { document.getElementById('result').textContent = 'Dismissed with Escape'; });
+</script>
+{% endblock %}

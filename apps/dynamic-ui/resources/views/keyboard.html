@@ -1,0 +1,38 @@
+{% extends "layout" %}
+{% block title %}Keyboard{% endblock %}
+{% block content %}
+<h1>Keyboard</h1>
+<p id="last-key">No key yet</p>
+<p id="shortcut">No shortcut</p>
+<label for="search">Search (press / to focus)</label>
+<input id="search">
+<label for="list-input">Pick a fruit</label>
+<input id="list-input" role="combobox" aria-expanded="false" aria-controls="options" autocomplete="off">
+<ul id="options" role="listbox" hidden>{% for fruit in ["Apple", "Banana", "Cherry", "Date"] %}<li role="option" id="option-{{ loop.index0 }}">{{ fruit }}</li>{% endfor %}</ul>
+<p id="picked">Nothing picked</p>
+<p id="typed"></p>
+<script>
+    document.addEventListener('keydown', (event) => {
+        const parts = [event.ctrlKey && 'Control', event.shiftKey && event.key.length > 1 && 'Shift', event.altKey && 'Alt', event.key].filter(Boolean);
+        document.getElementById('last-key').textContent = `Last key: ${parts.join('+')}`;
+        if (event.ctrlKey && event.key === 'k') { event.preventDefault(); document.getElementById('shortcut').textContent = 'Opened the command palette'; }
+        if (event.key === '/' && document.activeElement.tagName !== 'INPUT') { event.preventDefault(); document.getElementById('search').focus(); }
+        if (event.key === 'Escape') { document.activeElement.blur(); document.getElementById('shortcut').textContent = 'Escaped'; }
+    });
+    document.getElementById('search').addEventListener('input', (event) => { document.getElementById('typed').textContent = `Typed: ${event.target.value}`; });
+    const input = document.getElementById('list-input');
+    const options = [...document.querySelectorAll('[role=option]')];
+    let active = -1;
+    const show = (index) => {
+        active = index;
+        options.forEach((option, i) => option.setAttribute('aria-selected', String(i === index)));
+        input.setAttribute('aria-activedescendant', index >= 0 ? options[index].id : '');
+    };
+    input.addEventListener('focus', () => { document.getElementById('options').hidden = false; input.setAttribute('aria-expanded', 'true'); });
+    input.addEventListener('keydown', (event) => {
+        if (event.key === 'ArrowDown') { event.preventDefault(); show(Math.min(active + 1, options.length - 1)); }
+        if (event.key === 'ArrowUp') { event.preventDefault(); show(Math.max(active - 1, 0)); }
+        if (event.key === 'Enter' && active >= 0) { input.value = options[active].textContent; document.getElementById('picked').textContent = `Picked ${input.value}`; document.getElementById('options').hidden = true; input.setAttribute('aria-expanded', 'false'); }
+    });
+</script>
+{% endblock %}

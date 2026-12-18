@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Widgets{% endblock %}</title>
+    <style>
+        body { font-family: sans-serif; margin: 1rem; }
+        [hidden] { display: none !important; }
+        .tab[aria-selected=true] { font-weight: bold; }
+        dialog::backdrop { background: rgba(0,0,0,.4); }
+        .menu { position: relative; display: inline-block; }
+        .menu .items { display: none; position: absolute; background: #fff; border: 1px solid #ccc; }
+        .menu:hover .items { display: block; }
+        #context { position: fixed; background: #fff; border: 1px solid #333; }
+        .column { display: inline-block; vertical-align: top; width: 12rem; min-height: 8rem; border: 1px dashed #999; margin: .5rem; }
+        .card { padding: .5rem; margin: .25rem; background: #eef; cursor: grab; }
+        .wide-only { display: block; } .narrow-only { display: none; }
+        @media (max-width: 600px) { .wide-only { display: none; } .narrow-only { display: block; } }
+        .done label { text-decoration: line-through; }
+    </style>
+</head>
+<body>
+    <nav>{% for page in ["tabs", "modal", "accordion", "menus", "board", "keyboard", "responsive", "todos", "counter"] %}<a href="/{{ page }}">{{ page|capitalize }}</a> {% endfor %}</nav>
+    <main>{% block content %}{% endblock %}</main>
+</body>
+</html>
