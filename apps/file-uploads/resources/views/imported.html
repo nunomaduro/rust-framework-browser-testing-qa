@@ -1,0 +1,9 @@
+{% extends "layout" %}
+{% block title %}Imported{% endblock %}
+{% block content %}
+<h1>Imported {{ contacts|length }} contacts from {{ file }}</h1>
+<table id="contacts"><tbody>
+{% for contact in contacts %}<tr><td class="name">{{ contact.name }}</td><td class="email">{{ contact.email }}</td></tr>{% endfor %}
+</tbody></table>
+<a href="/import">Import another file</a>
+{% endblock %}

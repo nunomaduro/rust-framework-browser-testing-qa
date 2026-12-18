@@ -1,0 +1,18 @@
+[package]
+name = "file-uploads"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+name = "app"
+
+[dependencies]
+# nunomaduro/rust-framework's `browser-testing` branch, pinned. Bump `rev` to test a newer commit.
+laravel-rust = { git = "https://github.com/nunomaduro/rust-framework", rev = "be445a856087565a3b5ab25350f70ae1c84b8a67" }
+serde = { version = "1", features = ["derive"] }
+
+[[test]]
+name = "browser"
+path = "tests/browser/main.rs"
+test = false

@@ -1,0 +1,23 @@
+{% extends "layout" %}
+{% block title %}Documents{% endblock %}
+{% block content %}
+<h1>Documents</h1>
+<p id="count">{{ documents|length }} documents</p>
+<table id="documents"><tbody>
+{% for document in documents %}<tr data-test="document-{{ loop.index }}"><td>{{ document.name }}</td><td>{{ document.size }} bytes</td><td>{{ document.kind }}</td></tr>{% endfor %}
+</tbody></table>
+<form method="post" action="/documents" enctype="multipart/form-data" novalidate>
+    {{ csrf_field() }}
+    <label for="files">Files (up to 3)</label>
+    <input type="file" id="files" name="files[]" multiple>
+    <p id="selected">0 selected</p>
+    {% if error('files') %}<p class="error" id="files-error">{{ error('files') }}</p>{% endif %}
+    {% for i in range(4) %}{% if error('files.' ~ i) %}<p class="error file-error" id="files-{{ i }}-error">{{ error('files.' ~ i) }}</p>{% endif %}{% endfor %}
+    <button type="submit">Upload</button>
+</form>
+<script>
+    document.getElementById('files').addEventListener('change', (event) => {
+        document.getElementById('selected').textContent = `${event.target.files.length} selected`;
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,34 @@
+{% extends "layout" %}
+{% block title %}Avatar{% endblock %}
+{% block content %}
+<h1>Avatar</h1>
+{% if url %}
+    <img id="current" src="{{ url }}" alt="Current avatar">
+    <p id="current-name">{{ name }}</p>
+    <form method="post" action="/avatar/delete">{{ csrf_field() }}<button type="submit">Remove avatar</button></form>
+{% else %}
+    <p id="none">No avatar yet</p>
+{% endif %}
+<form method="post" action="/avatar" enctype="multipart/form-data" novalidate>
+    {{ csrf_field() }}
+    <label class="drop" for="avatar">Choose a picture</label>
+    <input class="sr-only" type="file" id="avatar" name="avatar" accept="image/*">
+    <p id="chosen">No file chosen</p>
+    <img id="preview" alt="Preview" hidden>
+    {% if error('avatar') %}<p class="error" id="avatar-error">{{ error('avatar') }}</p>{% endif %}
+    <label for="caption">Caption</label>
+    <input id="caption" name="caption" value="{{ old('caption', '') }}">
+    {% if error('caption') %}<p class="error" id="caption-error">{{ error('caption') }}</p>{% endif %}
+    <button type="submit" id="save" disabled>Save avatar</button>
+</form>
+<script>
+    const input = document.getElementById('avatar');
+    input.addEventListener('change', () => {
+        const file = input.files[0];
+        document.getElementById('chosen').textContent = file ? `${file.name} (${file.size} bytes)` : 'No file chosen';
+        document.getElementById('save').disabled = !file;
+        const preview = document.getElementById('preview');
+        if (file && file.type.startsWith('image/')) { preview.src = URL.createObjectURL(file); preview.hidden = false; } else { preview.hidden = true; }
+    });
+</script>
+{% endblock %}
