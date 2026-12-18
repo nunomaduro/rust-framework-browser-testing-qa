@@ -1,0 +1,10 @@
+{% extends "layout" %}
+{% block title %}Home{% endblock %}
+{% block content %}
+    <h1>Accounts</h1>
+    {% if user %}
+        <p id="greeting">Signed in as {{ user.name }}</p>
+    {% else %}
+        <p id="greeting">You're browsing as a guest.</p>
+    {% endif %}
+{% endblock %}

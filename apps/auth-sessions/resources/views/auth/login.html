@@ -1,0 +1,16 @@
+{% extends "layout" %}
+{% block title %}Sign in{% endblock %}
+{% block content %}
+    <h1>Sign in</h1>
+    <form method="post" action="/login" novalidate>
+        {{ csrf_field() }}
+        <label for="email">Email</label>
+        <input id="email" name="email" type="email" value="{{ old('email', '') }}" autofocus>
+        {% if error('email') %}<p class="error" id="email-error">{{ error('email') }}</p>{% endif %}
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password">
+        {% if error('password') %}<p class="error" id="password-error">{{ error('password') }}</p>{% endif %}
+        <label><input type="checkbox" name="remember" value="1"> Remember me</label>
+        <button type="submit">Sign in</button>
+    </form>
+{% endblock %}

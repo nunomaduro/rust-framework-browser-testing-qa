@@ -1,0 +1,19 @@
+{% extends "layout" %}
+{% block title %}Authors{% endblock %}
+{% block content %}
+    <h1>Authors</h1>
+    <ul id="authors">
+        {% for author in authors %}
+            <li data-test="author-{{ author.id }}">{{ author.name }} ({{ author.books }} books)</li>
+        {% else %}
+            <li>No authors yet.</li>
+        {% endfor %}
+    </ul>
+    <form method="post" action="/authors" novalidate>
+        {{ csrf_field() }}
+        <label for="name">Name</label>
+        <input id="name" name="name" value="{{ old('name', '') }}">
+        {% if error('name') %}<p class="error" id="name-error">{{ error('name') }}</p>{% endif %}
+        <button type="submit">Add author</button>
+    </form>
+{% endblock %}

@@ -1,0 +1,56 @@
+{% extends "layout" %}
+{% block title %}Books{% endblock %}
+{% block content %}
+    <h1>Books</h1>
+    <p id="total">{{ total }} books in the catalogue</p>
+    <form method="get" action="/books" id="filters">
+        <label for="q">Search</label>
+        <input id="q" name="q" type="search" value="{{ filters.q or '' }}">
+        <label for="genre">Genre</label>
+        <select id="genre" name="genre">
+            <option value="">Any genre</option>
+            {% for value, label in genres %}
+                <option value="{{ value }}" {% if filters.genre == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
+        <label for="sort">Sort by</label>
+        <select id="sort" name="sort">
+            <option value="title" {% if not filters.sort or filters.sort == "title" %}selected{% endif %}>Title</option>
+            <option value="newest" {% if filters.sort == "newest" %}selected{% endif %}>Newest</option>
+            <option value="oldest" {% if filters.sort == "oldest" %}selected{% endif %}>Oldest</option>
+            <option value="longest" {% if filters.sort == "longest" %}selected{% endif %}>Longest</option>
+        </select>
+        <label><input type="checkbox" name="available" value="true" {% if filters.available %}checked{% endif %}> Available only</label>
+        <button type="submit">Filter</button>
+        <a href="/books">Reset</a>
+    </form>
+    {% if books.data %}
+        <table id="books">
+            <thead><tr><th>Title</th><th>Author</th><th>Genre</th><th>Year</th><th>Pages</th><th>Status</th></tr></thead>
+            <tbody>
+                {% for book in books.data %}
+                    <tr data-test="book-{{ book.id }}">
+                        <td><a href="/books/{{ book.id }}">{{ book.title }}</a></td>
+                        <td>{{ book.author.name }}</td>
+                        <td>{{ book.genre }}</td>
+                        <td>{{ book.year }}</td>
+                        <td>{{ book.pages }}</td>
+                        <td>{% if book.available %}Available{% else %}Lent out{% endif %}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <p id="empty">No books match.</p>
+    {% endif %}
+    <p id="page">Page {{ books.current_page }} of {{ books.last_page }}</p>
+    <nav id="pagination" aria-label="Pagination">
+        {% for link in books.links %}
+            {% if link.url %}
+                <a href="{{ link.url }}" {% if link.active %}aria-current="page"{% endif %}>{{ link.label | safe }}</a>
+            {% else %}
+                <span>{{ link.label | safe }}</span>
+            {% endif %}
+        {% endfor %}
+    </nav>
+{% endblock %}

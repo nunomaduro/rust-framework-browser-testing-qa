@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Prepares an orb to run the applications' browser tests: Rust, agent-browser, and Chrome headless shell.
+set -euo pipefail
+
+if ! command -v cargo >/dev/null 2>&1 && [ ! -x "$HOME/.cargo/bin/cargo" ]; then
+  curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
+fi
+export PATH="$HOME/.cargo/bin:$PATH"
+
+if [ "$(agent-browser --version 2>/dev/null | awk '{print $NF}')" != "0.38.1" ]; then
+  npm i -g agent-browser@0.38.1
+fi
+# Chrome's system libraries, and agent-browser's full Chrome for BROWSER_HEADED.
+agent-browser install --with-deps
+
+if [ ! -d "$HOME/.agent-browser/browsers/chrome-headless-shell" ]; then
+  npx --yes @puppeteer/browsers@3.3.3 install chrome-headless-shell@159.0.8154.112 --path ~/.agent-browser/browsers
+fi
+
+# Fetch the framework once, so the first test run in each application only compiles.
+for manifest in apps/*/Cargo.toml benchmarks/browser/rust-app/Cargo.toml; do
+  [ -f "$manifest" ] && cargo fetch --manifest-path "$manifest" || true
+done

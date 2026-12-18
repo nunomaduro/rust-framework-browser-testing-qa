@@ -1,0 +1,20 @@
+{% extends "layout" %}
+{% block title %}Notes{% endblock %}
+{% block content %}
+    <h1>Notes</h1>
+    <p id="count">{{ notes|length }} notes in this session</p>
+    <ul id="notes">
+        {% for note in notes %}<li>{{ note }}</li>{% endfor %}
+    </ul>
+    <form method="post" action="/notes">
+        {{ csrf_field() }}
+        <label for="note">Note</label>
+        <input id="note" name="note" value="{{ old('note', '') }}">
+        {% if error('note') %}<p class="error" id="note-error">{{ error('note') }}</p>{% endif %}
+        <button type="submit">Add note</button>
+    </form>
+    <form method="post" action="/notes/clear">
+        {{ csrf_field() }}
+        <button type="submit">Clear notes</button>
+    </form>
+{% endblock %}

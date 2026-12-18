@@ -1,0 +1,9 @@
+{% extends "layout" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+    <h1>Dashboard</h1>
+    <p id="welcome">Hello, {{ user.name }}</p>
+    <p id="email">{{ user.email }}</p>
+    <p id="visits">Visits this session: {{ visits }}</p>
+    {% if user.is_admin %}<a href="/admin">Admin area</a>{% endif %}
+{% endblock %}

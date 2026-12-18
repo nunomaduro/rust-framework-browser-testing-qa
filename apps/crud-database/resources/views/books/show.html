@@ -1,0 +1,22 @@
+{% extends "layout" %}
+{% block title %}{{ book.title }}{% endblock %}
+{% block content %}
+    <h1 id="title">{{ book.title }}</h1>
+    <dl>
+        <dt>Author</dt><dd id="author">{{ author.name }}</dd>
+        <dt>Genre</dt><dd id="genre">{{ book.genre }}</dd>
+        <dt>Year</dt><dd id="year">{{ book.year }}</dd>
+        <dt>Pages</dt><dd id="pages">{{ book.pages }}</dd>
+        <dt>Status</dt><dd id="availability">{% if book.available %}Available{% else %}Lent out{% endif %}</dd>
+    </dl>
+    <a href="/books/{{ book.id }}/edit">Edit</a>
+    <form method="post" action="/books/{{ book.id }}/lend">
+        {{ csrf_field() }}
+        <button type="submit">{% if book.available %}Lend{% else %}Return{% endif %}</button>
+    </form>
+    <form method="post" action="/books/{{ book.id }}" onsubmit="return confirm('Delete this book?')">
+        {{ csrf_field() }}
+        <input type="hidden" name="_method" value="DELETE">
+        <button type="submit" data-test="delete">Delete</button>
+    </form>
+{% endblock %}

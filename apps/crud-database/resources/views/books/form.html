@@ -1,0 +1,34 @@
+{% extends "layout" %}
+{% block title %}{% if book %}Edit {{ book.title }}{% else %}Add a book{% endif %}{% endblock %}
+{% block content %}
+    <h1>{% if book %}Edit “{{ book.title }}”{% else %}Add a book{% endif %}</h1>
+    <form method="post" action="{% if book %}/books/{{ book.id }}{% else %}/books{% endif %}" novalidate>
+        {{ csrf_field() }}
+        {% if book %}<input type="hidden" name="_method" value="PUT">{% endif %}
+        <label for="title">Title</label>
+        <input id="title" name="title" value="{{ old('title', book.title if book else '') }}">
+        {% if error('title') %}<p class="error" id="title-error">{{ error('title') }}</p>{% endif %}
+        <label for="author_id">Author</label>
+        <select id="author_id" name="author_id">
+            <option value="">Choose an author</option>
+            {% for author in authors %}
+                <option value="{{ author.id }}" {% if old('author_id', book.author_id if book else '')|string == author.id|string %}selected{% endif %}>{{ author.name }}</option>
+            {% endfor %}
+        </select>
+        {% if error('author_id') %}<p class="error" id="author_id-error">{{ error('author_id') }}</p>{% endif %}
+        <fieldset>
+            <legend>Genre</legend>
+            {% for value, label in genres %}
+                <label><input type="radio" name="genre" value="{{ value }}" {% if old('genre', book.genre if book else '') == value %}checked{% endif %}> {{ label }}</label>
+            {% endfor %}
+        </fieldset>
+        {% if error('genre') %}<p class="error" id="genre-error">{{ error('genre') }}</p>{% endif %}
+        <label for="year">Year</label>
+        <input id="year" name="year" type="number" value="{{ old('year', book.year if book else '') }}">
+        {% if error('year') %}<p class="error" id="year-error">{{ error('year') }}</p>{% endif %}
+        <label for="pages">Pages</label>
+        <input id="pages" name="pages" type="number" value="{{ old('pages', book.pages if book else '') }}">
+        {% if error('pages') %}<p class="error" id="pages-error">{{ error('pages') }}</p>{% endif %}
+        <button type="submit">{% if book %}Save changes{% else %}Add book{% endif %}</button>
+    </form>
+{% endblock %}

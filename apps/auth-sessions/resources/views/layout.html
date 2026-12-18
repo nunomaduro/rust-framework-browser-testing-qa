@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>{% block title %}Accounts{% endblock %}</title>
+    <style>
+        body { font-family: sans-serif; max-width: 40rem; margin: 2rem auto; }
+        nav a, nav button { margin-right: 1rem; }
+        .status { background: #e6ffed; padding: .5rem; }
+        .error { color: #b00020; }
+        label { display: block; margin: .5rem 0; }
+    </style>
+</head>
+<body>
+    <nav>
+        <a href="/">Home</a>
+        <a href="/notes">Notes</a>
+        {% if auth_user %}
+            <a href="/dashboard">Dashboard</a>
+            <a href="/settings/profile">Profile</a>
+            <a href="/settings/password">Password</a>
+            <form method="post" action="/logout" style="display: inline">
+                {{ csrf_field() }}
+                <button type="submit" data-test="logout">Sign out</button>
+            </form>
+        {% else %}
+            <a href="/login">Log in</a>
+            <a href="/register">Register</a>
+        {% endif %}
+    </nav>
+    {% if session("status") %}
+        <p class="status" role="status">{{ session("status") }}</p>
+    {% endif %}
+    <main>
+        {% block content %}{% endblock %}
+    </main>
+</body>
+</html>

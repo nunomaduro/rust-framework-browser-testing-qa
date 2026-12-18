@@ -1,0 +1,12 @@
+{% extends "layout" %}
+{% block title %}Profile{% endblock %}
+{% block content %}
+    <h1>Profile</h1>
+    <form method="post" action="/settings/profile">
+        {{ csrf_field() }}
+        <label for="name">Name</label>
+        <input id="name" name="name" value="{{ old('name', user.name) }}">
+        {% if error('name') %}<p class="error" id="name-error">{{ error('name') }}</p>{% endif %}
+        <button type="submit">Save profile</button>
+    </form>
+{% endblock %}

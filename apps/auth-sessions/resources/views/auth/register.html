@@ -1,0 +1,20 @@
+{% extends "layout" %}
+{% block title %}Create account{% endblock %}
+{% block content %}
+    <h1>Create account</h1>
+    <form method="post" action="/register" novalidate>
+        {{ csrf_field() }}
+        <label for="name">Name</label>
+        <input id="name" name="name" value="{{ old('name', '') }}">
+        {% if error('name') %}<p class="error" id="name-error">{{ error('name') }}</p>{% endif %}
+        <label for="email">Email</label>
+        <input id="email" name="email" type="email" value="{{ old('email', '') }}">
+        {% if error('email') %}<p class="error" id="email-error">{{ error('email') }}</p>{% endif %}
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password">
+        {% if error('password') %}<p class="error" id="password-error">{{ error('password') }}</p>{% endif %}
+        <label for="password_confirmation">Confirm password</label>
+        <input id="password_confirmation" name="password_confirmation" type="password">
+        <button type="submit">Create account</button>
+    </form>
+{% endblock %}
