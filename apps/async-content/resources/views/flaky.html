@@ -1,0 +1,34 @@
+{% extends "layout" %}
+{% block title %}Flaky data{% endblock %}
+{% block content %}
+<h1>Flaky data</h1>
+<p id="message">Loading...</p>
+<button type="button" id="retry" hidden>Retry</button>
+<button type="button" id="sign">Sign and continue</button>
+<script>
+    const message = document.getElementById('message');
+    const retry = document.getElementById('retry');
+    const load = async () => {
+        message.textContent = 'Loading...';
+        retry.hidden = true;
+        const response = await fetch('/api/flaky');
+        const data = await response.json();
+        if (!response.ok) {
+            message.textContent = `Failed (${response.status}): ${data.error}`;
+            retry.hidden = false;
+            return;
+        }
+        message.textContent = data.message;
+    };
+    retry.addEventListener('click', load);
+    document.getElementById('sign').addEventListener('click', async () => {
+        document.getElementById('sign').textContent = 'Signing...';
+        const response = await fetch('/api/sign', {
+            method: 'POST',
+            headers: { 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content, Accept: 'application/json' },
+        });
+        location.href = (await response.json()).next;
+    });
+    load();
+</script>
+{% endblock %}

@@ -1,0 +1,28 @@
+{% extends "layout" %}
+{% block title %}Live updates{% endblock %}
+{% block content %}
+<h1>Live updates</h1>
+<p id="state">Connecting</p>
+<p id="count">0</p>
+<ol id="updates"></ol>
+<script>
+    const count = new URLSearchParams(location.search).get('count') ?? '5';
+    const source = new EventSource(`/api/stream?count=${count}`);
+    let received = 0;
+    source.addEventListener('open', () => { document.getElementById('state').textContent = 'Live'; });
+    source.addEventListener('update', (event) => {
+        // The stream's final event is `</stream>`, which isn't JSON...
+        if (event.data === '</stream>') {
+            source.close();
+            document.getElementById('state').textContent = 'Finished';
+            return;
+        }
+        const update = JSON.parse(event.data);
+        const li = document.createElement('li');
+        li.textContent = update.text;
+        li.dataset.n = update.n;
+        document.getElementById('updates').append(li);
+        document.getElementById('count').textContent = String(++received);
+    });
+</script>
+{% endblock %}

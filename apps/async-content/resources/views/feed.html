@@ -1,0 +1,37 @@
+{% extends "layout" %}
+{% block title %}Feed{% endblock %}
+{% block content %}
+<h1>Feed</h1>
+<p id="loading" role="status" aria-live="polite">Loading...</p>
+<ul id="items"></ul>
+<button type="button" id="more" disabled>Load more</button>
+<p id="end" hidden>That's everything.</p>
+<script>
+    const params = new URLSearchParams(location.search);
+    const ms = params.get('ms') ?? '400';
+    let page = 0;
+    const more = document.getElementById('more');
+    const loading = document.getElementById('loading');
+    const load = async () => {
+        more.disabled = true;
+        more.setAttribute('aria-busy', 'true');
+        loading.hidden = false;
+        const response = await fetch(`/api/items?page=${page + 1}&ms=${ms}`);
+        const data = await response.json();
+        page += 1;
+        for (const item of data.items) {
+            const li = document.createElement('li');
+            li.textContent = item;
+            document.getElementById('items').append(li);
+        }
+        loading.hidden = true;
+        more.removeAttribute('aria-busy');
+        more.disabled = !data.more;
+        more.hidden = !data.more;
+        document.getElementById('end').hidden = data.more;
+        document.title = `Feed (${page * 5})`;
+    };
+    more.addEventListener('click', load);
+    load();
+</script>
+{% endblock %}

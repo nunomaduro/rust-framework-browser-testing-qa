@@ -1,0 +1,23 @@
+{% extends "layout" %}
+{% block title %}Job{% endblock %}
+{% block content %}
+<h1>Export</h1>
+<progress id="bar" max="100" value="0"></progress>
+<p id="percent">0%</p>
+<p id="result" hidden>Your export is ready.</p>
+<a id="download" href="#download" hidden>Download</a>
+<script>
+    const tick = async () => {
+        const data = await (await fetch('/api/job')).json();
+        document.getElementById('bar').value = data.percent;
+        document.getElementById('percent').textContent = `${data.percent}%`;
+        if (data.done) {
+            document.getElementById('result').hidden = false;
+            document.getElementById('download').hidden = false;
+        } else {
+            setTimeout(tick, 250);
+        }
+    };
+    setTimeout(tick, 250);
+</script>
+{% endblock %}

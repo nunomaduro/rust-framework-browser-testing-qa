@@ -1,0 +1,21 @@
+{% extends "layout" %}
+{% block title %}Async{% endblock %}
+{% block content %}
+<h1>Async content</h1>
+<ul>
+    <li><a href="/slow?ms=1500">Slow page</a></li>
+    <li><a href="/slow?ms=3500">Very slow page</a></li>
+    <li><a href="/feed">Feed</a></li>
+    <li><a href="/poll">Job</a></li>
+    <li><a href="/stream">Live updates</a></li>
+    <li><a href="/timers">Timers</a></li>
+    <li><a href="/search">Fruit search</a></li>
+    <li><a href="/flaky">Flaky data</a></li>
+</ul>
+<form method="post" action="/slow-save">
+    {{ csrf_field() }}
+    <label for="title">Title</label>
+    <input id="title" name="title">
+    <button type="submit">Save slowly</button>
+</form>
+{% endblock %}

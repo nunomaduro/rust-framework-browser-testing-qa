@@ -1,0 +1,31 @@
+{% extends "layout" %}
+{% block title %}Fruit search{% endblock %}
+{% block content %}
+<h1>Fruit search</h1>
+<label for="q">Fruit</label>
+<input id="q" name="q" autocomplete="off">
+<p id="searching" hidden>Searching...</p>
+<p id="for"></p>
+<ul id="results"></ul>
+<p id="requests">0</p>
+<script>
+    let timer;
+    let latest = 0;
+    let requests = 0;
+    document.getElementById('q').addEventListener('input', (event) => {
+        clearTimeout(timer);
+        const q = event.target.value;
+        // Waits for typing to pause, and shows only the answer to the latest query...
+        timer = setTimeout(async () => {
+            const ticket = ++latest;
+            document.getElementById('requests').textContent = String(++requests);
+            document.getElementById('searching').hidden = false;
+            const data = await (await fetch(`/api/search?q=${encodeURIComponent(q)}`)).json();
+            if (ticket !== latest) return;
+            document.getElementById('searching').hidden = true;
+            document.getElementById('for').textContent = `Results for "${data.q}"`;
+            document.getElementById('results').innerHTML = data.found.map((fruit) => `<li>${fruit}</li>`).join('') || '<li class="none">No fruit</li>';
+        }, 300);
+    });
+</script>
+{% endblock %}

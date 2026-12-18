@@ -1,0 +1,40 @@
+{% extends "layout" %}
+{% block title %}Timers{% endblock %}
+{% block content %}
+<h1>Timers</h1>
+<p id="soon" hidden>Arrived after 300 ms</p>
+<p id="later" hidden>Arrived after 1500 ms</p>
+<p id="last" hidden>Arrived after 4000 ms</p>
+<p id="vanishing">This message goes away</p>
+<p id="countdown">3</p>
+<button type="button" id="locked" disabled>Unlocks soon</button>
+<p id="unlocked"></p>
+<div id="slot"></div>
+<p id="attribute" data-state="waiting">State</p>
+<p id="too-late" hidden>Arrived after 7000 ms</p>
+<script>
+    const show = (id, ms) => setTimeout(() => { document.getElementById(id).hidden = false; }, ms);
+    show('soon', 300);
+    show('later', 1500);
+    show('last', 4000);
+    show('too-late', 7000);
+    setTimeout(() => document.getElementById('vanishing').remove(), 800);
+    let n = 3;
+    const timer = setInterval(() => {
+        document.getElementById('countdown').textContent = String(--n);
+        if (n === 0) { clearInterval(timer); document.getElementById('countdown').textContent = 'Liftoff'; }
+    }, 300);
+    setTimeout(() => { document.getElementById('locked').disabled = false; }, 700);
+    document.getElementById('locked').addEventListener('click', () => {
+        document.getElementById('unlocked').textContent = 'Clicked once it unlocked';
+    });
+    // A button that only exists after a second...
+    setTimeout(() => {
+        document.getElementById('slot').innerHTML = '<button type="button" id="late-button">Late button</button><input id="late-input" name="late">';
+        document.getElementById('late-button').addEventListener('click', () => {
+            document.getElementById('slot').insertAdjacentHTML('beforeend', '<p id="late-result">Late button works</p>');
+        });
+    }, 1000);
+    setTimeout(() => { document.getElementById('attribute').dataset.state = 'ready'; }, 600);
+</script>
+{% endblock %}
