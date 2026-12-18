@@ -1,0 +1,8 @@
+{% extends "layout" %}
+{% block title %}Admin{% endblock %}
+{% block content %}
+<h1>Admin</h1>
+<p>Pinned: <span id="pinned">{{ "yes" if pinned else "no" }}</span>.</p>
+<form method="post" action="/admin/pin">{{ csrf_field() }}<button type="submit">Pin the admin</button></form>
+<a href="/">Back to preferences</a>
+{% endblock %}

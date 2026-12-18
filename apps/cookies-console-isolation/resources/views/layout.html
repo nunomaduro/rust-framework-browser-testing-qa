@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>{% block title %}Preferences{% endblock %}</title>
+    <style>
+        body { font-family: sans-serif; max-width: 40rem; margin: 2rem auto; }
+        body.theme-dark { background: #222; color: #eee; }
+        body.theme-contrast { background: #000; color: #ff0; }
+        .status { background: #e6ffed; padding: .5rem; }
+    </style>
+</head>
+<body class="{% block body_class %}{% endblock %}">
+    {% if session("status") %}<p class="status" role="status">{{ session("status") }}</p>{% endif %}
+    <main>{% block content %}{% endblock %}</main>
+</body>
+</html>

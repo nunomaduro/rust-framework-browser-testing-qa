@@ -1,0 +1,53 @@
+{% extends "layout" %}
+{% block title %}Preferences{% endblock %}
+{% block body_class %}theme-{{ theme }}{% endblock %}
+{% block content %}
+<h1 id="greeting">{{ greeting }}!</h1>
+<p>Theme: <span id="server-theme">{{ theme }}</span>. Scripts see <span id="script-theme"></span>.</p>
+<p>Language: <span id="language">{{ language }}</span>. Visits: <span id="visits">{{ visits }}</span>.</p>
+<p>Saved tab: <span id="server-tab">{{ tab or "none" }}</span>. Pinned: <span id="pinned">{{ "yes" if pinned else "no" }}</span>.</p>
+<p>Cookies scripts can read: <span id="script-cookies"></span></p>
+{% if not consent %}
+<div id="consent" role="dialog" aria-label="Cookie consent">
+    <p>We use cookies to remember your preferences.</p>
+    <form method="post" action="/consent">{{ csrf_field() }}<button type="submit">Accept cookies</button></form>
+</div>
+{% endif %}
+<form method="post" action="/theme" id="theme-form">
+    {{ csrf_field() }}
+    <label for="theme">Theme</label>
+    <select id="theme" name="theme">
+        {% for option in themes %}<option value="{{ option }}" {% if option == theme %}selected{% endif %}>{{ option }}</option>{% endfor %}
+    </select>
+    <button type="submit">Save theme</button>
+</form>
+<form method="post" action="/language">
+    {{ csrf_field() }}
+    <label for="lang">Language</label>
+    <select id="lang" name="lang">
+        <option value="en">English</option>
+        <option value="pt">Português</option>
+        <option value="fr">Français</option>
+    </select>
+    <button type="submit">Save language</button>
+</form>
+<div id="tabs">
+    <button type="button" data-tab="news">News tab</button>
+    <button type="button" data-tab="sport">Sport tab</button>
+</div>
+<form method="post" action="/forget">{{ csrf_field() }}<button type="submit">Forget me</button></form>
+<a href="/admin">Admin</a>
+<script>
+    const cookie = (name) => document.cookie.split('; ').find((pair) => pair.startsWith(name + '='))?.split('=')[1] ?? '';
+    const show = () => {
+        document.getElementById('script-theme').textContent = cookie('theme') || 'nothing';
+        document.getElementById('script-cookies').textContent = document.cookie.split('; ').map((pair) => pair.split('=')[0]).filter(Boolean).sort().join(' ') || 'none';
+    };
+    // Remembers the tab in a cookie the server reads on the next visit...
+    document.querySelectorAll('#tabs button').forEach((button) => button.addEventListener('click', () => {
+        document.cookie = `tab=${button.dataset.tab}; path=/; SameSite=Lax`;
+        show();
+    }));
+    show();
+</script>
+{% endblock %}

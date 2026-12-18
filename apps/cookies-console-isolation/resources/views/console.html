@@ -1,0 +1,22 @@
+{% extends "layout" %}
+{% block title %}Console: {{ page }}{% endblock %}
+{% block content %}
+<h1 id="page">{{ page }}</h1>
+<p id="done">Not yet</p>
+<button type="button" id="log-button">Log a click</button>
+<button type="button" id="throw-button">Throw on click</button>
+<script>
+    const page = {{ page | tojson }};
+    const done = (text) => { document.getElementById('done').textContent = text; };
+    document.getElementById('log-button').addEventListener('click', () => { console.log('clicked the button'); done('Clicked'); });
+    document.getElementById('throw-button').addEventListener('click', () => { done('Thrown'); throw new TypeError('the click failed'); });
+    if (page === 'log') console.log('hello from the page', 42);
+    if (page === 'info') console.info('just so you know');
+    if (page === 'warn') console.warn('this is deprecated');
+    if (page === 'error') console.error('something went wrong');
+    if (page === 'reject') Promise.reject(new Error('nobody caught this'));
+    if (page === 'later') setTimeout(() => { done('Later'); throw new RangeError('thrown from a timer'); }, 300);
+    if (page === 'throw') { done('Thrown'); throw new Error('boom at load'); }
+    if (page !== 'later') done('Done');
+</script>
+{% endblock %}

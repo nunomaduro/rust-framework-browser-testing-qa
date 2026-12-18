@@ -1,0 +1,30 @@
+{% extends "layout" %}
+{% block title %}Isolation{% endblock %}
+{% block content %}
+<dl>
+    <dt>Session views</dt><dd id="views">{{ views }}</dd>
+    <dt>Theme cookie</dt><dd id="theme">{{ theme }}</dd>
+    <dt>Script cookies</dt><dd id="cookies"></dd>
+    <dt>Local storage</dt><dd id="local"></dd>
+    <dt>Session storage</dt><dd id="session"></dd>
+</dl>
+<button type="button" id="dirty">Leave a mess</button>
+<script>
+    const describe = (storage) => Object.keys(storage).sort().join(' ') || 'empty';
+    const show = () => {
+        document.getElementById('cookies').textContent = document.cookie || 'none';
+        document.getElementById('local').textContent = describe(localStorage);
+        document.getElementById('session').textContent = describe(sessionStorage);
+    };
+    // Leaves state of every kind, and noise in the console, for the next test to not see...
+    document.getElementById('dirty').addEventListener('click', () => {
+        document.cookie = 'theme=dark; path=/; max-age=3600';
+        localStorage.setItem('draft', 'unsaved');
+        sessionStorage.setItem('step', '2');
+        console.log('a mess was left');
+        show();
+        setTimeout(() => { throw new Error('a mess thrown later'); }, 0);
+    });
+    show();
+</script>
+{% endblock %}
