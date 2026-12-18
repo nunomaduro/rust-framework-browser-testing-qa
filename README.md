@@ -32,6 +32,25 @@ Each application is a real Laravel for Rust app with its own README. Together th
 
 `inertia-spa` needs its frontend built before its tests: `npm ci && npm run build` in its directory.
 
+### Reliability
+
+Every suite passed every run on an orb: 3 runs each with the default 8 browsers, 2 serial runs each with `--test-threads=1`, and 3 runs of all ten suites at once, which share the 8-browser limit. That is 9,096 test passes and no failures. The ignored repros fail on every run, as expected.
+
+| Application | Default (3 runs) | Serial (2 runs) |
+| --- | --- | --- |
+| `auth-sessions` | 6.3–6.6 s | 39 s |
+| `crud-database` | 5.3–5.5 s | 29–32 s |
+| `forms-validation` | 5.3–6.1 s | 31–33 s |
+| `inertia-spa` | 6.2–6.6 s | 35–44 s |
+| `dynamic-ui` | 3.8–4.1 s | 22 s |
+| `file-uploads` | 3.7–4.4 s | 22–23 s |
+| `checkout-wizard` | 8.6–9.0 s | 54 s |
+| `navigation-history` | 3.9–4.2 s | 20–27 s |
+| `cookies-console-isolation` | 5.6–5.7 s | 26–28 s |
+| `async-content` | 20.1–20.4 s | 133 s |
+
+All ten suites at once took 72, 72, and 101 seconds. `async-content` spends most of its time in deliberate server and timer delays.
+
 ## Framework bugs
 
 These bugs are in the framework at the pinned commit, `be445a8`. Each has an ignored test that fails until the bug is fixed; run it with `cargo test --test browser -- --ignored`. Their regression tests belong in the framework.
