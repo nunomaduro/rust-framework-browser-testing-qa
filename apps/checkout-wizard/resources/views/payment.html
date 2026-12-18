@@ -1,0 +1,39 @@
+{% extends "layout" %}
+{% block title %}Step 3: Payment{% endblock %}
+{% block content %}
+{% set saved = answers.payment or {} %}
+<h1>Payment</h1>
+<form method="post" action="/checkout/payment" novalidate>
+    {{ csrf_field() }}
+    <fieldset><legend>Pay with</legend>
+        <label><input type="radio" name="pay_with" value="card" {% if old('pay_with', saved.pay_with or 'card') == 'card' %}checked{% endif %}> Card</label>
+        <label><input type="radio" name="pay_with" value="invoice" {% if old('pay_with', saved.pay_with or '') == 'invoice' %}checked{% endif %}> Invoice</label>
+        <label><input type="radio" name="pay_with" value="crypto" {% if old('pay_with', saved.pay_with or '') == 'crypto' %}checked{% endif %}> Crypto</label>
+    </fieldset>
+    {% if error('pay_with') %}<p class="error" id="pay_with-error">{{ error('pay_with') }}</p>{% endif %}
+    <div id="card-fields">
+        <label for="card">Card number</label>
+        <input id="card" name="card" inputmode="numeric" value="{{ old('card', saved.card or '') }}">
+        {% if error('card') %}<p class="error" id="card-error">{{ error('card') }}</p>{% endif %}
+        <label for="expiry">Expiry (MM/YY)</label>
+        <input id="expiry" name="expiry" value="{{ old('expiry', saved.expiry or '') }}">
+        {% if error('expiry') %}<p class="error" id="expiry-error">{{ error('expiry') }}</p>{% endif %}
+    </div>
+    <div id="invoice-fields">
+        <label for="company">Company</label>
+        <input id="company" name="company" value="{{ old('company', saved.company or '') }}">
+        {% if error('company') %}<p class="error" id="company-error">{{ error('company') }}</p>{% endif %}
+    </div>
+    <a href="/checkout/shipping">Back</a>
+    <button type="submit">Review order</button>
+</form>
+<script>
+    const form = document.querySelector('form[action="/checkout/payment"]');
+    const toggle = () => {
+        document.getElementById('card-fields').hidden = form.pay_with.value !== 'card';
+        document.getElementById('invoice-fields').hidden = form.pay_with.value !== 'invoice';
+    };
+    form.addEventListener('change', toggle);
+    toggle();
+</script>
+{% endblock %}

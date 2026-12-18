@@ -1,0 +1,7 @@
+{% extends "layout" %}
+{% block title %}Order {{ number }}{% endblock %}
+{% block content %}
+<h1 id="number">Order #{{ number }}</h1>
+<p id="thanks">We'll email {{ order.account.email }}.</p>
+<a href="/checkout/account">Shop again</a>
+{% endblock %}

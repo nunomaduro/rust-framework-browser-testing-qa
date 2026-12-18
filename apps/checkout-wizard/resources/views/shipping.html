@@ -1,0 +1,31 @@
+{% extends "layout" %}
+{% block title %}Step 2: Shipping{% endblock %}
+{% block content %}
+{% set saved = answers.shipping or {} %}
+<h1>Shipping</h1>
+<form method="post" action="/checkout/shipping" novalidate>
+    {{ csrf_field() }}
+    <label for="address">Address</label>
+    <input id="address" name="address" value="{{ old('address', saved.address or '') }}">
+    {% if error('address') %}<p class="error" id="address-error">{{ error('address') }}</p>{% endif %}
+    <label for="postcode">Postcode</label>
+    <input id="postcode" name="postcode" value="{{ old('postcode', saved.postcode or '') }}">
+    {% if error('postcode') %}<p class="error" id="postcode-error">{{ error('postcode') }}</p>{% endif %}
+    <label for="country">Country</label>
+    <select id="country" name="country">
+        {% for value, label in [("", "Choose a country"), ("pt", "Portugal"), ("uk", "United Kingdom"), ("us", "United States"), ("jp", "Japan"), ("mars", "Mars")] %}
+            <option value="{{ value }}" {% if old('country', saved.country or '') == value %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+    </select>
+    {% if error('country') %}<p class="error" id="country-error">{{ error('country') }}</p>{% endif %}
+    <fieldset><legend>Delivery</legend>
+        {% for value, label in [("standard", "Standard"), ("express", "Express"), ("pickup", "Pick up in store")] %}
+            <label><input type="radio" name="method" value="{{ value }}" {% if old('method', saved.method or 'standard') == value %}checked{% endif %}> {{ label }}</label>
+        {% endfor %}
+    </fieldset>
+    {% if error('method') %}<p class="error" id="method-error">{{ error('method') }}</p>{% endif %}
+    <label><input type="checkbox" name="gift" value="1" {% if old('gift', saved.gift) %}checked{% endif %}> Gift wrap (€3.50)</label>
+    <a href="/checkout/account">Back</a>
+    <button type="submit">Continue</button>
+</form>
+{% endblock %}

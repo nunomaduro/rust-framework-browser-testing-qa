@@ -1,0 +1,15 @@
+{% extends "layout" %}
+{% block title %}Step 1: Account{% endblock %}
+{% block content %}
+<h1>Your details</h1>
+<form method="post" action="/checkout/account" novalidate>
+    {{ csrf_field() }}
+    <label for="name">Name</label>
+    <input id="name" name="name" value="{{ old('name', answers.account.name if answers.account else '') }}">
+    {% if error('name') %}<p class="error" id="name-error">{{ error('name') }}</p>{% endif %}
+    <label for="email">Email</label>
+    <input id="email" name="email" value="{{ old('email', answers.account.email if answers.account else '') }}">
+    {% if error('email') %}<p class="error" id="email-error">{{ error('email') }}</p>{% endif %}
+    <button type="submit">Continue</button>
+</form>
+{% endblock %}

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>{% block title %}Checkout{% endblock %}</title>
+    <style>
+        body { font-family: sans-serif; max-width: 40rem; margin: 2rem auto; }
+        .status { background: #e6ffed; padding: .5rem; }
+        .error { color: #b00020; }
+        label { display: block; margin: .5rem 0; }
+        #progress li[aria-current=step] { font-weight: bold; }
+        #progress li.done::after { content: " ✓"; }
+    </style>
+</head>
+<body>
+    {% if steps %}
+    <ol id="progress">
+        {% for path, title in steps %}
+            <li data-test="step-{{ path }}" class="{% if path in done %}done{% endif %}" {% if path == step %}aria-current="step"{% endif %}>
+                {% if path in done or path == step %}<a href="/checkout/{{ path }}">{{ title }}</a>{% else %}{{ title }}{% endif %}
+            </li>
+        {% endfor %}
+    </ol>
+    {% endif %}
+    {% if session("status") %}<p class="status" role="status">{{ session("status") }}</p>{% endif %}
+    <main>{% block content %}{% endblock %}</main>
+    {% if steps %}
+    <form method="post" action="/checkout/reset">{{ csrf_field() }}<button type="submit">Start over</button></form>
+    {% endif %}
+</body>
+</html>

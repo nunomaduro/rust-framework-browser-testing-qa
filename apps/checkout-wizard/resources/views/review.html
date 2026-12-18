@@ -1,0 +1,25 @@
+{% extends "layout" %}
+{% block title %}Step 4: Review{% endblock %}
+{% block content %}
+<h1>Review your order</h1>
+<section id="review-account"><h2>Account</h2><p>{{ answers.account.name }} &lt;{{ answers.account.email }}&gt;</p><a href="/checkout/account">Edit account</a></section>
+<section id="review-shipping"><h2>Shipping</h2>
+    <p>{{ answers.shipping.address }}, {{ answers.shipping.postcode }}, {{ answers.shipping.country|upper }}</p>
+    <p id="method">{{ answers.shipping.method }}{% if answers.shipping.gift %}, gift wrapped{% endif %}</p>
+    <a href="/checkout/shipping">Edit shipping</a></section>
+<section id="review-payment"><h2>Payment</h2>
+    <p id="paying">{% if answers.payment.pay_with == 'card' %}Card ending {{ answers.payment.card[-4:] }}{% else %}Invoice to {{ answers.payment.company }}{% endif %}</p>
+    <a href="/checkout/payment">Edit payment</a></section>
+<table id="prices">
+    <tr><th>Subtotal</th><td id="subtotal">{{ extra.subtotal }}</td></tr>
+    <tr><th>Shipping</th><td id="shipping-cost">{{ extra.shipping }}</td></tr>
+    <tr><th>Gift wrap</th><td id="gift-cost">{{ extra.gift }}</td></tr>
+    <tr><th>Total</th><td id="total">{{ extra.total }}</td></tr>
+</table>
+<form method="post" action="/checkout/confirm" novalidate>
+    {{ csrf_field() }}
+    <label><input type="checkbox" name="terms" value="yes"> I agree to the terms</label>
+    {% if error('terms') %}<p class="error" id="terms-error">{{ error('terms') }}</p>{% endif %}
+    <button type="submit">Place order</button>
+</form>
+{% endblock %}
