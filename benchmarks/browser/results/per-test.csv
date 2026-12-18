@@ -1,0 +1,901 @@
+side,run,test,seconds
+php,1,overhead 01a,0.264646
+php,1,overhead 01b,0.083355
+php,1,form 01,0.302045
+php,1,navigation 01,0.309477
+php,1,delayed 01,0.375622
+php,1,isolation 01,0.138186
+php,1,overhead 02a,0.083629
+php,1,overhead 02b,0.084218
+php,1,form 02,0.281619
+php,1,navigation 02,0.328493
+php,1,delayed 02,0.366417
+php,1,isolation 02,0.148253
+php,1,overhead 03a,0.095338
+php,1,overhead 03b,0.084586
+php,1,form 03,0.295757
+php,1,navigation 03,0.303272
+php,1,delayed 03,0.365010
+php,1,isolation 03,0.137662
+php,1,overhead 04a,0.083553
+php,1,overhead 04b,0.083099
+php,1,form 04,0.264828
+php,1,navigation 04,0.295567
+php,1,delayed 04,0.362208
+php,1,isolation 04,0.136611
+php,1,overhead 05a,0.086090
+php,1,overhead 05b,0.087058
+php,1,form 05,0.275198
+php,1,navigation 05,0.306009
+php,1,delayed 05,0.367170
+php,1,isolation 05,0.131257
+php,1,overhead 06a,0.079372
+php,1,overhead 06b,0.075229
+php,1,form 06,0.267186
+php,1,navigation 06,0.325573
+php,1,delayed 06,0.370811
+php,1,isolation 06,0.139287
+php,1,overhead 07a,0.074530
+php,1,overhead 07b,0.081419
+php,1,form 07,0.264644
+php,1,navigation 07,0.304345
+php,1,delayed 07,0.365040
+php,1,isolation 07,0.134563
+php,1,overhead 08a,0.085881
+php,1,overhead 08b,0.089594
+php,1,form 08,0.272780
+php,1,navigation 08,0.297530
+php,1,delayed 08,0.361413
+php,1,isolation 08,0.136078
+php,1,overhead 09a,0.075517
+php,1,overhead 09b,0.083575
+php,1,form 09,0.263943
+php,1,navigation 09,0.319952
+php,1,delayed 09,0.370908
+php,1,isolation 09,0.138491
+php,1,overhead 10a,0.100648
+php,1,overhead 10b,0.093339
+php,1,form 10,0.296484
+php,1,navigation 10,0.310539
+php,1,delayed 10,0.369294
+php,1,isolation 10,0.144425
+dusk,1,test_overhead_01a,0.210764
+dusk,1,test_overhead_01b,0.034586
+dusk,1,test_form_01,0.536092
+dusk,1,test_navigation_01,0.194331
+dusk,1,test_delayed_01,0.360273
+dusk,1,test_isolation_01,0.075273
+dusk,1,test_overhead_02a,0.170994
+dusk,1,test_overhead_02b,0.034467
+dusk,1,test_form_02,0.434388
+dusk,1,test_navigation_02,0.193563
+dusk,1,test_delayed_02,0.362180
+dusk,1,test_isolation_02,0.070883
+dusk,1,test_overhead_03a,0.169440
+dusk,1,test_overhead_03b,0.033694
+dusk,1,test_form_03,0.450049
+dusk,1,test_navigation_03,0.191745
+dusk,1,test_delayed_03,0.362872
+dusk,1,test_isolation_03,0.075317
+dusk,1,test_overhead_04a,0.174718
+dusk,1,test_overhead_04b,0.035660
+dusk,1,test_form_04,0.453807
+dusk,1,test_navigation_04,0.209491
+dusk,1,test_delayed_04,0.375809
+dusk,1,test_isolation_04,0.078814
+dusk,1,test_overhead_05a,0.172859
+dusk,1,test_overhead_05b,0.031092
+dusk,1,test_form_05,0.425872
+dusk,1,test_navigation_05,0.207324
+dusk,1,test_delayed_05,0.363150
+dusk,1,test_isolation_05,0.073738
+dusk,1,test_overhead_06a,0.166639
+dusk,1,test_overhead_06b,0.029935
+dusk,1,test_form_06,0.443458
+dusk,1,test_navigation_06,0.205878
+dusk,1,test_delayed_06,0.365718
+dusk,1,test_isolation_06,0.082127
+dusk,1,test_overhead_07a,0.168775
+dusk,1,test_overhead_07b,0.034033
+dusk,1,test_form_07,0.464120
+dusk,1,test_navigation_07,0.200746
+dusk,1,test_delayed_07,0.373556
+dusk,1,test_isolation_07,0.090228
+dusk,1,test_overhead_08a,0.168083
+dusk,1,test_overhead_08b,0.029909
+dusk,1,test_form_08,0.479910
+dusk,1,test_navigation_08,0.268030
+dusk,1,test_delayed_08,0.389262
+dusk,1,test_isolation_08,0.082469
+dusk,1,test_overhead_09a,0.197109
+dusk,1,test_overhead_09b,0.041460
+dusk,1,test_form_09,0.513867
+dusk,1,test_navigation_09,0.232513
+dusk,1,test_delayed_09,0.368736
+dusk,1,test_isolation_09,0.087249
+dusk,1,test_overhead_10a,0.123760
+dusk,1,test_overhead_10b,0.032719
+dusk,1,test_form_10,0.435493
+dusk,1,test_navigation_10,0.299837
+dusk,1,test_delayed_10,0.380090
+dusk,1,test_isolation_10,0.079307
+rust,1,b01::delayed,0.591872796
+rust,1,b01::form,0.244690271
+rust,1,b01::isolation,0.121229856
+rust,1,b01::navigation,0.223981178
+rust,1,b01::overhead_a,0.085554561
+rust,1,b01::overhead_b,0.089073534
+rust,1,b02::delayed,0.397096511
+rust,1,b02::form,0.248117003
+rust,1,b02::isolation,0.127216261
+rust,1,b02::navigation,0.235959565
+rust,1,b02::overhead_a,0.085000428
+rust,1,b02::overhead_b,0.083458291
+rust,1,b03::delayed,0.391506324
+rust,1,b03::form,0.238548856
+rust,1,b03::isolation,0.108663229
+rust,1,b03::navigation,0.21890068
+rust,1,b03::overhead_a,0.071928173
+rust,1,b03::overhead_b,0.06865029
+rust,1,b04::delayed,0.388419398
+rust,1,b04::form,0.245197577
+rust,1,b04::isolation,0.115175074
+rust,1,b04::navigation,0.209803315
+rust,1,b04::overhead_a,0.07188271
+rust,1,b04::overhead_b,0.076018577
+rust,1,b05::delayed,0.370021604
+rust,1,b05::form,0.255692315
+rust,1,b05::isolation,0.125594464
+rust,1,b05::navigation,0.225464345
+rust,1,b05::overhead_a,0.081426693
+rust,1,b05::overhead_b,0.080508519
+rust,1,b06::delayed,0.399154627
+rust,1,b06::form,0.244913079
+rust,1,b06::isolation,0.103166724
+rust,1,b06::navigation,0.200874669
+rust,1,b06::overhead_a,0.068394818
+rust,1,b06::overhead_b,0.075484313
+rust,1,b07::delayed,0.389539368
+rust,1,b07::form,0.25042967
+rust,1,b07::isolation,0.109870562
+rust,1,b07::navigation,0.228854099
+rust,1,b07::overhead_a,0.087285616
+rust,1,b07::overhead_b,0.080263409
+rust,1,b08::delayed,0.390166738
+rust,1,b08::form,0.228260436
+rust,1,b08::isolation,0.111857626
+rust,1,b08::navigation,0.216529436
+rust,1,b08::overhead_a,0.079069856
+rust,1,b08::overhead_b,0.073701857
+rust,1,b09::delayed,0.393252848
+rust,1,b09::form,0.240169696
+rust,1,b09::isolation,0.111426134
+rust,1,b09::navigation,0.21507341
+rust,1,b09::overhead_a,0.076421104
+rust,1,b09::overhead_b,0.076537451
+rust,1,b10::delayed,0.385590777
+rust,1,b10::form,0.237070259
+rust,1,b10::isolation,0.107458415
+rust,1,b10::navigation,0.222225095
+rust,1,b10::overhead_a,0.078767443
+rust,1,b10::overhead_b,0.079674741
+php,2,overhead 01a,0.275157
+php,2,overhead 01b,0.086220
+php,2,form 01,0.317776
+php,2,navigation 01,0.327835
+php,2,delayed 01,0.364114
+php,2,isolation 01,0.125134
+php,2,overhead 02a,0.084041
+php,2,overhead 02b,0.087510
+php,2,form 02,0.291486
+php,2,navigation 02,0.328964
+php,2,delayed 02,0.366648
+php,2,isolation 02,0.142208
+php,2,overhead 03a,0.084906
+php,2,overhead 03b,0.084829
+php,2,form 03,0.289671
+php,2,navigation 03,0.318793
+php,2,delayed 03,0.367489
+php,2,isolation 03,0.146654
+php,2,overhead 04a,0.084527
+php,2,overhead 04b,0.088300
+php,2,form 04,0.268075
+php,2,navigation 04,0.312092
+php,2,delayed 04,0.370688
+php,2,isolation 04,0.148488
+php,2,overhead 05a,0.089170
+php,2,overhead 05b,0.090545
+php,2,form 05,0.272927
+php,2,navigation 05,0.316532
+php,2,delayed 05,0.366193
+php,2,isolation 05,0.135283
+php,2,overhead 06a,0.086132
+php,2,overhead 06b,0.079712
+php,2,form 06,0.257336
+php,2,navigation 06,0.306801
+php,2,delayed 06,0.367209
+php,2,isolation 06,0.128850
+php,2,overhead 07a,0.088021
+php,2,overhead 07b,0.087388
+php,2,form 07,0.258673
+php,2,navigation 07,0.308367
+php,2,delayed 07,0.368653
+php,2,isolation 07,0.139835
+php,2,overhead 08a,0.083859
+php,2,overhead 08b,0.083989
+php,2,form 08,0.271452
+php,2,navigation 08,0.317472
+php,2,delayed 08,0.367206
+php,2,isolation 08,0.137133
+php,2,overhead 09a,0.084013
+php,2,overhead 09b,0.082795
+php,2,form 09,0.278416
+php,2,navigation 09,0.322835
+php,2,delayed 09,0.372142
+php,2,isolation 09,0.131663
+php,2,overhead 10a,0.079220
+php,2,overhead 10b,0.084208
+php,2,form 10,0.289030
+php,2,navigation 10,0.382854
+php,2,delayed 10,0.382050
+php,2,isolation 10,0.140774
+dusk,2,test_overhead_01a,0.205891
+dusk,2,test_overhead_01b,0.033787
+dusk,2,test_form_01,0.468105
+dusk,2,test_navigation_01,0.210695
+dusk,2,test_delayed_01,0.374569
+dusk,2,test_isolation_01,0.087693
+dusk,2,test_overhead_02a,0.176138
+dusk,2,test_overhead_02b,0.035556
+dusk,2,test_form_02,0.459220
+dusk,2,test_navigation_02,0.216091
+dusk,2,test_delayed_02,0.369261
+dusk,2,test_isolation_02,0.081006
+dusk,2,test_overhead_03a,0.177750
+dusk,2,test_overhead_03b,0.037817
+dusk,2,test_form_03,0.500704
+dusk,2,test_navigation_03,0.222616
+dusk,2,test_delayed_03,0.364683
+dusk,2,test_isolation_03,0.080122
+dusk,2,test_overhead_04a,0.177048
+dusk,2,test_overhead_04b,0.033437
+dusk,2,test_form_04,0.494274
+dusk,2,test_navigation_04,0.211542
+dusk,2,test_delayed_04,0.365592
+dusk,2,test_isolation_04,0.080066
+dusk,2,test_overhead_05a,0.170439
+dusk,2,test_overhead_05b,0.033455
+dusk,2,test_form_05,0.476285
+dusk,2,test_navigation_05,0.210420
+dusk,2,test_delayed_05,0.359375
+dusk,2,test_isolation_05,0.074992
+dusk,2,test_overhead_06a,0.168661
+dusk,2,test_overhead_06b,0.037794
+dusk,2,test_form_06,0.469714
+dusk,2,test_navigation_06,0.195736
+dusk,2,test_delayed_06,0.364314
+dusk,2,test_isolation_06,0.071512
+dusk,2,test_overhead_07a,0.168795
+dusk,2,test_overhead_07b,0.034052
+dusk,2,test_form_07,0.433206
+dusk,2,test_navigation_07,0.178580
+dusk,2,test_delayed_07,0.360453
+dusk,2,test_isolation_07,0.073733
+dusk,2,test_overhead_08a,0.176671
+dusk,2,test_overhead_08b,0.036062
+dusk,2,test_form_08,0.438723
+dusk,2,test_navigation_08,0.201564
+dusk,2,test_delayed_08,0.366669
+dusk,2,test_isolation_08,0.077382
+dusk,2,test_overhead_09a,0.175236
+dusk,2,test_overhead_09b,0.034774
+dusk,2,test_form_09,0.532935
+dusk,2,test_navigation_09,0.222885
+dusk,2,test_delayed_09,0.373564
+dusk,2,test_isolation_09,0.078991
+dusk,2,test_overhead_10a,0.131152
+dusk,2,test_overhead_10b,0.034648
+dusk,2,test_form_10,0.447551
+dusk,2,test_navigation_10,0.244106
+dusk,2,test_delayed_10,0.377347
+dusk,2,test_isolation_10,0.077116
+rust,2,b01::delayed,0.56343097
+rust,2,b01::form,0.232065184
+rust,2,b01::isolation,0.116448235
+rust,2,b01::navigation,0.218701566
+rust,2,b01::overhead_a,0.080923952
+rust,2,b01::overhead_b,0.073520847
+rust,2,b02::delayed,0.39452829
+rust,2,b02::form,0.251910702
+rust,2,b02::isolation,0.113516212
+rust,2,b02::navigation,0.211557238
+rust,2,b02::overhead_a,0.074643722
+rust,2,b02::overhead_b,0.08300984
+rust,2,b03::delayed,0.391382225
+rust,2,b03::form,0.252551239
+rust,2,b03::isolation,0.112058094
+rust,2,b03::navigation,0.216016462
+rust,2,b03::overhead_a,0.077302387
+rust,2,b03::overhead_b,0.082324748
+rust,2,b04::delayed,0.390422549
+rust,2,b04::form,0.264333586
+rust,2,b04::isolation,0.125228322
+rust,2,b04::navigation,0.229930423
+rust,2,b04::overhead_a,0.075753339
+rust,2,b04::overhead_b,0.071116641
+rust,2,b05::delayed,0.381180066
+rust,2,b05::form,0.238101401
+rust,2,b05::isolation,0.113358475
+rust,2,b05::navigation,0.254209403
+rust,2,b05::overhead_a,0.072043375
+rust,2,b05::overhead_b,0.074465976
+rust,2,b06::delayed,0.383881289
+rust,2,b06::form,0.234123429
+rust,2,b06::isolation,0.106286397
+rust,2,b06::navigation,0.209209258
+rust,2,b06::overhead_a,0.079621024
+rust,2,b06::overhead_b,0.079161067
+rust,2,b07::delayed,0.391043082
+rust,2,b07::form,0.229680859
+rust,2,b07::isolation,0.121847395
+rust,2,b07::navigation,0.20879595
+rust,2,b07::overhead_a,0.082060879
+rust,2,b07::overhead_b,0.0874832
+rust,2,b08::delayed,0.393401901
+rust,2,b08::form,0.26192142
+rust,2,b08::isolation,0.106945996
+rust,2,b08::navigation,0.198055081
+rust,2,b08::overhead_a,0.077064508
+rust,2,b08::overhead_b,0.080475892
+rust,2,b09::delayed,0.396732914
+rust,2,b09::form,0.282013937
+rust,2,b09::isolation,0.122722087
+rust,2,b09::navigation,0.208530235
+rust,2,b09::overhead_a,0.078380256
+rust,2,b09::overhead_b,0.070956122
+rust,2,b10::delayed,0.383343514
+rust,2,b10::form,0.24108173
+rust,2,b10::isolation,0.105774108
+rust,2,b10::navigation,0.199646895
+rust,2,b10::overhead_a,0.076808269
+rust,2,b10::overhead_b,0.076436654
+php,3,overhead 01a,0.257774
+php,3,overhead 01b,0.082760
+php,3,form 01,0.288092
+php,3,navigation 01,0.316361
+php,3,delayed 01,0.367477
+php,3,isolation 01,0.135760
+php,3,overhead 02a,0.086383
+php,3,overhead 02b,0.083718
+php,3,form 02,0.282345
+php,3,navigation 02,0.325360
+php,3,delayed 02,0.369169
+php,3,isolation 02,0.128587
+php,3,overhead 03a,0.078693
+php,3,overhead 03b,0.080265
+php,3,form 03,0.262301
+php,3,navigation 03,0.302222
+php,3,delayed 03,0.361646
+php,3,isolation 03,0.130340
+php,3,overhead 04a,0.081647
+php,3,overhead 04b,0.072036
+php,3,form 04,0.264311
+php,3,navigation 04,0.297961
+php,3,delayed 04,0.364161
+php,3,isolation 04,0.133353
+php,3,overhead 05a,0.083417
+php,3,overhead 05b,0.083634
+php,3,form 05,0.271666
+php,3,navigation 05,0.305795
+php,3,delayed 05,0.370481
+php,3,isolation 05,0.135220
+php,3,overhead 06a,0.079715
+php,3,overhead 06b,0.079135
+php,3,form 06,0.257085
+php,3,navigation 06,0.294068
+php,3,delayed 06,0.366789
+php,3,isolation 06,0.138393
+php,3,overhead 07a,0.084814
+php,3,overhead 07b,0.083060
+php,3,form 07,0.266806
+php,3,navigation 07,0.293934
+php,3,delayed 07,0.365604
+php,3,isolation 07,0.120145
+php,3,overhead 08a,0.081653
+php,3,overhead 08b,0.074192
+php,3,form 08,0.261448
+php,3,navigation 08,0.283299
+php,3,delayed 08,0.360459
+php,3,isolation 08,0.124812
+php,3,overhead 09a,0.076708
+php,3,overhead 09b,0.071725
+php,3,form 09,0.270647
+php,3,navigation 09,0.284264
+php,3,delayed 09,0.364395
+php,3,isolation 09,0.130383
+php,3,overhead 10a,0.080437
+php,3,overhead 10b,0.075722
+php,3,form 10,0.262025
+php,3,navigation 10,0.320872
+php,3,delayed 10,0.372516
+php,3,isolation 10,0.142166
+dusk,3,test_overhead_01a,0.197447
+dusk,3,test_overhead_01b,0.032417
+dusk,3,test_form_01,0.468759
+dusk,3,test_navigation_01,0.206383
+dusk,3,test_delayed_01,0.361169
+dusk,3,test_isolation_01,0.072769
+dusk,3,test_overhead_02a,0.183481
+dusk,3,test_overhead_02b,0.035786
+dusk,3,test_form_02,0.443262
+dusk,3,test_navigation_02,0.206055
+dusk,3,test_delayed_02,0.365846
+dusk,3,test_isolation_02,0.077563
+dusk,3,test_overhead_03a,0.172878
+dusk,3,test_overhead_03b,0.033104
+dusk,3,test_form_03,0.480636
+dusk,3,test_navigation_03,0.214310
+dusk,3,test_delayed_03,0.362299
+dusk,3,test_isolation_03,0.080740
+dusk,3,test_overhead_04a,0.167414
+dusk,3,test_overhead_04b,0.038382
+dusk,3,test_form_04,0.497547
+dusk,3,test_navigation_04,0.209965
+dusk,3,test_delayed_04,0.369106
+dusk,3,test_isolation_04,0.079170
+dusk,3,test_overhead_05a,0.171756
+dusk,3,test_overhead_05b,0.032453
+dusk,3,test_form_05,0.442033
+dusk,3,test_navigation_05,0.197761
+dusk,3,test_delayed_05,0.362883
+dusk,3,test_isolation_05,0.070764
+dusk,3,test_overhead_06a,0.170540
+dusk,3,test_overhead_06b,0.034677
+dusk,3,test_form_06,0.441989
+dusk,3,test_navigation_06,0.191893
+dusk,3,test_delayed_06,0.359990
+dusk,3,test_isolation_06,0.077365
+dusk,3,test_overhead_07a,0.175448
+dusk,3,test_overhead_07b,0.035866
+dusk,3,test_form_07,0.471904
+dusk,3,test_navigation_07,0.207147
+dusk,3,test_delayed_07,0.367577
+dusk,3,test_isolation_07,0.079229
+dusk,3,test_overhead_08a,0.176657
+dusk,3,test_overhead_08b,0.037635
+dusk,3,test_form_08,0.480780
+dusk,3,test_navigation_08,0.229699
+dusk,3,test_delayed_08,0.368823
+dusk,3,test_isolation_08,0.080975
+dusk,3,test_overhead_09a,0.164867
+dusk,3,test_overhead_09b,0.036800
+dusk,3,test_form_09,0.416433
+dusk,3,test_navigation_09,0.195627
+dusk,3,test_delayed_09,0.365258
+dusk,3,test_isolation_09,0.086269
+dusk,3,test_overhead_10a,0.130874
+dusk,3,test_overhead_10b,0.033244
+dusk,3,test_form_10,0.451179
+dusk,3,test_navigation_10,0.203780
+dusk,3,test_delayed_10,0.369984
+dusk,3,test_isolation_10,0.076035
+rust,3,b01::delayed,0.558283385
+rust,3,b01::form,0.223645993
+rust,3,b01::isolation,0.101423461
+rust,3,b01::navigation,0.206516462
+rust,3,b01::overhead_a,0.072824462
+rust,3,b01::overhead_b,0.069679933
+rust,3,b02::delayed,0.379148639
+rust,3,b02::form,0.248638063
+rust,3,b02::isolation,0.11267217
+rust,3,b02::navigation,0.221087426
+rust,3,b02::overhead_a,0.082390178
+rust,3,b02::overhead_b,0.078288731
+rust,3,b03::delayed,0.388527266
+rust,3,b03::form,0.236293056
+rust,3,b03::isolation,0.113034173
+rust,3,b03::navigation,0.195867842
+rust,3,b03::overhead_a,0.080528265
+rust,3,b03::overhead_b,0.076682523
+rust,3,b04::delayed,0.39252533
+rust,3,b04::form,0.239536529
+rust,3,b04::isolation,0.109880511
+rust,3,b04::navigation,0.232836683
+rust,3,b04::overhead_a,0.086111279
+rust,3,b04::overhead_b,0.075137388
+rust,3,b05::delayed,0.387817965
+rust,3,b05::form,0.246980535
+rust,3,b05::isolation,0.114153997
+rust,3,b05::navigation,0.217399536
+rust,3,b05::overhead_a,0.077027771
+rust,3,b05::overhead_b,0.077200995
+rust,3,b06::delayed,0.388309189
+rust,3,b06::form,0.256053498
+rust,3,b06::isolation,0.106465089
+rust,3,b06::navigation,0.219768969
+rust,3,b06::overhead_a,0.071184668
+rust,3,b06::overhead_b,0.066990595
+rust,3,b07::delayed,0.390926508
+rust,3,b07::form,0.244046692
+rust,3,b07::isolation,0.105886015
+rust,3,b07::navigation,0.194516948
+rust,3,b07::overhead_a,0.075459484
+rust,3,b07::overhead_b,0.079546277
+rust,3,b08::delayed,0.393827982
+rust,3,b08::form,0.244400583
+rust,3,b08::isolation,0.124123353
+rust,3,b08::navigation,0.217891912
+rust,3,b08::overhead_a,0.081091373
+rust,3,b08::overhead_b,0.075769005
+rust,3,b09::delayed,0.38583834
+rust,3,b09::form,0.230078264
+rust,3,b09::isolation,0.113002982
+rust,3,b09::navigation,0.219434405
+rust,3,b09::overhead_a,0.076000526
+rust,3,b09::overhead_b,0.073945273
+rust,3,b10::delayed,0.382848913
+rust,3,b10::form,0.2513489
+rust,3,b10::isolation,0.116745659
+rust,3,b10::navigation,0.224277184
+rust,3,b10::overhead_a,0.073963661
+rust,3,b10::overhead_b,0.069206536
+php,4,overhead 01a,0.276969
+php,4,overhead 01b,0.086481
+php,4,form 01,0.315397
+php,4,navigation 01,0.329063
+php,4,delayed 01,0.371678
+php,4,isolation 01,0.136678
+php,4,overhead 02a,0.077061
+php,4,overhead 02b,0.081651
+php,4,form 02,0.260595
+php,4,navigation 02,0.312619
+php,4,delayed 02,0.366049
+php,4,isolation 02,0.137854
+php,4,overhead 03a,0.085918
+php,4,overhead 03b,0.087123
+php,4,form 03,0.288229
+php,4,navigation 03,0.322387
+php,4,delayed 03,0.372611
+php,4,isolation 03,0.142472
+php,4,overhead 04a,0.088805
+php,4,overhead 04b,0.082039
+php,4,form 04,0.299297
+php,4,navigation 04,0.328224
+php,4,delayed 04,0.380613
+php,4,isolation 04,0.135600
+php,4,overhead 05a,0.080642
+php,4,overhead 05b,0.086050
+php,4,form 05,0.279489
+php,4,navigation 05,0.314951
+php,4,delayed 05,0.365221
+php,4,isolation 05,0.137659
+php,4,overhead 06a,0.091477
+php,4,overhead 06b,0.085218
+php,4,form 06,0.270534
+php,4,navigation 06,0.321674
+php,4,delayed 06,0.371772
+php,4,isolation 06,0.138309
+php,4,overhead 07a,0.081308
+php,4,overhead 07b,0.087666
+php,4,form 07,0.280492
+php,4,navigation 07,0.317632
+php,4,delayed 07,0.373593
+php,4,isolation 07,0.132217
+php,4,overhead 08a,0.087150
+php,4,overhead 08b,0.088694
+php,4,form 08,0.261039
+php,4,navigation 08,0.335641
+php,4,delayed 08,0.371242
+php,4,isolation 08,0.141453
+php,4,overhead 09a,0.084094
+php,4,overhead 09b,0.084281
+php,4,form 09,0.282642
+php,4,navigation 09,0.322902
+php,4,delayed 09,0.368086
+php,4,isolation 09,0.134491
+php,4,overhead 10a,0.085600
+php,4,overhead 10b,0.082079
+php,4,form 10,0.277669
+php,4,navigation 10,0.317242
+php,4,delayed 10,0.366931
+php,4,isolation 10,0.136182
+dusk,4,test_overhead_01a,0.183245
+dusk,4,test_overhead_01b,0.032416
+dusk,4,test_form_01,0.447677
+dusk,4,test_navigation_01,0.208793
+dusk,4,test_delayed_01,0.361435
+dusk,4,test_isolation_01,0.074137
+dusk,4,test_overhead_02a,0.175258
+dusk,4,test_overhead_02b,0.038583
+dusk,4,test_form_02,0.452272
+dusk,4,test_navigation_02,0.199837
+dusk,4,test_delayed_02,0.361422
+dusk,4,test_isolation_02,0.082670
+dusk,4,test_overhead_03a,0.169338
+dusk,4,test_overhead_03b,0.032573
+dusk,4,test_form_03,0.471342
+dusk,4,test_navigation_03,0.192188
+dusk,4,test_delayed_03,0.362422
+dusk,4,test_isolation_03,0.076831
+dusk,4,test_overhead_04a,0.178898
+dusk,4,test_overhead_04b,0.034774
+dusk,4,test_form_04,0.489962
+dusk,4,test_navigation_04,0.196273
+dusk,4,test_delayed_04,0.361630
+dusk,4,test_isolation_04,0.067033
+dusk,4,test_overhead_05a,0.169417
+dusk,4,test_overhead_05b,0.030225
+dusk,4,test_form_05,0.431869
+dusk,4,test_navigation_05,0.186171
+dusk,4,test_delayed_05,0.365196
+dusk,4,test_isolation_05,0.073584
+dusk,4,test_overhead_06a,0.171267
+dusk,4,test_overhead_06b,0.036814
+dusk,4,test_form_06,0.445698
+dusk,4,test_navigation_06,0.205434
+dusk,4,test_delayed_06,0.367127
+dusk,4,test_isolation_06,0.087224
+dusk,4,test_overhead_07a,0.169925
+dusk,4,test_overhead_07b,0.033411
+dusk,4,test_form_07,0.456953
+dusk,4,test_navigation_07,0.199520
+dusk,4,test_delayed_07,0.362855
+dusk,4,test_isolation_07,0.076313
+dusk,4,test_overhead_08a,0.173895
+dusk,4,test_overhead_08b,0.042463
+dusk,4,test_form_08,0.477904
+dusk,4,test_navigation_08,0.197313
+dusk,4,test_delayed_08,0.364400
+dusk,4,test_isolation_08,0.078259
+dusk,4,test_overhead_09a,0.166903
+dusk,4,test_overhead_09b,0.031029
+dusk,4,test_form_09,0.518477
+dusk,4,test_navigation_09,0.206590
+dusk,4,test_delayed_09,0.362349
+dusk,4,test_isolation_09,0.078880
+dusk,4,test_overhead_10a,0.127942
+dusk,4,test_overhead_10b,0.036262
+dusk,4,test_form_10,0.468228
+dusk,4,test_navigation_10,0.207290
+dusk,4,test_delayed_10,0.363000
+dusk,4,test_isolation_10,0.072973
+rust,4,b01::delayed,0.557649536
+rust,4,b01::form,0.247331185
+rust,4,b01::isolation,0.103386796
+rust,4,b01::navigation,0.229727915
+rust,4,b01::overhead_a,0.082655026
+rust,4,b01::overhead_b,0.075763748
+rust,4,b02::delayed,0.391940604
+rust,4,b02::form,0.246136554
+rust,4,b02::isolation,0.110400185
+rust,4,b02::navigation,0.20108167
+rust,4,b02::overhead_a,0.079910538
+rust,4,b02::overhead_b,0.078811606
+rust,4,b03::delayed,0.388556016
+rust,4,b03::form,0.252143953
+rust,4,b03::isolation,0.104197175
+rust,4,b03::navigation,0.204949323
+rust,4,b03::overhead_a,0.097087019
+rust,4,b03::overhead_b,0.080557379
+rust,4,b04::delayed,0.390399564
+rust,4,b04::form,0.238025429
+rust,4,b04::isolation,0.104173431
+rust,4,b04::navigation,0.206434689
+rust,4,b04::overhead_a,0.072425492
+rust,4,b04::overhead_b,0.070084086
+rust,4,b05::delayed,0.388767036
+rust,4,b05::form,0.237752171
+rust,4,b05::isolation,0.106620489
+rust,4,b05::navigation,0.222948688
+rust,4,b05::overhead_a,0.079281075
+rust,4,b05::overhead_b,0.070162992
+rust,4,b06::delayed,0.392940218
+rust,4,b06::form,0.225966402
+rust,4,b06::isolation,0.09654865
+rust,4,b06::navigation,0.20114816
+rust,4,b06::overhead_a,0.074740761
+rust,4,b06::overhead_b,0.069576239
+rust,4,b07::delayed,0.384670253
+rust,4,b07::form,0.244664221
+rust,4,b07::isolation,0.107986518
+rust,4,b07::navigation,0.20193588
+rust,4,b07::overhead_a,0.075410484
+rust,4,b07::overhead_b,0.071440435
+rust,4,b08::delayed,0.384115512
+rust,4,b08::form,0.234878632
+rust,4,b08::isolation,0.106996887
+rust,4,b08::navigation,0.209599703
+rust,4,b08::overhead_a,0.076344527
+rust,4,b08::overhead_b,0.070677057
+rust,4,b09::delayed,0.396300591
+rust,4,b09::form,0.238027305
+rust,4,b09::isolation,0.1088022
+rust,4,b09::navigation,0.221437609
+rust,4,b09::overhead_a,0.074902024
+rust,4,b09::overhead_b,0.078008579
+rust,4,b10::delayed,0.383303218
+rust,4,b10::form,0.232789685
+rust,4,b10::isolation,0.105972407
+rust,4,b10::navigation,0.212553197
+rust,4,b10::overhead_a,0.071924235
+rust,4,b10::overhead_b,0.071255244
+php,5,overhead 01a,0.302396
+php,5,overhead 01b,0.091405
+php,5,form 01,0.314052
+php,5,navigation 01,0.345099
+php,5,delayed 01,0.373584
+php,5,isolation 01,0.142776
+php,5,overhead 02a,0.087998
+php,5,overhead 02b,0.081740
+php,5,form 02,0.291375
+php,5,navigation 02,0.317408
+php,5,delayed 02,0.370325
+php,5,isolation 02,0.141419
+php,5,overhead 03a,0.084905
+php,5,overhead 03b,0.074343
+php,5,form 03,0.271785
+php,5,navigation 03,0.336285
+php,5,delayed 03,0.373188
+php,5,isolation 03,0.141110
+php,5,overhead 04a,0.081509
+php,5,overhead 04b,0.082917
+php,5,form 04,0.260316
+php,5,navigation 04,0.306477
+php,5,delayed 04,0.369477
+php,5,isolation 04,0.142860
+php,5,overhead 05a,0.081114
+php,5,overhead 05b,0.071884
+php,5,form 05,0.280944
+php,5,navigation 05,0.306884
+php,5,delayed 05,0.369843
+php,5,isolation 05,0.129736
+php,5,overhead 06a,0.081501
+php,5,overhead 06b,0.081565
+php,5,form 06,0.273353
+php,5,navigation 06,0.305678
+php,5,delayed 06,0.373654
+php,5,isolation 06,0.136450
+php,5,overhead 07a,0.079802
+php,5,overhead 07b,0.083001
+php,5,form 07,0.283266
+php,5,navigation 07,0.302610
+php,5,delayed 07,0.363981
+php,5,isolation 07,0.132528
+php,5,overhead 08a,0.083543
+php,5,overhead 08b,0.078125
+php,5,form 08,0.258708
+php,5,navigation 08,0.302198
+php,5,delayed 08,0.364518
+php,5,isolation 08,0.131301
+php,5,overhead 09a,0.079696
+php,5,overhead 09b,0.079116
+php,5,form 09,0.259501
+php,5,navigation 09,0.325076
+php,5,delayed 09,0.373986
+php,5,isolation 09,0.127869
+php,5,overhead 10a,0.080002
+php,5,overhead 10b,0.074839
+php,5,form 10,0.266674
+php,5,navigation 10,0.296233
+php,5,delayed 10,0.367614
+php,5,isolation 10,0.143207
+dusk,5,test_overhead_01a,0.195031
+dusk,5,test_overhead_01b,0.034178
+dusk,5,test_form_01,0.475587
+dusk,5,test_navigation_01,0.230714
+dusk,5,test_delayed_01,0.366975
+dusk,5,test_isolation_01,0.076249
+dusk,5,test_overhead_02a,0.177570
+dusk,5,test_overhead_02b,0.035806
+dusk,5,test_form_02,0.455118
+dusk,5,test_navigation_02,0.196132
+dusk,5,test_delayed_02,0.359310
+dusk,5,test_isolation_02,0.077814
+dusk,5,test_overhead_03a,0.177169
+dusk,5,test_overhead_03b,0.035213
+dusk,5,test_form_03,0.466638
+dusk,5,test_navigation_03,0.207845
+dusk,5,test_delayed_03,0.369125
+dusk,5,test_isolation_03,0.078093
+dusk,5,test_overhead_04a,0.165592
+dusk,5,test_overhead_04b,0.033044
+dusk,5,test_form_04,0.494440
+dusk,5,test_navigation_04,0.223321
+dusk,5,test_delayed_04,0.374995
+dusk,5,test_isolation_04,0.077641
+dusk,5,test_overhead_05a,0.190198
+dusk,5,test_overhead_05b,0.037356
+dusk,5,test_form_05,0.442095
+dusk,5,test_navigation_05,0.193850
+dusk,5,test_delayed_05,0.365160
+dusk,5,test_isolation_05,0.077466
+dusk,5,test_overhead_06a,0.170473
+dusk,5,test_overhead_06b,0.035117
+dusk,5,test_form_06,0.480900
+dusk,5,test_navigation_06,0.216176
+dusk,5,test_delayed_06,0.365468
+dusk,5,test_isolation_06,0.078138
+dusk,5,test_overhead_07a,0.172057
+dusk,5,test_overhead_07b,0.034563
+dusk,5,test_form_07,0.480316
+dusk,5,test_navigation_07,0.205421
+dusk,5,test_delayed_07,0.369804
+dusk,5,test_isolation_07,0.086593
+dusk,5,test_overhead_08a,0.180975
+dusk,5,test_overhead_08b,0.036686
+dusk,5,test_form_08,0.492805
+dusk,5,test_navigation_08,0.214333
+dusk,5,test_delayed_08,0.370272
+dusk,5,test_isolation_08,0.072051
+dusk,5,test_overhead_09a,0.170959
+dusk,5,test_overhead_09b,0.033264
+dusk,5,test_form_09,0.452179
+dusk,5,test_navigation_09,0.217643
+dusk,5,test_delayed_09,0.374314
+dusk,5,test_isolation_09,0.084682
+dusk,5,test_overhead_10a,0.130213
+dusk,5,test_overhead_10b,0.037249
+dusk,5,test_form_10,0.456552
+dusk,5,test_navigation_10,0.219367
+dusk,5,test_delayed_10,0.375048
+dusk,5,test_isolation_10,0.085308
+rust,5,b01::delayed,0.562033038
+rust,5,b01::form,0.23728554
+rust,5,b01::isolation,0.106972743
+rust,5,b01::navigation,0.20195238
+rust,5,b01::overhead_a,0.074600234
+rust,5,b01::overhead_b,0.076430177
+rust,5,b02::delayed,0.387163784
+rust,5,b02::form,0.234793849
+rust,5,b02::isolation,0.104315509
+rust,5,b02::navigation,0.206605304
+rust,5,b02::overhead_a,0.072805113
+rust,5,b02::overhead_b,0.075933215
+rust,5,b03::delayed,0.381893476
+rust,5,b03::form,0.2245529
+rust,5,b03::isolation,0.11125268
+rust,5,b03::navigation,0.224023286
+rust,5,b03::overhead_a,0.071822116
+rust,5,b03::overhead_b,0.07020145
+rust,5,b04::delayed,0.391790993
+rust,5,b04::form,0.24676699
+rust,5,b04::isolation,0.12275541
+rust,5,b04::navigation,0.23309718
+rust,5,b04::overhead_a,0.08314037
+rust,5,b04::overhead_b,0.076774356
+rust,5,b05::delayed,0.398937822
+rust,5,b05::form,0.260583544
+rust,5,b05::isolation,0.109291662
+rust,5,b05::navigation,0.228722559
+rust,5,b05::overhead_a,0.084896136
+rust,5,b05::overhead_b,0.079971978
+rust,5,b06::delayed,0.387892906
+rust,5,b06::form,0.229931341
+rust,5,b06::isolation,0.109310005
+rust,5,b06::navigation,0.218212221
+rust,5,b06::overhead_a,0.072225229
+rust,5,b06::overhead_b,0.075326305
+rust,5,b07::delayed,0.39230631
+rust,5,b07::form,0.245565197
+rust,5,b07::isolation,0.106463372
+rust,5,b07::navigation,0.204011204
+rust,5,b07::overhead_a,0.068423005
+rust,5,b07::overhead_b,0.07106898
+rust,5,b08::delayed,0.383488855
+rust,5,b08::form,0.234078378
+rust,5,b08::isolation,0.107082745
+rust,5,b08::navigation,0.19323703
+rust,5,b08::overhead_a,0.072224478
+rust,5,b08::overhead_b,0.07203894
+rust,5,b09::delayed,0.384674366
+rust,5,b09::form,0.256777292
+rust,5,b09::isolation,0.115527021
+rust,5,b09::navigation,0.219743187
+rust,5,b09::overhead_a,0.075421155
+rust,5,b09::overhead_b,0.071512254
+rust,5,b10::delayed,0.391602519
+rust,5,b10::form,0.238275928
+rust,5,b10::isolation,0.106427912
+rust,5,b10::navigation,0.207844326
+rust,5,b10::overhead_a,0.073464585
+rust,5,b10::overhead_b,0.073930921

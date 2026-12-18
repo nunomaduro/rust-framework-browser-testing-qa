@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    # Mondays at 06:00 UTC, against the latest framework commit.
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+    inputs:
+      latest:
+        description: Test against the latest commit of the framework's browser-testing branch
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  apps:
+    name: Browser tests (${{ matrix.app }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # Each Rust application with a `tests/browser.rs`.
+        app: [benchmarks/browser/rust-app]
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Install agent-browser and Chrome headless shell
+        run: |
+          npm i -g agent-browser@0.38.1
+          agent-browser install --with-deps
+          npx --yes @puppeteer/browsers@3.3.3 install chrome-headless-shell@159.0.8154.112 --path ~/.agent-browser/browsers
+
+      - name: Use the latest framework commit
+        if: github.event_name == 'schedule' || inputs.latest
+        working-directory: ${{ matrix.app }}
+        run: |
+          sed -i -E 's#(laravel-rust = \{ git = "[^"]+", )rev = "[^"]+"#\1branch = "browser-testing"#' Cargo.toml
+          cargo update -p laravel-rust
+          grep 'laravel-rust' Cargo.toml
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: ${{ matrix.app }}
+
+      - name: Run browser tests
+        working-directory: ${{ matrix.app }}
+        run: cargo test --test browser
+
+      - name: Upload failure screenshots
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: screenshots-${{ strategy.job-index }}
+          path: ~/.agent-browser/laravel-rust-browsers/screenshots
+          include-hidden-files: true
+          if-no-files-found: ignore
