@@ -33,6 +33,12 @@ cases!(searches {
     searching_a_letter: ("e", 3),
     searching_two_words: ("the p", 2),
     searching_with_no_match: ("zzz", 0),
+    searching_a_shared_word: ("the", 3),
+    searching_pull: ("pull", 1),
+    searching_notes: ("notes", 1),
+    searching_water: ("water", 1),
+    searching_two_whole_words: ("release notes", 1),
+    searching_part_of_a_word: ("plant", 1),
 });
 
 #[laravel::test]
@@ -131,6 +137,43 @@ cases!(toggles {
     completing_the_first_task: (1, "Reopen", "Completed “Write the release notes”.", "done"),
     completing_the_second_task: (2, "Reopen", "Completed “Review the pull request”.", "done"),
     reopening_the_third_task: (3, "Complete", "Reopened “Water the plants”.", "open"),
+});
+
+/// Toggling a task twice brings it back, with a toast for each change.
+async fn toggles_back(app: Application, id: usize, class: &str, toast: &str) {
+    let button = format!("[data-test=task-{id}] button:first-of-type");
+    app.visit("/tasks")
+        .await
+        .click(&button)
+        .assert_not_present(&format!("li.{class}[data-test=task-{id}]"))
+        .click(&button)
+        .assert_see_in("[role=status]", toast)
+        .assert_present(&format!("li.{class}[data-test=task-{id}]"))
+        .await;
+}
+
+cases!(toggles_back {
+    the_first_task_toggles_back: (1, "open", "Reopened “Write the release notes”."),
+    the_second_task_toggles_back: (2, "open", "Reopened “Review the pull request”."),
+    the_third_task_toggles_back: (3, "done", "Completed “Water the plants”."),
+});
+
+/// Confirming a delete removes only that task.
+async fn deletes(app: Application, id: usize, title: &str) {
+    let page = app.visit("/tasks").await;
+    answer_confirm(&page, true).await;
+
+    page.click(&format!("@delete-{id}"))
+        .assert_see_in("[role=status]", &format!("Deleted “{title}”."))
+        .assert_count("#tasks li", 2)
+        .assert_not_present(&format!("[data-test=task-{id}]"))
+        .await;
+}
+
+cases!(deletes {
+    deleting_the_first_task: (1, "Write the release notes"),
+    deleting_the_second_task: (2, "Review the pull request"),
+    deleting_the_third_task: (3, "Water the plants"),
 });
 
 #[laravel::test]

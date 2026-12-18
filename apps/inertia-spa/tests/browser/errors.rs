@@ -14,6 +14,8 @@ cases!(not_found {
     a_deep_unknown_path_renders_the_error_component: ("/a/b/c"),
     an_unknown_task_renders_the_error_component: ("/tasks/99"),
     a_task_id_that_is_not_a_number_renders_the_error_component: ("/tasks/first"),
+    task_zero_renders_the_error_component: ("/tasks/0"),
+    a_path_under_a_page_renders_the_error_component: ("/about/more"),
 });
 
 #[laravel::test]

@@ -46,6 +46,9 @@ cases!(creates {
     creating_a_sixty_letter_task: (&"t".repeat(60), "normal"),
     creating_a_task_with_unicode: ("Café ☕ 東京", "normal"),
     creating_a_task_with_markup: ("<b>not bold</b>", "normal"),
+    creating_a_task_with_digits: ("Pay 3 bills", "high"),
+    creating_a_task_with_quotes: ("Say \"hi\"", "low"),
+    creating_a_task_with_an_apostrophe: ("Call Mom's office", "normal"),
 });
 
 #[laravel::test]
@@ -84,6 +87,8 @@ cases!(rejects {
     a_sixty_one_letter_title_is_rejected: (&"t".repeat(61), "normal", "title", "greater than 60 characters"),
     a_duplicate_title_is_rejected: ("Water the plants", "low", "title", "You already have a task with this title."),
     a_duplicate_title_in_another_case_is_rejected: ("WATER THE PLANTS", "low", "title", "You already have a task with this title."),
+    a_one_letter_title_is_rejected: ("a", "high", "title", "at least 3 characters"),
+    a_duplicate_with_another_priority_is_rejected: ("Write the release notes", "low", "title", "You already have a task with this title."),
     an_urgent_priority_is_rejected: ("Panic", "urgent", "priority", "The selected priority is invalid."),
 });
 
