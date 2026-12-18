@@ -1,0 +1,18 @@
+{% extends "layout" %}
+{% block title %}{{ title }} - Docs{% endblock %}
+{% block content %}
+<ol id="breadcrumbs"><li><a href="/">Home</a></li><li>{{ title }}</li></ol>
+<h1 id="heading">{{ title }}</h1>
+<nav id="toc">
+    <a href="#overview">Overview</a>
+    <a href="#requirements">Requirements</a>
+    <a href="#faq">FAQ</a>
+</nav>
+<section id="overview"><h2>Overview of {{ title }}</h2><p>Read this first.</p></section>
+<section id="requirements"><h2>Requirements for {{ title }}</h2><p>A browser.</p></section>
+<section id="faq"><h2>FAQ about {{ title }}</h2><p>Ask away.</p><a href="#heading">Back to top</a></section>
+<nav id="pager">
+    {% if previous %}<a rel="prev" href="/docs/{{ previous[0] }}">Previous: {{ previous[1] }}</a>{% endif %}
+    {% if next %}<a rel="next" href="/docs/{{ next[0] }}">Next: {{ next[1] }}</a>{% endif %}
+</nav>
+{% endblock %}

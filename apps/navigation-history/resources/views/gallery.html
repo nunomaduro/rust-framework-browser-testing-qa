@@ -1,0 +1,38 @@
+{% extends "layout" %}
+{% block title %}Gallery{% endblock %}
+{% block content %}
+<h1>Gallery</h1>
+<p id="caption"></p>
+<p id="position"></p>
+<button type="button" id="previous">Previous photo</button>
+<button type="button" id="next">Next photo</button>
+<button type="button" id="first">Jump to first</button>
+<script>
+    const photos = {{ photos | tojson }};
+    const current = () => {
+        const n = Number(new URLSearchParams(location.search).get('photo') ?? 1);
+        return Number.isInteger(n) && n >= 1 && n <= photos.length ? n : 1;
+    };
+    const render = () => {
+        const n = current();
+        document.getElementById('caption').textContent = photos[n - 1];
+        document.getElementById('position').textContent = `${n} of ${photos.length}`;
+        document.title = `${photos[n - 1]} - Gallery`;
+        document.getElementById('previous').disabled = n === 1;
+        document.getElementById('next').disabled = n === photos.length;
+    };
+    const go = (n) => {
+        history.pushState({ photo: n }, '', `/gallery?photo=${n}`);
+        render();
+    };
+    document.getElementById('previous').onclick = () => go(current() - 1);
+    document.getElementById('next').onclick = () => go(current() + 1);
+    // Replaces the entry, so the jump adds nothing to the history...
+    document.getElementById('first').onclick = () => {
+        history.replaceState({ photo: 1 }, '', '/gallery?photo=1');
+        render();
+    };
+    addEventListener('popstate', render);
+    render();
+</script>
+{% endblock %}

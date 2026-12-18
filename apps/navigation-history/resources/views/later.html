@@ -1,0 +1,6 @@
+{% extends "layout" %}
+{% block title %}Moving soon{% endblock %}
+{% block content %}
+<p id="waiting">This page moves in a moment.</p>
+<script>setTimeout(() => { location.href = '/docs/usage#faq'; }, 400);</script>
+{% endblock %}

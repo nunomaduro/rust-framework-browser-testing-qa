@@ -1,0 +1,26 @@
+{% extends "layout" %}
+{% block title %}Inbox{% endblock %}
+{% block content %}
+<nav id="folders">
+    <a href="#/inbox">Received</a>
+    <a href="#/sent">Sent mail</a>
+    <a href="#/drafts">Drafts</a>
+</nav>
+<h1 id="folder"></h1>
+<p id="changes">0</p>
+<script>
+    const names = { '#/inbox': 'Received', '#/sent': 'Sent mail', '#/drafts': 'Drafts' };
+    let changes = 0;
+    const render = () => {
+        document.getElementById('folder').textContent = names[location.hash] ?? 'Received';
+        document.querySelectorAll('#folders a').forEach((link) => {
+            link.toggleAttribute('aria-current', link.getAttribute('href') === (location.hash || '#/inbox'));
+        });
+    };
+    addEventListener('hashchange', () => {
+        document.getElementById('changes').textContent = String(++changes);
+        render();
+    });
+    render();
+</script>
+{% endblock %}

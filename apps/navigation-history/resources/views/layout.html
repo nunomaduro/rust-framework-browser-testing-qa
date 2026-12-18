@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>{% block title %}Docs{% endblock %}</title>
+    <style>
+        body { font-family: sans-serif; max-width: 40rem; margin: 2rem auto; }
+        .status { background: #e6ffed; padding: .5rem; }
+        .error { color: #b00020; }
+        section { min-height: 120vh; }
+        nav a[aria-current=page] { font-weight: bold; }
+    </style>
+</head>
+<body>
+    <nav id="site">
+        <a href="/">Home</a>
+        <a href="/docs/intro">Docs</a>
+        <a href="/search">Search</a>
+        <a href="/notes">Notes</a>
+        <a href="/gallery">Gallery</a>
+        <a href="/inbox">Inbox</a>
+    </nav>
+    {% if session("status") %}<p class="status" role="status">{{ session("status") }}</p>{% endif %}
+    <main>{% block content %}{% endblock %}</main>
+</body>
+</html>

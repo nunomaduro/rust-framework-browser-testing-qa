@@ -1,0 +1,23 @@
+{% extends "layout" %}
+{% block title %}Search{% endblock %}
+{% block content %}
+<form method="get" action="/search" id="search">
+    <label for="q">Fruit</label>
+    <input id="q" name="q" value="{{ q }}">
+    <label for="sort">Order</label>
+    <select id="sort" name="sort">
+        <option value="name" {% if sort == "name" %}selected{% endif %}>A to Z</option>
+        <option value="reverse" {% if sort == "reverse" %}selected{% endif %}>Z to A</option>
+    </select>
+    <label><input type="checkbox" id="stock" name="stock" value="1" {% if stock %}checked{% endif %}> In stock only</label>
+    <button type="submit">Find</button>
+</form>
+<p id="summary">{{ total }} found, page {{ page }} of {{ pages }}</p>
+<ul id="results">
+    {% for name in shown %}<li>{{ name }}</li>{% else %}<li class="empty">Nothing here.</li>{% endfor %}
+</ul>
+<nav id="pages">
+    {% if page > 1 %}<a rel="prev" href="/search?{{ keep }}&page={{ page - 1 }}">Newer</a>{% endif %}
+    {% if page < pages %}<a rel="next" href="/search?{{ keep }}&page={{ page + 1 }}">Older</a>{% endif %}
+</nav>
+{% endblock %}

@@ -1,0 +1,20 @@
+{% extends "layout" %}
+{% block title %}Home{% endblock %}
+{% block content %}
+<h1>Welcome</h1>
+<ul id="contents">
+    {% for slug, title in sections %}<li><a href="/docs/{{ slug }}">{{ title }}</a></li>{% endfor %}
+</ul>
+<ul id="shortcuts">
+    <li><a href="/docs/install#requirements">Requirements</a></li>
+    <li><a href="/search?q=berry&sort=reverse">Berries, last first</a></li>
+    <li><a href="/old-docs">Old documentation</a></li>
+    <li><a href="/legacy/usage">Legacy usage page</a></li>
+    <li><a href="/chain/3">Three hops</a></li>
+    <li><a href="/go?to=/docs/usage%23faq">Go to the usage FAQ</a></li>
+    <li><a href="/go?to=https://evil.example/phish">Suspicious link</a></li>
+    <li><a href="/bounce">Bouncing page</a></li>
+    <li><a href="/later">Page that moves later</a></li>
+    <li><a href="/articles/hello-world?ref=home#comments">Hello world comments</a></li>
+</ul>
+{% endblock %}

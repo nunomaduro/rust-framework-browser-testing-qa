@@ -1,0 +1,13 @@
+{% extends "layout" %}
+{% block title %}Notes{% endblock %}
+{% block content %}
+<h1>Notes ({{ notes | length }})</h1>
+<ul id="notes">{% for note in notes %}<li>{{ note }}</li>{% endfor %}</ul>
+<form method="post" action="/notes" novalidate>
+    {{ csrf_field() }}
+    <label for="text">Note</label>
+    <input id="text" name="text" value="{{ old('text', '') }}">
+    {% if error('text') %}<p class="error" id="text-error">{{ error('text') }}</p>{% endif %}
+    <button type="submit">Save note</button>
+</form>
+{% endblock %}
