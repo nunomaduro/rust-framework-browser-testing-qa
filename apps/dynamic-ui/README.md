@@ -1,0 +1,26 @@
+# JavaScript-heavy UI
+
+Widgets that live in the browser: tabs, a modal, an accordion, menus on hover and right click, drag and drop, keyboard shortcuts, a layout that responds to the viewport, and a todo list kept in `localStorage`.
+
+## What it stresses
+
+- `hover`, `right_click`, `drag`, `keys`, and `resize`
+- visibility assertions on content that scripts show and hide
+- focus, ARIA attributes, and keyboard navigation
+- `localStorage` within a test and its absence in the next
+
+## Running
+
+```shell
+cargo test --test browser
+```
+
+The suite has 114 tests and 1 ignored one.
+
+## Framework bugs
+
+Each ignored test reproduces a framework bug. Run them with `cargo test --test browser -- --ignored`; they fail until the bug is fixed.
+
+| Test | Bug |
+| --- | --- |
+| `panels::a_closed_details_hides_its_content` | [3. text inside a closed `<details>` counts as visible](../../README.md#framework-bugs) |

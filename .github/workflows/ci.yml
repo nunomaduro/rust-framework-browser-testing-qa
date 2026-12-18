@@ -24,8 +24,19 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Each Rust application with a `tests/browser.rs`.
-        app: [benchmarks/browser/rust-app]
+        # Each Rust application with a `browser` test target.
+        app:
+          - apps/auth-sessions
+          - apps/crud-database
+          - apps/forms-validation
+          - apps/inertia-spa
+          - apps/dynamic-ui
+          - apps/file-uploads
+          - apps/checkout-wizard
+          - apps/navigation-history
+          - apps/cookies-console-isolation
+          - apps/async-content
+          - benchmarks/browser/rust-app
     steps:
       - uses: actions/checkout@v7
 
@@ -48,6 +59,11 @@ jobs:
           sed -i -E 's#(laravel-rust = \{ git = "[^"]+", )rev = "[^"]+"#\1branch = "browser-testing"#' Cargo.toml
           cargo update -p laravel-rust
           grep 'laravel-rust' Cargo.toml
+
+      - name: Build the frontend
+        if: hashFiles(format('{0}/package.json', matrix.app)) != ''
+        working-directory: ${{ matrix.app }}
+        run: npm ci && npm run build
 
       - uses: Swatinem/rust-cache@v2
         with:
