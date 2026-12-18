@@ -21,3 +21,8 @@ fi
 for manifest in apps/*/Cargo.toml benchmarks/browser/rust-app/Cargo.toml; do
   [ -f "$manifest" ] && cargo fetch --manifest-path "$manifest" || true
 done
+
+# Build the frontends of applications that have one, such as apps/inertia-spa.
+for package in apps/*/package.json; do
+  [ -f "$package" ] && (cd "$(dirname "$package")" && npm ci --no-audit --no-fund && npm run build) || true
+done
