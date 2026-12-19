@@ -9,7 +9,7 @@ name = "app"
 
 [dependencies]
 # nunomaduro/rust-framework's `browser-testing` branch, pinned. Bump `rev` to test a newer commit.
-laravel-rust = { git = "https://github.com/nunomaduro/rust-framework", rev = "5dbfd0abac3c0890a381ae583a01fdea63ac03f0" }
+laravel-rust = { git = "https://github.com/nunomaduro/rust-framework", rev = "0bd52720005f59c3e4da85d146f44d5343042a67" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 

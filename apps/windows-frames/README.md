@@ -11,18 +11,18 @@ A test drives one tab, and steps and assertions read only its top document. This
 - **Frames are invisible to steps and assertions.** `assert_see`, `click`, and `fill` don't find anything inside an iframe. A same-origin or `srcdoc` frame is reached through `script` and the frame's `contentDocument`, which the tests use for notes and resizing. A frame from another origin can't be reached at all, so its widget is checked only through the messages it sends.
 - The default `X-Frame-Options: SAMEORIGIN` from `SecurityHeaders` stops another origin from framing a page, so the app moves `SecurityHeaders` into the `web` group and leaves it off `/widget`. `localhost` on the test server's port is the second origin.
 
-Clicking a button that closes its own window can hang for 15 seconds, so most popup tests close the helper on a timer with `close_helper` in `tests/browser/support.rs`, and eight ignored tests reproduce the hang.
-
 ## Running
 
 ```shell
 cargo test --test browser
 ```
 
-The suite has 109 tests, eight of them ignored.
+The suite has 109 tests.
 
-## Framework bugs
+## Framework regressions
+
+These tests reproduced framework bugs that are now fixed, and stay as regression tests.
 
 | Test | Bug |
 | --- | --- |
-| `popup::closing_with_the_button_1` to `_8` | [10. A click that closes its own window can hang for 15 seconds](../../README.md#framework-bugs) |
+| `popup::closing_with_the_button_1` to `_8` | [10. A click that closed its own window could hang for 15 seconds](../../README.md#framework-bugs) |

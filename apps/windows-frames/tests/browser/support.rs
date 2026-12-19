@@ -27,13 +27,7 @@ pub async fn in_frame(page: Page, frame: &str, body: &str) -> Page {
     page
 }
 
-/// Close the helper popup, as its own "Close me" button would, and return to the tab that opened it.
-///
-/// A browser command that is running when its tab closes can hang for 15 seconds, as clicking the
-/// button shows in `popup::closing_with_the_button_*`. So the helper closes on a timer while the
-/// test waits without sending the browser anything.
+/// Close the helper popup with its own "Close me" button, and return to the tab that opened it.
 pub async fn close_helper(page: Page) -> Page {
-    page.script("void setTimeout(() => window.close(), 100)").await;
-    tokio::time::sleep(std::time::Duration::from_millis(400)).await;
-    page.assert_path_is("/").await
+    page.click("Close me").assert_path_is("/").await
 }

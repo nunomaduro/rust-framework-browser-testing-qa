@@ -16,11 +16,13 @@ A table of 37 orders for an admin: columns sorted by their headings, a search an
 cargo test --test browser
 ```
 
-The suite has 107 tests, two of them ignored.
+The suite has 107 tests.
 
-## Framework bugs
+## Framework regressions
+
+These tests reproduced framework bugs that are now fixed, and stay as regression tests.
 
 | Test | Bug |
 | --- | --- |
-| `export::clicking_download_is_as_quick_as_any_click` | [9. A click that starts a download waits 5 seconds, and so does every later click](../../README.md#framework-bugs) |
-| `export::a_click_after_exporting_everything_is_quick` | [9. A click that starts a download waits 5 seconds, and so does every later click](../../README.md#framework-bugs) |
+| `export::clicking_download_is_as_quick_as_any_click` | [9. A click that started a download waited 5 seconds, and so did every later click](../../README.md#framework-bugs) |
+| `export::a_click_after_exporting_everything_is_quick` | [9. A click that started a download waited 5 seconds, and so did every later click](../../README.md#framework-bugs) |

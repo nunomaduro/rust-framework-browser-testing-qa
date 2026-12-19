@@ -1,8 +1,5 @@
 //! A popup that talks to the page that opened it. Opening it moves the test into it. When it
 //! closes itself, the test is back in the opener's tab.
-//!
-//! Clicking the popup's own "Close me" button can hang the click for 15 seconds, so most tests
-//! close it with `close_helper`, and the `closing_with_the_button_*` tests reproduce the hang.
 
 use crate::support::*;
 
@@ -171,8 +168,8 @@ async fn the_opener_accepts_its_own_origin(app: Application) {
     page.assert_see_in("#from-popup", "The helper says: local").await;
 }
 
-/// Opens and closes the helper with its own button six times. Several of these at once, as
-/// `--ignored` runs them, make a close click hang.
+/// Opens and closes the helper with its own button six times. Several of these at once used to
+/// make a close click hang, when the click was still running as the tab closed.
 async fn closing_with_the_button(app: Application) {
     let mut page = app.visit("/").await;
     for round in 0..6 {
@@ -191,7 +188,6 @@ macro_rules! closing_cases {
     ($($name:ident),*) => {
         $(
             #[laravel::test]
-            #[ignore = "framework bug: a click that closes its own window can hang for 15 seconds; see README"]
             async fn $name(app: Application) {
                 closing_with_the_button(app).await;
             }

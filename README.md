@@ -15,7 +15,7 @@ Each Rust application pins the framework to a commit in its `Cargo.toml`. Bump t
 
 ## Applications
 
-Each application is a real Laravel for Rust app with its own README. Together they hold 2,340 browser tests, written with `app.visit(...)`. Ten of them are ignored: they reproduce [open framework bugs](#open-bugs) and fail until the framework fixes them. Others reproduce bugs that are now fixed.
+Each application is a real Laravel for Rust app with its own README. Together they hold 2,340 browser tests, written with `app.visit(...)`. None are ignored. The tests that reproduced [framework bugs](#framework-bugs) run in every suite, now that the framework fixes them.
 
 | Application | What it stresses | Tests | Ignored |
 | --- | --- | --- | --- |
@@ -31,9 +31,9 @@ Each application is a real Laravel for Rust app with its own README. Together th
 | [`async-content`](apps/async-content) | Slow pages, fetched data, polling, server-sent events, timers, out-of-order answers | 101 | 0 |
 | [`authorization`](apps/authorization) | Gates, policies with `before` and guests, 403 and 404 pages, buttons per user, a second `acting_as` | 159 | 0 |
 | [`account-recovery`](apps/account-recovery) | Email verification, password reset, a one-time sign-in link, signed and expired URLs, throttled resends, `travel` | 109 | 0 |
-| [`data-table`](apps/data-table) | Sorting, filters, an indeterminate select-all, inline edits, column toggles, CSV downloads | 107 | 2 |
+| [`data-table`](apps/data-table) | Sorting, filters, an indeterminate select-all, inline edits, column toggles, CSV downloads | 107 | 0 |
 | [`accessibility`](apps/accessibility) | Skip link, focus traps, roving `tabindex`, menu button, combobox, live regions, keyboard-only forms | 129 | 0 |
-| [`windows-frames`](apps/windows-frames) | `target=_blank`, popups and `postMessage`, same-origin, cross-origin, and sandboxed frames | 109 | 8 |
+| [`windows-frames`](apps/windows-frames) | `target=_blank`, popups and `postMessage`, same-origin, cross-origin, and sandboxed frames | 109 | 0 |
 | [`realtime`](apps/realtime) | Server-sent events pushed by the test, two browsers in one test, badges, presence, typing | 122 | 0 |
 | [`progressive-enhancement`](apps/progressive-enhancement) | The same forms with and without JavaScript, `fetch` partials, optimistic UI with rollback | 114 | 0 |
 | [`inertia-vue`](apps/inertia-vue) | Inertia and Vue: persistent layout, scroll restoration, merge and lazy props, polling, uploads | 117 | 0 |
@@ -82,7 +82,7 @@ Those ten at once took 72, 72, and 101 seconds. `async-content` spends most of i
 
 ### Fixed bugs
 
-The first ten apps found these bugs in the framework at `be445a8`. Commits [`678a2ab`](https://github.com/nunomaduro/rust-framework/commit/678a2ab5e61cabbbea9998d7b25ce9ca72c6e307) (bugs 1 to 6) and [`c095b9f`](https://github.com/nunomaduro/rust-framework/commit/c095b9fb0418f308f679fb2f9f6a6b402ad4df14) (bug 7) on `browser-testing` fix them. The newer apps found bugs 8, 11, and 12 at `c095b9f`, which [`7fab8c0`](https://github.com/nunomaduro/rust-framework/commit/7fab8c08c8e50434a26b2815a50a62c1fe50b7b4) (bugs 11 and 12) and [`5dbfd0a`](https://github.com/nunomaduro/rust-framework/commit/5dbfd0abac3c0890a381ae583a01fdea63ac03f0) (bug 8) fix. Each fix has a regression test in the framework, and the apps' tests that reproduced the bugs now run in every suite.
+The first ten apps found these bugs in the framework at `be445a8`. Commits [`678a2ab`](https://github.com/nunomaduro/rust-framework/commit/678a2ab5e61cabbbea9998d7b25ce9ca72c6e307) (bugs 1 to 6) and [`c095b9f`](https://github.com/nunomaduro/rust-framework/commit/c095b9fb0418f308f679fb2f9f6a6b402ad4df14) (bug 7) on `browser-testing` fix them. The newer apps found bugs 8 to 12 at `c095b9f`, which [`7fab8c0`](https://github.com/nunomaduro/rust-framework/commit/7fab8c08c8e50434a26b2815a50a62c1fe50b7b4) (bugs 11 and 12), [`5dbfd0a`](https://github.com/nunomaduro/rust-framework/commit/5dbfd0abac3c0890a381ae583a01fdea63ac03f0) (bug 8), and [`0bd5272`](https://github.com/nunomaduro/rust-framework/commit/0bd52720005f59c3e4da85d146f44d5343042a67) (bugs 9 and 10) fix. Each fix has a regression test in the framework, and the apps' tests that reproduced the bugs now run in every suite.
 
 | Bug | Tests here |
 | --- | --- |
@@ -94,39 +94,14 @@ The first ten apps found these bugs in the framework at `be445a8`. Commits [`678
 | 6. `back` and `forward` did nothing next to an entry on another origin | `navigation-history` `history::back_from_another_origin` |
 | 7. A click failed when the page re-rendered its element after the click found it | `dynamic-ui` `panels::a_click_survives_a_re_render_of_its_element` |
 | 8. A click missed a link that wraps across lines | `account-recovery` `verification::the_link_in_the_emails_small_print_verifies_too`, `responsive-mobile` `navigation::the_weather_anchor_clears_the_header_on_a_phone` |
+| 9. A click that started a download waited 5 seconds, and so did every later click | `data-table` `export::clicking_download_is_as_quick_as_any_click`, `export::a_click_after_exporting_everything_is_quick` |
+| 10. A click that closed its own window could hang for 15 seconds | `windows-frames` `popup::closing_with_the_button_1` to `_8`, and every test that closes the helper |
 | 11. A click missed an element clipped by a scrolled container or covered by a fixed bar | `inertia-vue` `scroll::clicking_a_bookmark_below_the_sidebars_fold`, `responsive-mobile` `navigation::the_gear_anchor_clears_the_header_on_a_phone`, `navigation::the_weather_anchor_clears_the_header_on_a_phone` |
 | 12. Checkbox assertions by label text read the label, so `assert_not_checked` passed on a checked box | `inertia-vue` `settings::a_checked_box_found_by_its_label_is_checked`, `settings::a_checked_box_found_by_its_label_fails_assert_not_checked` |
 
 ### Open bugs
 
-The newer apps found these bugs in the framework. They're still open at the pinned commit, [`5dbfd0a`](https://github.com/nunomaduro/rust-framework/commit/5dbfd0abac3c0890a381ae583a01fdea63ac03f0). Each has ignored tests that reproduce it and fail with `cargo test --test browser -- --ignored`. Line numbers are at that commit, under `src/testing/browser/`.
-
-| Bug | Tests here |
-| --- | --- |
-| 9. A click that starts a download waits 5 seconds, and so does every later click | `data-table` `export::clicking_download_is_as_quick_as_any_click`, `export::a_click_after_exporting_everything_is_quick` |
-| 10. A click that closes its own window can hang for 15 seconds | `windows-frames` `popup::closing_with_the_button_1` to `_8` |
-
-#### 9. A click that starts a download waits 5 seconds, and so does every later click
-
-```html
-<a href="/orders.csv" download>Download CSV</a>
-<a href="/orders/export">Export everything</a> <!-- answers with Content-Disposition: attachment -->
-```
-
-`click("Download CSV")` takes 5 seconds. After either click, every later click in the test takes 5 seconds too. `page.js:7` marks a navigation unless `event.downloadRequest` is truthy, but it's `""` for a bare `download` attribute. A link whose response is an attachment starts a navigation that never succeeds or fails, because the document stays. The flag stays set, so `settle` (`mod.rs:1141`) waits until its deadline after every action that may navigate.
-
-Suggested fix: test `event.downloadRequest !== null`, and clear the flag when the browser turns a navigation into a download, which agent-browser can report from CDP's `Browser.downloadWillBegin`. A `download` step that waits for the file would also fill [an API gap](AGENTS.md).
-
-#### 10. A click that closes its own window can hang for 15 seconds
-
-```html
-<!-- In a popup opened with window.open -->
-<button onclick="window.close()">Close me</button>
-```
-
-With several tests running at once, `click("Close me")` sometimes hangs until `COMMAND_TIMEOUT` (`driver.rs:35`, 15 seconds) and fails. agent-browser 0.38.1 alone shows it: 9 of 80 close clicks hung when run in parallel. A command in flight when its tab closes never gets an answer. The framework waits for it in `run_within` (`driver.rs:337`).
-
-Suggested fix: report it to agent-browser. Until it's fixed, the driver could treat a command whose tab closed while it ran as finished, by checking the tab list when a click times out.
+None are open at the pinned commit, [`0bd5272`](https://github.com/nunomaduro/rust-framework/commit/0bd52720005f59c3e4da85d146f44d5343042a67).
 
 ### Reporting a new bug
 

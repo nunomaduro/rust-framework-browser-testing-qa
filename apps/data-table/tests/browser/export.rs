@@ -98,7 +98,6 @@ async fn an_empty_export_has_only_the_headings(app: Application) {
 /// The link has a bare `download` attribute, so the browser saves the file and stays on the page,
 /// and the click needn't wait for a navigation.
 #[laravel::test]
-#[ignore = "framework bug: a click that starts a download waits 5 seconds, and so does every later click; see README"]
 async fn clicking_download_is_as_quick_as_any_click(app: Application) {
     let page = orders(&app, "/orders").await;
     let started = Instant::now();
@@ -110,7 +109,6 @@ async fn clicking_download_is_as_quick_as_any_click(app: Application) {
 
 /// A plain link to the export downloads it, as its response is an attachment.
 #[laravel::test]
-#[ignore = "framework bug: a click that starts a download waits 5 seconds, and so does every later click; see README"]
 async fn a_click_after_exporting_everything_is_quick(app: Application) {
     let page = orders(&app, "/orders").await.click("Export everything").await;
     let started = Instant::now();
