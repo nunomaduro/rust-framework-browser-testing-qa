@@ -1,0 +1,7 @@
+{% extends "layout" %}
+{% block title %}Forbidden{% endblock %}
+{% block content %}
+    <h1 id="status">{{ status }} Forbidden</h1>
+    <p id="reason">{{ message }}</p>
+    <a href="/docs">Back to the documents</a>
+{% endblock %}

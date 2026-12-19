@@ -1,0 +1,13 @@
+{% extends "layout" %}
+{% block title %}Change your email{% endblock %}
+{% block content %}
+    <h1>Change your email</h1>
+    <form method="post" action="/settings/email" novalidate>
+        {{ csrf_field() }}
+        <input type="hidden" name="_method" value="PUT">
+        <label for="email">New email</label>
+        <input id="email" name="email" type="email" value="{{ old('email', user.email) }}">
+        {% if error('email') %}<p class="error" id="email-error">{{ error('email') }}</p>{% endif %}
+        <button type="submit">Change email</button>
+    </form>
+{% endblock %}

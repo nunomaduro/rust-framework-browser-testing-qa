@@ -1,0 +1,11 @@
+{% extends "layout" %}
+{% block title %}Recipes{% endblock %}
+{% block content %}
+    <h1>Recipes</h1>
+    <form role="search" action="/" method="get">
+        <label for="q">Search recipes</label>
+        <input id="q" name="q" type="search" value="{{ q }}" autocomplete="off">
+        <button type="submit">Search</button>
+    </form>
+    <div id="results" aria-live="polite">{% include "results" %}</div>
+{% endblock %}

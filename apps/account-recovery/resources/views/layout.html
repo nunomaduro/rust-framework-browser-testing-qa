@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>{% block title %}Account{% endblock %}</title>
+    <style>
+        body { font-family: sans-serif; max-width: 40rem; margin: 2rem auto; }
+        nav a { margin-right: 1rem; }
+        .status { background: #e6ffed; padding: .5rem; }
+        .error { color: #b00020; }
+        label { display: block; margin: .5rem 0; }
+    </style>
+</head>
+<body>
+    <nav>
+        <a href="/">Home</a>
+        <a href="/billing">Billing</a>
+        <a href="/dashboard">Dashboard</a>
+    </nav>
+    {% if session("status") %}
+        <p class="status" role="status">{{ session("status") }}</p>
+    {% endif %}
+    <main>
+        {% block content %}{% endblock %}
+    </main>
+</body>
+</html>

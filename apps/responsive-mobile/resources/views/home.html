@@ -1,0 +1,102 @@
+{% extends "layout" %}
+{% set active = "home" %}
+{% block title %}Hut guide{% endblock %}
+{% block styles %}
+<style>
+    #slides { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scroll-behavior: smooth; }
+    .slide { flex: 0 0 100%; height: 8rem; scroll-snap-align: start; display: flex; align-items: center; justify-content: center; background: #def; border: 1px solid #9ab; }
+    @media (min-width: 900px) { .slide { flex-basis: 33.3333%; } }
+    #filters { padding: 1rem; border: 1px solid #999; }
+    @media (max-width: 599px) {
+        #filters { margin: auto 0 0 0; width: 100%; max-width: 100%; border-radius: 1rem 1rem 0 0; }
+    }
+    @media (min-width: 600px) {
+        #filters-anchor { position: relative; display: inline-block; }
+        #filters { position: absolute; top: 100%; left: 0; margin: .25rem 0 0; width: 18rem; }
+    }
+    #spacer { height: 6000px; }
+</style>
+{% endblock %}
+{% block content %}
+    <h1 id="headline">Welcome to the hut</h1>
+    <picture id="hero">
+        <source media="(max-width: 599px)" srcset="/img/hero-portrait.svg">
+        <source media="(min-width: 1200px)" srcset="/img/hero-wide.svg">
+        <img id="hero-image" src="/img/hero.svg" alt="The hut under the ridge">
+    </picture>
+    <p>On this page: <a href="#gear" id="jump-gear">Jump to gear</a>, <a href="#weather" id="jump-weather">Jump to weather</a></p>
+
+    <img id="card" srcset="/img/card-400.svg 400w, /img/card-800.svg 800w, /img/card-1600.svg 1600w" sizes="(max-width: 600px) 100vw, 50vw" src="/img/card-800.svg" alt="The dining room">
+
+    <span id="filters-anchor">
+        <button type="button" id="filters-button" aria-haspopup="dialog" aria-controls="filters">Filters</button>
+        <dialog id="filters" class="sheet" aria-label="Filters">
+            <label><input type="checkbox" name="open"> Open now</label>
+            <button type="button" id="apply">Apply</button>
+        </dialog>
+    </span>
+
+    <h2>Gallery</h2>
+    <div id="slides" aria-label="Gallery" tabindex="0">
+        {% for n in range(1, 7) %}<div class="slide" id="slide-{{ n }}">Slide {{ n }}</div>{% endfor %}
+    </div>
+    <p><button type="button" id="previous-slide">Previous</button> <span id="slide-status">1 of 6</span> <button type="button" id="next-slide">Next</button> <button type="button" id="play">Play</button></p>
+    <p id="autoplay-note" hidden>Autoplay is off because motion is reduced.</p>
+
+    <section id="gear"><h2>Gear</h2><p>Bring a headlamp and warm layers.</p></section>
+    <section id="weather"><h2>Weather</h2><p>Storms build in the afternoon.</p></section>
+    <div id="spacer"></div>
+    <section id="lazy">
+        <img loading="lazy" id="lazy-1" src="/img/lazy-1.svg" alt="Trail one" width="400" height="300">
+        <img loading="lazy" id="lazy-2" src="/img/lazy-2.svg" alt="Trail two" width="400" height="300">
+        <img loading="lazy" id="lazy-3" src="/img/lazy-3.svg" alt="Trail three" width="400" height="300">
+        <p id="last">The end of the guide.</p>
+    </section>
+{% endblock %}
+{% block scripts %}
+<script>
+    // A sheet from the bottom on phones, which blocks the page, and a popover under the button elsewhere...
+    const filters = document.getElementById('filters');
+    document.getElementById('filters-button').addEventListener('click', () => {
+        if (matchMedia('(max-width: 599px)').matches) filters.showModal(); else filters.show();
+    });
+    document.getElementById('apply').addEventListener('click', () => filters.close());
+
+    const slides = document.getElementById('slides');
+    const status = document.getElementById('slide-status');
+    const width = () => slides.querySelector('.slide').getBoundingClientRect().width;
+    const behavior = () => (reducedMotion() ? 'auto' : 'smooth');
+    // The slide the carousel is on or going to. A press during a smooth scroll counts from where
+    // the scroll is going, not from where it is, and a swipe sets it once the scroll ends...
+    let index = 0;
+    const show = () => { status.textContent = `${index + 1} of 6`; };
+    slides.addEventListener('scrollend', () => {
+        index = Math.round(slides.scrollLeft / width());
+        show();
+    });
+    const go = (step) => {
+        index = Math.min(5, Math.max(0, index + step));
+        show();
+        slides.scrollTo({ left: index * width(), behavior: behavior() });
+    };
+    const current = () => index + 1;
+    document.getElementById('next-slide').addEventListener('click', () => go(1));
+    document.getElementById('previous-slide').addEventListener('click', () => go(-1));
+    const play = document.getElementById('play');
+    let timer = null;
+    if (reducedMotion()) {
+        play.disabled = true;
+        document.getElementById('autoplay-note').hidden = false;
+    }
+    play.addEventListener('click', () => {
+        if (timer) {
+            clearInterval(timer);
+            timer = null;
+            play.textContent = 'Play';
+            return;
+        }
+        play.textContent = 'Pause';
+        timer = setInterval(() => go(current() === 6 ? -5 : 1), 700);
+    });
+</script>
+{% endblock %}

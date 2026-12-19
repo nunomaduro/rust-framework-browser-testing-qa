@@ -1,0 +1,28 @@
+{% extends "layout" %}
+{% set active = "settings" %}
+{% block title %}Settings{% endblock %}
+{% block content %}
+    <h1>Settings</h1>
+    <button type="button" id="reduce-motion" aria-pressed="false">Reduce motion</button>
+    <p id="motion-state"></p>
+    <p id="system-motion"></p>
+    <p id="system-scheme"></p>
+{% endblock %}
+{% block scripts %}
+<script>
+    const toggle = document.getElementById('reduce-motion');
+    const show = () => {
+        const reduced = reducedMotion();
+        toggle.setAttribute('aria-pressed', String(localStorage.getItem('motion') === 'reduce'));
+        document.documentElement.dataset.motion = reduced ? 'reduce' : 'full';
+        document.getElementById('motion-state').textContent = reduced ? 'Motion is reduced.' : 'Motion is on.';
+    };
+    toggle.addEventListener('click', () => {
+        if (localStorage.getItem('motion') === 'reduce') localStorage.removeItem('motion'); else localStorage.setItem('motion', 'reduce');
+        show();
+    });
+    show();
+    document.getElementById('system-motion').textContent = `The system asks for ${matchMedia('(prefers-reduced-motion: reduce)').matches ? 'reduced' : 'full'} motion.`;
+    document.getElementById('system-scheme').textContent = `The system prefers a ${matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'} scheme.`;
+</script>
+{% endblock %}

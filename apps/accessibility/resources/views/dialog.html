@@ -1,0 +1,85 @@
+{% extends "layout" %}
+{% block content %}
+    <h1>Dialog</h1>
+    <p id="name-shown">Name: <span id="saved-name">not set</span></p>
+    <button type="button" id="open">Edit name</button>
+    <button type="button" id="after">A button after the opener</button>
+
+    <div id="backdrop" hidden></div>
+    <div id="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title" aria-describedby="dialog-help" hidden>
+        <h2 id="dialog-title">Edit your name</h2>
+        <p id="dialog-help">Press Escape to close without saving.</p>
+        <label for="dialog-name">Name</label>
+        <input id="dialog-name" name="dialog-name">
+        <a href="#help" id="dialog-link">What's this for?</a>
+        <button type="button" id="dialog-disabled" disabled>Disabled</button>
+        <button type="button" id="dialog-cancel">Cancel</button>
+        <button type="button" id="dialog-save">Save name</button>
+    </div>
+
+    <h2>A native dialog</h2>
+    <button type="button" id="open-native">Open the native dialog</button>
+    <dialog id="native" aria-labelledby="native-title">
+        <h2 id="native-title">Native dialog</h2>
+        <form method="dialog">
+            <button value="cancel" id="native-cancel">Cancel</button>
+            <button value="ok" id="native-ok">OK</button>
+        </form>
+    </dialog>
+    <p id="native-result"></p>
+{% endblock %}
+{% block scripts %}
+<script>
+    const dialog = document.getElementById('dialog');
+    const opener = document.getElementById('open');
+    const background = [document.querySelector('header'), ...document.querySelectorAll('main > :not(#dialog)'), document.querySelector('footer'), document.querySelector('.skip')];
+    let returnTo = null;
+    const focusable = () => [...dialog.querySelectorAll('a[href], button:not([disabled]), input:not([disabled])')];
+    const open = () => {
+        returnTo = document.activeElement;
+        dialog.hidden = false;
+        background.forEach((element) => element.setAttribute('inert', ''));
+        document.getElementById('dialog-name').value = document.getElementById('saved-name').dataset.value ?? '';
+        document.getElementById('dialog-name').focus();
+    };
+    const close = () => {
+        dialog.hidden = true;
+        background.forEach((element) => element.removeAttribute('inert'));
+        returnTo?.focus();
+    };
+    opener.addEventListener('click', open);
+    document.getElementById('dialog-cancel').addEventListener('click', close);
+    document.getElementById('dialog-save').addEventListener('click', () => {
+        const name = document.getElementById('dialog-name').value.trim();
+        const saved = document.getElementById('saved-name');
+        saved.textContent = name || 'not set';
+        saved.dataset.value = name;
+        close();
+    });
+    dialog.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') {
+            event.preventDefault();
+            close();
+            return;
+        }
+        if (event.key !== 'Tab') return;
+        // The focus wraps from the last element to the first, and back with Shift...
+        const elements = focusable();
+        const first = elements[0];
+        const last = elements[elements.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+            event.preventDefault();
+            last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+            event.preventDefault();
+            first.focus();
+        }
+    });
+
+    const native = document.getElementById('native');
+    document.getElementById('open-native').addEventListener('click', () => native.showModal());
+    native.addEventListener('close', () => {
+        document.getElementById('native-result').textContent = `Closed with ${native.returnValue || 'nothing'}`;
+    });
+</script>
+{% endblock %}

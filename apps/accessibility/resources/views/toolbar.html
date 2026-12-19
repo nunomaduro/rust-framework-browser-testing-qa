@@ -1,0 +1,83 @@
+{% extends "layout" %}
+{% block content %}
+    <h1>Toolbar</h1>
+    <div role="toolbar" aria-label="Formatting" id="toolbar" aria-controls="sample">
+        <button type="button" tabindex="0" aria-pressed="false" data-style="bold">Bold</button>
+        <button type="button" tabindex="-1" aria-pressed="false" data-style="italic">Italic</button>
+        <button type="button" tabindex="-1" aria-pressed="false" data-style="underline">Underline</button>
+        <button type="button" tabindex="-1" aria-pressed="false" data-style="strike">Strike</button>
+    </div>
+    <p id="sample">The quick brown fox.</p>
+    <a href="#sample" id="after-toolbar">After the toolbar</a>
+
+    <h2 id="fruit-label">Favourite fruit</h2>
+    <ul role="listbox" id="fruit" tabindex="0" aria-labelledby="fruit-label" aria-activedescendant="fruit-apple">
+        <li role="option" id="fruit-apple" aria-selected="true">Apple</li>
+        <li role="option" id="fruit-banana" aria-selected="false">Banana</li>
+        <li role="option" id="fruit-blueberry" aria-selected="false">Blueberry</li>
+        <li role="option" id="fruit-cherry" aria-selected="false">Cherry</li>
+        <li role="option" id="fruit-date" aria-selected="false" aria-disabled="true">Date</li>
+        <li role="option" id="fruit-elderberry" aria-selected="false">Elderberry</li>
+    </ul>
+    <p id="fruit-choice">Chosen: Apple</p>
+{% endblock %}
+{% block scripts %}
+<script>
+    // One tab stop for the toolbar: the arrow keys move it, and Home and End jump to the ends...
+    const buttons = [...document.querySelectorAll('#toolbar button')];
+    const sample = document.getElementById('sample');
+    const move = (to) => {
+        buttons.forEach((button) => { button.tabIndex = -1; });
+        buttons[to].tabIndex = 0;
+        buttons[to].focus();
+    };
+    buttons.forEach((button, index) => {
+        button.addEventListener('keydown', (event) => {
+            const last = buttons.length - 1;
+            const to = { ArrowRight: index === last ? 0 : index + 1, ArrowLeft: index === 0 ? last : index - 1, Home: 0, End: last }[event.key];
+            if (to === undefined) return;
+            event.preventDefault();
+            move(to);
+        });
+        button.addEventListener('click', () => {
+            const pressed = button.getAttribute('aria-pressed') !== 'true';
+            button.setAttribute('aria-pressed', String(pressed));
+            sample.classList.toggle(button.dataset.style, pressed);
+            move(index);
+        });
+    });
+
+    // A listbox whose focus stays on the list, pointing at its active option, with type-ahead...
+    const list = document.getElementById('fruit');
+    const options = [...list.querySelectorAll('[role=option]')];
+    let typed = '';
+    let typedAt = 0;
+    const choose = (option) => {
+        if (option.getAttribute('aria-disabled') === 'true') return;
+        options.forEach((other) => other.setAttribute('aria-selected', String(other === option)));
+        list.setAttribute('aria-activedescendant', option.id);
+        document.getElementById('fruit-choice').textContent = `Chosen: ${option.textContent}`;
+    };
+    const current = () => options.findIndex((option) => option.id === list.getAttribute('aria-activedescendant'));
+    const step = (from, delta) => {
+        let index = from;
+        do { index += delta; } while (options[index]?.getAttribute('aria-disabled') === 'true');
+        return options[index] ?? options[from];
+    };
+    list.addEventListener('keydown', (event) => {
+        if (event.key === 'ArrowDown') choose(step(current(), 1));
+        else if (event.key === 'ArrowUp') choose(step(current(), -1));
+        else if (event.key === 'Home') choose(options[0]);
+        else if (event.key === 'End') choose(options[options.length - 1]);
+        else if (event.key.length === 1 && /\S/.test(event.key)) {
+            const now = Date.now();
+            typed = now - typedAt < 1000 ? typed + event.key.toLowerCase() : event.key.toLowerCase();
+            typedAt = now;
+            const match = options.find((option) => option.getAttribute('aria-disabled') !== 'true' && option.textContent.toLowerCase().startsWith(typed));
+            if (match) choose(match);
+        } else return;
+        event.preventDefault();
+    });
+    options.forEach((option) => option.addEventListener('click', () => choose(option)));
+</script>
+{% endblock %}

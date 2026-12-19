@@ -1,0 +1,60 @@
+{% extends "layout" %}
+{% block content %}
+    <h1>Menu</h1>
+    <div class="menu">
+        <button type="button" id="actions" aria-haspopup="menu" aria-expanded="false" aria-controls="actions-menu">Actions</button>
+        <ul role="menu" id="actions-menu" aria-labelledby="actions" hidden>
+            <li role="menuitem" tabindex="-1" data-action="Copied">Copy</li>
+            <li role="menuitem" tabindex="-1" data-action="Renamed">Rename</li>
+            <li role="menuitem" tabindex="-1" aria-disabled="true" data-action="Moved">Move</li>
+            <li role="menuitem" tabindex="-1" data-action="Deleted">Delete</li>
+        </ul>
+    </div>
+    <p id="last-action" role="status"></p>
+    <button type="button" id="elsewhere">Elsewhere</button>
+{% endblock %}
+{% block scripts %}
+<script>
+    const button = document.getElementById('actions');
+    const menu = document.getElementById('actions-menu');
+    const items = [...menu.querySelectorAll('[role=menuitem]')];
+    const enabled = () => items.filter((item) => item.getAttribute('aria-disabled') !== 'true');
+    const openMenu = (focus) => {
+        menu.hidden = false;
+        button.setAttribute('aria-expanded', 'true');
+        (focus === 'last' ? enabled().at(-1) : enabled()[0]).focus();
+    };
+    const closeMenu = (refocus = true) => {
+        menu.hidden = true;
+        button.setAttribute('aria-expanded', 'false');
+        if (refocus) button.focus();
+    };
+    const run = (item) => {
+        if (item.getAttribute('aria-disabled') === 'true') return;
+        document.getElementById('last-action').textContent = item.dataset.action;
+        closeMenu();
+    };
+    button.addEventListener('click', () => (menu.hidden ? openMenu('first') : closeMenu()));
+    button.addEventListener('keydown', (event) => {
+        if (event.key === 'ArrowDown') { event.preventDefault(); openMenu('first'); }
+        if (event.key === 'ArrowUp') { event.preventDefault(); openMenu('last'); }
+    });
+    menu.addEventListener('keydown', (event) => {
+        const list = enabled();
+        const index = list.indexOf(document.activeElement);
+        if (event.key === 'ArrowDown') list[(index + 1) % list.length].focus();
+        else if (event.key === 'ArrowUp') list[(index - 1 + list.length) % list.length].focus();
+        else if (event.key === 'Home') list[0].focus();
+        else if (event.key === 'End') list.at(-1).focus();
+        else if (event.key === 'Escape') closeMenu();
+        else if (event.key === 'Tab') closeMenu(false);
+        else if (event.key === 'Enter' || event.key === ' ') run(document.activeElement);
+        else return;
+        if (event.key !== 'Tab') event.preventDefault();
+    });
+    items.forEach((item) => item.addEventListener('click', () => run(item)));
+    document.addEventListener('click', (event) => {
+        if (!menu.hidden && !event.target.closest('.menu')) closeMenu(false);
+    });
+</script>
+{% endblock %}

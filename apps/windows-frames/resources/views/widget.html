@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Widget</title></head>
+<body>
+    <p id="widget-name"></p>
+    <label for="note">Note</label>
+    <input id="note" name="note">
+    <button type="button" id="send-note">Send the note</button>
+    <div id="extra" hidden style="height: 300px">A tall section.</div>
+    <button type="button" id="grow">Grow</button>
+    <script>
+        const name = new URLSearchParams(location.search).get('name');
+        document.getElementById('widget-name').textContent = `Widget ${name}`;
+        const tell = (message) => parent.postMessage({ name, ...message }, '*');
+        tell({ kind: 'ready' });
+        window.addEventListener('message', (event) => {
+            if (event.data?.kind === 'ping') tell({ kind: 'pong' });
+        });
+        document.getElementById('send-note').addEventListener('click', () => {
+            tell({ kind: 'note', text: document.getElementById('note').value });
+        });
+        document.getElementById('grow').addEventListener('click', () => {
+            document.getElementById('extra').hidden = false;
+            tell({ kind: 'height', height: document.documentElement.scrollHeight });
+        });
+    </script>
+</body>
+</html>

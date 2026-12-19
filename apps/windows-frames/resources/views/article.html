@@ -1,0 +1,16 @@
+{% extends "layout" %}
+{% block title %}Article {{ id }}{% endblock %}
+{% block content %}
+    <h1>Article {{ id }}</h1>
+    <p id="opener"></p>
+    <p id="referrer"></p>
+    <p id="window-name"></p>
+    <a href="/">Back to the reading room</a>
+{% endblock %}
+{% block scripts %}
+<script>
+    document.getElementById('opener').textContent = window.opener ? 'Opened by another page.' : 'No opener.';
+    document.getElementById('referrer').textContent = document.referrer ? `Referred by ${new URL(document.referrer).pathname}` : 'No referrer.';
+    document.getElementById('window-name').textContent = window.name ? `Window: ${window.name}` : 'Unnamed window.';
+</script>
+{% endblock %}

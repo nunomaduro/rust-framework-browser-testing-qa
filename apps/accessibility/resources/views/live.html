@@ -1,0 +1,51 @@
+{% extends "layout" %}
+{% block content %}
+    <h1>Live regions</h1>
+    <label for="night">Night</label>
+    <select id="night" name="night">
+        <option value="monday">Monday</option>
+        <option value="friday">Friday</option>
+        <option value="saturday">Saturday</option>
+        <option value="yesterday">Yesterday</option>
+    </select>
+    <button type="button" id="check">Check availability</button>
+    <div id="results" aria-busy="false">
+        <p id="polite" role="status" aria-live="polite"></p>
+        <p id="assertive" role="alert" aria-live="assertive"></p>
+    </div>
+    <p>Announcements so far: <span id="announcements">0</span></p>
+
+    <h2>Character count</h2>
+    <label for="message">Message</label>
+    <textarea id="message" name="message" maxlength="40" aria-describedby="message-count"></textarea>
+    <p id="message-count" aria-live="polite">40 characters left</p>
+{% endblock %}
+{% block scripts %}
+<script>
+    const polite = document.getElementById('polite');
+    const assertive = document.getElementById('assertive');
+    const results = document.getElementById('results');
+    let announcements = 0;
+    // A live region announces a change of its text, so it's in the page, empty, before anything changes...
+    new MutationObserver(() => {
+        announcements += 1;
+        document.getElementById('announcements').textContent = String(announcements);
+    }).observe(results, { childList: true, characterData: true, subtree: true });
+    document.getElementById('check').addEventListener('click', async () => {
+        polite.textContent = '';
+        assertive.textContent = '';
+        results.setAttribute('aria-busy', 'true');
+        document.getElementById('check').disabled = true;
+        const response = await fetch(`/api/rooms?night=${document.getElementById('night').value}`, { headers: { Accept: 'application/json' } });
+        const body = await response.json();
+        results.setAttribute('aria-busy', 'false');
+        document.getElementById('check').disabled = false;
+        (response.ok ? polite : assertive).textContent = body.message;
+    });
+    const message = document.getElementById('message');
+    message.addEventListener('input', () => {
+        const left = 40 - message.value.length;
+        document.getElementById('message-count').textContent = `${left} ${left === 1 ? 'character' : 'characters'} left`;
+    });
+</script>
+{% endblock %}

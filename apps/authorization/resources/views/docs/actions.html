@@ -1,0 +1,13 @@
+{% if can.update %}<a href="/docs/{{ doc.id }}/edit" data-test="edit-{{ doc.id }}">Edit</a>{% endif %}
+{% if can.publish %}
+    <form method="post" action="/docs/{{ doc.id }}/publish">{{ csrf_field() }}<button type="submit" data-test="publish-{{ doc.id }}">Publish</button></form>
+{% endif %}
+{% if can.lock %}
+    <form method="post" action="/docs/{{ doc.id }}/lock">{{ csrf_field() }}<button type="submit" data-test="lock-{{ doc.id }}">{% if doc.locked %}Unlock{% else %}Lock{% endif %}</button></form>
+{% endif %}
+{% if can.delete %}
+    <form method="post" action="/docs/{{ doc.id }}">{{ csrf_field() }}<input type="hidden" name="_method" value="DELETE"><button type="submit" data-test="delete-{{ doc.id }}">Delete</button></form>
+{% endif %}
+{% if can.purge %}
+    <form method="post" action="/docs/{{ doc.id }}/purge">{{ csrf_field() }}<input type="hidden" name="_method" value="DELETE"><button type="submit" data-test="purge-{{ doc.id }}">Purge</button></form>
+{% endif %}

@@ -1,0 +1,43 @@
+{% extends "layout" %}
+{% block title %}Frames{% endblock %}
+{% block content %}
+    <h1>Frames</h1>
+    <p id="parent-text">Text in the parent page.</p>
+    <button type="button" id="ping">Ping the widgets</button>
+    <ol id="messages" aria-live="polite"></ol>
+
+    <h2>Same origin</h2>
+    <iframe id="same" name="same" src="/widget?name=same" title="Same-origin widget"></iframe>
+    <h2>Another origin</h2>
+    <iframe id="other" name="other" src="{{ other_origin }}/widget?name=other" title="Other-origin widget"></iframe>
+    <h2>Another origin, refused</h2>
+    <iframe id="locked" name="locked" src="{{ other_origin }}/widget/locked?name=locked" title="Refused widget"></iframe>
+    <h2>Inline</h2>
+    <iframe id="inline" title="Inline frame" srcdoc="<p id='inline-text'>Text inside the inline frame.</p><button onclick=&quot;this.textContent='Clicked inside'&quot;>Inline button</button>"></iframe>
+    <h2>Sandboxed</h2>
+    <iframe id="sandboxed" sandbox src="/widget?name=sandboxed" title="Sandboxed widget"></iframe>
+{% endblock %}
+{% block scripts %}
+<script>
+    const messages = document.getElementById('messages');
+    const log = (text) => {
+        const item = document.createElement('li');
+        item.textContent = text;
+        messages.append(item);
+    };
+    window.addEventListener('message', (event) => {
+        const { name, kind, text, height } = event.data ?? {};
+        if (kind === 'height') {
+            document.getElementById(name).style.height = `${height}px`;
+            document.getElementById(name).dataset.fitted = String(height);
+            return;
+        }
+        log(`${name} (${new URL(event.origin).hostname}): ${kind}${text ? ` ${text}` : ''}`);
+    });
+    document.getElementById('ping').addEventListener('click', () => {
+        for (const id of ['same', 'other']) {
+            document.getElementById(id).contentWindow.postMessage({ kind: 'ping' }, '*');
+        }
+    });
+</script>
+{% endblock %}

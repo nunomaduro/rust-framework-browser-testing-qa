@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en" data-motion="full">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Hut guide{% endblock %}</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { font-family: sans-serif; margin: 0; padding-bottom: 0; }
+        img { max-width: 100%; height: auto; display: block; }
+        header { position: sticky; top: 0; height: 3.5rem; display: flex; align-items: center; gap: 1rem; padding: 0 1rem; background: #fff; border-bottom: 1px solid #ccc; z-index: 10; }
+        header nav a { padding: .25rem .5rem; font-size: .9rem; }
+        main { padding: 1rem; }
+        h1 { font-size: clamp(1.5rem, 1rem + 2vw, 3rem); margin: .5rem 0; }
+        section { scroll-margin-top: 4rem; }
+        .tabbar { display: none; }
+        .sheet { transition: transform 300ms ease, opacity 300ms ease; }
+        [data-motion="reduce"] .sheet, [data-motion="reduce"] #slides { transition: none; scroll-behavior: auto; }
+        @media (prefers-reduced-motion: reduce) { .sheet { transition: none; } }
+        @media (max-width: 599px) {
+            header nav { display: none; }
+            body { padding-bottom: 4rem; }
+            .tabbar { display: flex; position: fixed; bottom: 0; left: 0; right: 0; height: 4rem; background: #fff; border-top: 1px solid #ccc; z-index: 10; }
+            .tabbar a { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 48px; min-width: 48px; }
+            main button { min-height: 44px; min-width: 44px; }
+        }
+        .tabbar a[aria-current="page"], header nav a[aria-current="page"] { font-weight: bold; }
+    </style>
+    {% block styles %}{% endblock %}
+</head>
+<body>
+    <header>
+        <strong id="logo">Hut guide</strong>
+        <nav id="top-nav" aria-label="Main">
+            <a href="/" {% if active == "home" %}aria-current="page"{% endif %}>Home</a>
+            <a href="/trails" {% if active == "trails" %}aria-current="page"{% endif %}>Trails</a>
+            <a href="/components" {% if active == "components" %}aria-current="page"{% endif %}>Components</a>
+            <a href="/settings" {% if active == "settings" %}aria-current="page"{% endif %}>Settings</a>
+        </nav>
+        <span id="layout-mode"></span>
+        <span id="orientation"></span>
+    </header>
+    <main>{% block content %}{% endblock %}</main>
+    <nav class="tabbar" id="tabbar" aria-label="Tabs">
+        <a href="/" {% if active == "home" %}aria-current="page"{% endif %}>Home</a>
+        <a href="/trails" {% if active == "trails" %}aria-current="page"{% endif %}>Trails</a>
+        <a href="/components" {% if active == "components" %}aria-current="page"{% endif %}>Components</a>
+        <a href="/settings" {% if active == "settings" %}aria-current="page"{% endif %}>Settings</a>
+    </nav>
+    <script>
+        // The layout the width calls for, kept up to date as the window changes, without a reload...
+        const modes = [['phone', '(max-width: 599px)'], ['tablet', '(min-width: 600px) and (max-width: 1023px)'], ['desktop', '(min-width: 1024px)']];
+        window.modeChanges = 0;
+        const showMode = () => {
+            const mode = modes.find(([, query]) => matchMedia(query).matches)[0];
+            const label = document.getElementById('layout-mode');
+            if (label.textContent !== mode) window.modeChanges++;
+            label.textContent = mode;
+            document.documentElement.dataset.layout = mode;
+        };
+        for (const [, query] of modes) matchMedia(query).addEventListener('change', showMode);
+        showMode();
+        const portrait = matchMedia('(orientation: portrait)');
+        const showOrientation = () => { document.getElementById('orientation').textContent = portrait.matches ? 'portrait' : 'landscape'; };
+        portrait.addEventListener('change', showOrientation);
+        showOrientation();
+
+        // Motion is reduced when the system asks for it or the person chose it here...
+        window.reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches || localStorage.getItem('motion') === 'reduce';
+        document.documentElement.dataset.motion = reducedMotion() ? 'reduce' : 'full';
+    </script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

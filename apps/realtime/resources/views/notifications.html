@@ -1,0 +1,54 @@
+{% extends "layout" %}
+{% block title %}Notifications{% endblock %}
+{% block content %}
+    {% include "header" %}
+    <h1>Notifications</h1>
+    <button type="button" id="read-all">Mark all as read</button>
+    <ul id="list">
+        {% for notification in list %}
+            <li data-id="{{ notification.id }}" class="{% if notification.read %}read{% endif %}">
+                <span class="text">{{ notification.text }}</span>
+                {% if not notification.read %}<button type="button" class="mark" data-id="{{ notification.id }}">Mark read</button>{% endif %}
+            </li>
+        {% endfor %}
+    </ul>
+    <p id="none" {% if list %}hidden{% endif %}>You have no notifications.</p>
+{% endblock %}
+{% block scripts %}
+{% include "live" %}
+<script>
+    const list = document.getElementById('list');
+    const markRead = (id) => {
+        const items = id === null ? [...list.children] : [list.querySelector(`[data-id="${id}"]`)].filter(Boolean);
+        for (const item of items) {
+            item.classList.add('read');
+            item.querySelector('.mark')?.remove();
+        }
+    };
+    const wire = (button) => button.addEventListener('click', async () => {
+        const response = await post(`/notifications/${button.dataset.id}/read`);
+        if (response.ok) markRead(Number(button.dataset.id));
+    });
+    list.querySelectorAll('.mark').forEach(wire);
+    document.getElementById('read-all').addEventListener('click', () => post('/notifications/read'));
+    window.on = {
+        notification: ({ notification }) => {
+            const item = document.createElement('li');
+            item.dataset.id = notification.id;
+            const text = document.createElement('span');
+            text.className = 'text';
+            text.textContent = notification.text;
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'mark';
+            button.dataset.id = notification.id;
+            button.textContent = 'Mark read';
+            wire(button);
+            item.append(text, ' ', button);
+            list.prepend(item);
+            document.getElementById('none').hidden = true;
+        },
+        read: ({ id }) => markRead(id),
+    };
+</script>
+{% endblock %}

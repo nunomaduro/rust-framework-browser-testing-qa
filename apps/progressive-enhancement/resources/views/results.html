@@ -1,0 +1,7 @@
+<p id="summary">{% if total == 0 %}No recipes match “{{ q }}”.{% elif total == 1 %}1 recipe{% else %}{{ total }} recipes{% endif %}</p>
+<ol id="list">
+    {% for recipe in recipes %}
+        <li id="recipe-{{ recipe.id }}"><a href="/recipes/{{ recipe.id }}">{{ recipe.title }}</a> <span class="likes">{{ recipe.likes }} likes</span>{% if recipe.saved %} <span class="saved">Saved</span>{% endif %}</li>
+    {% endfor %}
+</ol>
+<p id="pager">{% if next %}<a id="more" href="{{ next_url }}" data-page="{{ next }}">Load more</a>{% endif %}</p>

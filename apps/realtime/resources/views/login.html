@@ -1,0 +1,12 @@
+{% extends "layout" %}
+{% block title %}Join the chat{% endblock %}
+{% block content %}
+    <h1>Join the chat</h1>
+    <form method="post" action="/login" novalidate>
+        {{ csrf_field() }}
+        <label for="name">Your name</label>
+        <input id="name" name="name" value="{{ old('name', '') }}">
+        {% if error('name') %}<p id="name-error">{{ error('name') }}</p>{% endif %}
+        <button type="submit">Join</button>
+    </form>
+{% endblock %}

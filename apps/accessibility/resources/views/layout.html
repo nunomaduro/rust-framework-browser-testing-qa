@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>{% block title %}{{ current }}{% endblock %} · Accessible</title>
+    <style>
+        body { font-family: sans-serif; max-width: 48rem; margin: 0 auto; padding: 1rem; }
+        .skip { position: absolute; left: -10000px; top: auto; }
+        .skip:focus { position: static; display: inline-block; padding: .5rem; background: #ffd; }
+        nav ul { list-style: none; padding: 0; display: flex; gap: 1rem; }
+        [aria-current=page] { font-weight: bold; }
+        :focus-visible { outline: 3px solid #1a5fb4; }
+        .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+        [hidden] { display: none !important; }
+    </style>
+</head>
+<body>
+    <a class="skip" href="#main">Skip to main content</a>
+    <header>
+        <nav aria-label="Main">
+            <ul>
+                {% for name, path in [["Home", "/"], ["Dialog", "/dialog"], ["Toolbar", "/toolbar"], ["Menu", "/menu"], ["Combobox", "/combobox"], ["Live regions", "/live"], ["Booking", "/booking"]] %}
+                    <li><a href="{{ path }}" {% if current == name %}aria-current="page"{% endif %}>{{ name }}</a></li>
+                {% endfor %}
+            </ul>
+        </nav>
+    </header>
+    <main id="main" tabindex="-1">
+        {% block content %}{% endblock %}
+    </main>
+    <footer><p>Footer</p></footer>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

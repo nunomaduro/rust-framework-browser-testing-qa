@@ -1,0 +1,23 @@
+{% extends "layout" %}
+{% block title %}Helper{% endblock %}
+{% block content %}
+    <h1>Helper</h1>
+    <label for="greeting">Greeting</label>
+    <input id="greeting" name="greeting" value="Hello">
+    <button type="button" id="send">Send to the reading room</button>
+    <button type="button" id="close-self">Close me</button>
+    <p id="helper-status"></p>
+{% endblock %}
+{% block scripts %}
+<script>
+    document.getElementById('send').addEventListener('click', () => {
+        if (!window.opener) {
+            document.getElementById('helper-status').textContent = 'There is no reading room to send to.';
+            return;
+        }
+        window.opener.postMessage({ greeting: document.getElementById('greeting').value }, location.origin);
+        document.getElementById('helper-status').textContent = 'Sent.';
+    });
+    document.getElementById('close-self').addEventListener('click', () => window.close());
+</script>
+{% endblock %}

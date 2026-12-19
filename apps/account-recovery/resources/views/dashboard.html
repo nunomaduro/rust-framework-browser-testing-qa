@@ -1,0 +1,15 @@
+{% extends "layout" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+    <h1>Dashboard</h1>
+    <p id="who">{{ user.name }}, {{ user.email }}</p>
+    {% if verified %}
+        <p id="badge" data-verified="yes">Verified</p>
+    {% else %}
+        <p id="badge" data-verified="no">Unverified. <a href="/verify-email">Verify your email</a></p>
+    {% endif %}
+    <p id="newsletter">Newsletter: {% if user.newsletter %}subscribed{% else %}unsubscribed{% endif %}</p>
+    <form method="post" action="/newsletter">{{ csrf_field() }}<button type="submit">Send me the newsletter</button></form>
+    <p><a href="/settings/email">Change your email</a></p>
+    <form method="post" action="/logout">{{ csrf_field() }}<button type="submit">Sign out</button></form>
+{% endblock %}

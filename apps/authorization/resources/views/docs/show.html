@@ -1,0 +1,27 @@
+{% extends "layout" %}
+{% block title %}{{ doc.title }}{% endblock %}
+{% block content %}
+    <h1 id="title">{{ doc.title }}</h1>
+    <p id="meta">By {{ author }}, {{ doc.status }}, {{ doc.visibility }}{% if doc.locked %}, locked{% endif %}</p>
+    <article id="body">{{ doc.body }}</article>
+    <div id="actions" data-test="actions">{% include "docs.actions" %}</div>
+    {% if auth_user and doc.status == "draft" %}
+        <button type="button" id="quick-publish" data-url="/docs/{{ doc.id }}/publish.json">Quick publish</button>
+        <p id="quick-result" role="alert"></p>
+        <script>
+            document.getElementById('quick-publish').addEventListener('click', async (event) => {
+                const response = await fetch(event.target.dataset.url, {
+                    method: 'POST',
+                    headers: {
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content,
+                    },
+                });
+                const body = await response.json();
+                const result = document.getElementById('quick-result');
+                result.textContent = `${response.status}: ${body.message}`;
+                result.dataset.status = String(response.status);
+            });
+        </script>
+    {% endif %}
+{% endblock %}

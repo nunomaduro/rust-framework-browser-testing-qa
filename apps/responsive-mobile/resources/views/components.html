@@ -1,0 +1,27 @@
+{% extends "layout" %}
+{% set active = "components" %}
+{% block title %}Components{% endblock %}
+{% block styles %}
+<style>
+    .columns { display: flex; gap: 1rem; }
+    .column { container-type: inline-size; border: 1px dashed #aaa; padding: .5rem; }
+    #narrow-column { flex: 0 0 260px; }
+    #wide-column { flex: 1; }
+    @media (max-width: 599px) { .columns { flex-direction: column; } #narrow-column { flex-basis: auto; } }
+    .profile { display: flex; flex-direction: column; gap: .5rem; }
+    .profile .photo { width: 80px; height: 80px; background: #cde; }
+    @container (min-width: 420px) { .profile { flex-direction: row; } }
+</style>
+{% endblock %}
+{% block content %}
+    <h1>Components</h1>
+    <div class="columns">
+        <div class="column" id="narrow-column">
+            <div class="profile" id="narrow-profile"><div class="photo"></div><p>Warden: Ines</p></div>
+        </div>
+        <div class="column" id="wide-column">
+            <div class="profile" id="wide-profile"><div class="photo"></div><p>Cook: Tomas</p></div>
+        </div>
+    </div>
+    <p><button type="button" id="book">Book a bed</button> <button type="button" id="call">Call the hut</button></p>
+{% endblock %}

@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en" data-enhanced="no">
+<head>
+    <meta charset="utf-8">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>{% block title %}Cookbook{% endblock %}</title>
+    <style>
+        body { font-family: sans-serif; max-width: 44rem; margin: 1.5rem auto; }
+        [hidden] { display: none !important; }
+        #error { color: #b00; }
+        .error { color: #b00; margin: .25rem 0; }
+        #comment-list form { display: inline; }
+        [aria-busy="true"] { opacity: .6; }
+    </style>
+</head>
+<body>
+    <nav><a href="/">All recipes</a></nav>
+    <p id="status" role="status">{% if session("status") %}{{ session("status") }}{% endif %}</p>
+    <p id="error" role="alert">{% if session("error") %}{{ session("error") }}{% endif %}</p>
+    {% block content %}{% endblock %}
+    {% if js %}{% include "enhance" %}{% endif %}
+</body>
+</html>

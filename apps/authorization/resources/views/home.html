@@ -1,0 +1,11 @@
+{% extends "layout" %}
+{% block title %}Home{% endblock %}
+{% block content %}
+    <h1>Team wiki</h1>
+    {% if user %}
+        <p id="greeting">Welcome back, {{ user.name }}.</p>
+        {% if user.suspended %}<p id="suspended" class="error">Your account is suspended.</p>{% endif %}
+    {% else %}
+        <p id="greeting">Welcome, guest. Public documents are open to everyone.</p>
+    {% endif %}
+{% endblock %}

@@ -36,6 +36,16 @@ jobs:
           - apps/navigation-history
           - apps/cookies-console-isolation
           - apps/async-content
+          - apps/authorization
+          - apps/account-recovery
+          - apps/data-table
+          - apps/accessibility
+          - apps/windows-frames
+          - apps/realtime
+          - apps/progressive-enhancement
+          - apps/inertia-vue
+          - apps/responsive-mobile
+          - apps/localization
           - benchmarks/browser/rust-app
     steps:
       - uses: actions/checkout@v7

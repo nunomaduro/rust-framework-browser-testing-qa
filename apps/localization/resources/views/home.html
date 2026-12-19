@@ -1,0 +1,14 @@
+{% extends "layout" %}
+{% block content %}
+    <h1 id="heading">{{ t.title }}</h1>
+    {% if greeting %}<p id="greeting">{{ greeting }}</p>{% endif %}
+    <p id="seats-left" data-count="{{ seats }}" data-plural="{{ plural }}">{{ seats_left }}</p>
+    <dl class="indent" id="facts">
+        <dt>{{ t.price }}</dt><dd id="price">{{ price }}</dd>
+        <dt>{{ t.capacity }}</dt><dd id="capacity">{{ capacity }}</dd>
+    </dl>
+    <ol id="concerts">
+        {% for concert in concerts %}<li><b>{{ concert.title }}</b> <time datetime="{{ concert.iso }}">{{ concert.date }}</time></li>{% endfor %}
+    </ol>
+    <p><a href="/book" id="next">{{ t.next }} <span class="next-icon" aria-hidden="true">→</span></a></p>
+{% endblock %}

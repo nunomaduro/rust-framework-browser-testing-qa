@@ -1,0 +1,8 @@
+{% extends "laravel::mail.message" %}
+{% import "laravel::mail.components" as mail %}
+
+{% block content %}
+    <h1>Hello, {{ name }}</h1>
+    <p>Use the button below to sign in. It works once, for 15 minutes.</p>
+    {{ mail.button("Sign in", url) }}
+{% endblock %}

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>{% block title %}Team wiki{% endblock %}</title>
+    <style>
+        body { font-family: sans-serif; max-width: 50rem; margin: 2rem auto; }
+        nav a, nav button { margin-right: 1rem; }
+        .status { background: #e6ffed; padding: .5rem; }
+        .error { color: #b00020; }
+        label { display: block; margin: .5rem 0; }
+        td form { display: inline; }
+    </style>
+</head>
+<body>
+    <nav>
+        <a href="/">Home</a>
+        <a href="/docs">Documents</a>
+        {% if can_write %}<a href="/docs/create">New document</a>{% endif %}
+        {% if can_admin %}<a href="/admin">Admin</a>{% endif %}
+        {% if auth_user %}
+            <span id="whoami">{{ auth_user.name }} ({{ auth_user.role }})</span>
+            <form method="post" action="/logout" style="display: inline">
+                {{ csrf_field() }}
+                <button type="submit" data-test="logout">Sign out</button>
+            </form>
+        {% else %}
+            <a href="/login">Log in</a>
+        {% endif %}
+    </nav>
+    {% if session("status") %}
+        <p class="status" role="status">{{ session("status") }}</p>
+    {% endif %}
+    <main>
+        {% block content %}{% endblock %}
+    </main>
+</body>
+</html>

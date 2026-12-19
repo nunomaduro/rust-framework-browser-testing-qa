@@ -1,0 +1,8 @@
+{% extends "laravel::mail.message" %}
+{% import "laravel::mail.components" as mail %}
+
+{% block content %}
+    <h1>This month's news, {{ name }}</h1>
+    <p>Nothing happened, again.</p>
+    <p><a href="{{ unsubscribe }}">Unsubscribe</a></p>
+{% endblock %}

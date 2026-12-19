@@ -1,0 +1,138 @@
+//! A temporary signed link that signs its user in once.
+
+use crate::support::*;
+
+const SENT: &str = "If that email has an account, we've sent it a sign-in link.";
+
+fn request(page: Page, email: &str) -> Page {
+    page.navigate("/magic-link").fill("email", email).press("Send the link")
+}
+
+#[laravel::test]
+async fn the_link_in_the_email_signs_in(app: Application) {
+    let mail = mail::fake();
+    user("Ada", "ada@example.com", true).await;
+
+    let page = request(app.visit("/").await, "ada@example.com").assert_see(SENT).await;
+    open_email(page, &latest_html::<MagicLink>(&mail))
+        .assert_see("Hello, Ada")
+        .click("Sign in")
+        .assert_path_is("/dashboard")
+        .assert_see("Signed in with your link, Ada.")
+        .await;
+}
+
+#[laravel::test]
+async fn the_email_has_the_subject_and_the_name(app: Application) {
+    let mail = mail::fake();
+    user("Ada", "ada@example.com", true).await;
+
+    request(app.visit("/").await, "ada@example.com").await;
+    mail.assert_queued_where::<MagicLink>(|email| email.subject() == "Your sign-in link" && email.mailable().name == "Ada");
+}
+
+#[laravel::test]
+async fn an_unknown_email_gets_the_same_answer_and_no_link(app: Application) {
+    let mail = mail::fake();
+
+    request(app.visit("/").await, "nobody@example.com").assert_see(SENT).await;
+    mail.assert_nothing_sent();
+}
+
+#[laravel::test]
+async fn the_link_works_only_once(app: Application) {
+    let mail = mail::fake();
+    user("Ada", "ada@example.com", true).await;
+
+    let page = request(app.visit("/").await, "ada@example.com").await;
+    let link = magic_link(&mail);
+    page.navigate(&link)
+        .assert_path_is("/dashboard")
+        .press("Sign out")
+        .navigate(&link)
+        .assert_title("Link problem")
+        .assert_see_in("#reason", "This sign-in link was already used.")
+        .navigate("/dashboard")
+        .assert_path_is("/login")
+        .await;
+}
+
+#[laravel::test]
+async fn two_links_each_work_once(app: Application) {
+    let mail = mail::fake();
+    user("Ada", "ada@example.com", true).await;
+
+    let page = request(app.visit("/").await, "ada@example.com").await;
+    let first = magic_link(&mail);
+    app.travel(2.seconds());
+    let page = request(page, "ada@example.com").await;
+    let second = magic_link(&mail);
+    assert_ne!(first, second);
+    page.navigate(&first)
+        .assert_see("Signed in with your link")
+        .press("Sign out")
+        .navigate(&second)
+        .assert_see("Signed in with your link")
+        .await;
+}
+
+async fn link_at(app: Application, minutes: i64, works: bool) {
+    let mail = mail::fake();
+    user("Ada", "ada@example.com", true).await;
+
+    let page = request(app.visit("/").await, "ada@example.com").await;
+    app.travel(minutes.minutes());
+    let page = page.navigate(&magic_link(&mail)).await;
+    if works {
+        page.assert_path_is("/dashboard").await;
+    } else {
+        page.assert_see_in("#reason", "This link has expired.").assert_see_in(":is(h1)", "Link problem").await;
+    }
+}
+
+cases!(link_at {
+    a_sign_in_link_works_after_14_minutes: (14, true),
+    a_sign_in_link_expires_after_16_minutes: (16, false),
+    a_sign_in_link_expires_after_an_hour: (60, false),
+});
+
+async fn invalid(app: Application, tamper: fn(&str) -> String) {
+    let mail = mail::fake();
+    user("Ada", "ada@example.com", true).await;
+    user("Bob", "bob@example.com", true).await;
+
+    let page = request(app.visit("/").await, "ada@example.com").await;
+    page.navigate(&tamper(&magic_link(&mail)))
+        .assert_see_in("#reason", "This link is invalid.")
+        .navigate("/dashboard")
+        .assert_path_is("/login")
+        .await;
+}
+
+cases!(invalid {
+    another_user_in_the_path_is_invalid: (|link| link.replacen("/magic/1?", "/magic/2?", 1)),
+    a_changed_signature_is_invalid: (|link| with_query(link, "signature", "abc")),
+    a_longer_expiry_is_invalid: (|link| with_query(link, "expires", "99999999999")),
+    a_tracking_parameter_is_invalid_here: (|link| with_query(link, "utm_source", "mail")),
+});
+
+#[laravel::test]
+async fn a_fourth_request_within_a_minute_is_throttled(app: Application) {
+    let mail = mail::fake();
+    user("Ada", "ada@example.com", true).await;
+
+    let page = request(app.visit("/").await, "ada@example.com").await;
+    let page = request(page, "ada@example.com").await;
+    let page = request(page, "ada@example.com").assert_see(SENT).await;
+    request(page, "ada@example.com").assert_see_in("#status", "429").await;
+    mail.assert_queued_times::<MagicLink>(3);
+}
+
+#[laravel::test]
+async fn the_home_page_offers_the_link(app: Application) {
+    app.visit("/")
+        .await
+        .click("Email me a sign-in link")
+        .assert_path_is("/magic-link")
+        .await;
+}

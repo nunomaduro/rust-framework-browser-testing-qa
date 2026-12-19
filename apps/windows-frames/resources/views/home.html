@@ -1,0 +1,36 @@
+{% extends "layout" %}
+{% block title %}Home{% endblock %}
+{% block content %}
+    <h1>Reading room</h1>
+    <ul>
+        <li><a id="new-tab" href="/articles/1" target="_blank">Read article 1 in a new tab</a></li>
+        <li><a id="new-tab-noopener" href="/articles/2" target="_blank" rel="noopener noreferrer">Read article 2 in a new tab, without an opener</a></li>
+        <li><a id="named-target" href="/articles/3" target="reader">Read article 3 in the reader window</a></li>
+        <li><a id="same-tab" href="/articles/4">Read article 4 here</a></li>
+        <li><a href="/frames">Frames</a></li>
+        <li><a id="visits-tab" href="/visits" target="_blank">Count visits in a new tab</a></li>
+    </ul>
+    <button type="button" id="open-popup">Open the helper</button>
+    <button type="button" id="close-popup">Close the helper</button>
+    <p id="popup-state">No helper yet.</p>
+    <p id="from-popup" role="status"></p>
+    <p id="home-marker">This is the home tab.</p>
+{% endblock %}
+{% block scripts %}
+<script>
+    let helper = null;
+    const state = document.getElementById('popup-state');
+    document.getElementById('open-popup').addEventListener('click', () => {
+        helper = window.open('/popup', 'helper', 'popup,width=420,height=320');
+        state.textContent = helper ? 'The helper is open.' : 'The helper was blocked.';
+    });
+    document.getElementById('close-popup').addEventListener('click', () => {
+        helper?.close();
+        state.textContent = 'The helper is closed.';
+    });
+    window.addEventListener('message', (event) => {
+        if (event.origin !== location.origin) return;
+        document.getElementById('from-popup').textContent = `The helper says: ${event.data.greeting}`;
+    });
+</script>
+{% endblock %}

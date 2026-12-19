@@ -1,0 +1,7 @@
+<li id="comment-{{ comment.id }}" data-id="{{ comment.id }}">
+    <b class="author">{{ comment.author }}</b>: <span class="body">{{ comment.body }}</span>
+    <form method="post" action="/recipes/{{ recipe.id }}/comments/{{ comment.id }}/delete" class="delete">
+        {{ csrf_field() }}
+        <button type="submit" aria-label="Delete the comment by {{ comment.author }}">Delete</button>
+    </form>
+</li>

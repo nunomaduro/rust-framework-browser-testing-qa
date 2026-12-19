@@ -1,0 +1,41 @@
+<script>
+    // Every page listens for its person's live updates: the badge, toasts, and anything the page adds...
+    window.live = new EventSource('/stream');
+    window.received = [];
+    const badge = document.getElementById('badge');
+    const setUnread = (count) => {
+        badge.textContent = String(count);
+        badge.dataset.count = String(count);
+    };
+    const connection = document.getElementById('connection');
+    live.addEventListener('hello', (event) => {
+        const data = JSON.parse(event.data);
+        connection.textContent = 'Live';
+        connection.dataset.state = 'live';
+        setUnread(data.unread);
+        window.onPresence?.(data.online);
+    });
+    live.addEventListener('error', () => {
+        connection.textContent = 'Reconnecting…';
+        connection.dataset.state = 'reconnecting';
+    });
+    for (const kind of ['message', 'notification', 'read', 'typing', 'presence']) {
+        live.addEventListener(kind, (event) => {
+            const data = JSON.parse(event.data);
+            window.received.push(kind);
+            if (kind === 'notification') {
+                setUnread(data.unread);
+                document.getElementById('toast').textContent = data.notification.text;
+            }
+            if (kind === 'read') setUnread(data.unread);
+            if (kind === 'presence') window.onPresence?.(data.online);
+            window.on?.[kind]?.(data);
+        });
+    }
+    const csrf = document.querySelector('meta[name=csrf-token]').content;
+    window.post = (url, body) => fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf },
+        body: body === undefined ? undefined : JSON.stringify(body),
+    });
+</script>

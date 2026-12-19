@@ -1,0 +1,62 @@
+{% extends "layout" %}
+{% block content %}
+    <h1>Combobox</h1>
+    <label for="city">City</label>
+    <input id="city" name="city" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="city-options" autocomplete="off">
+    <ul id="city-options" role="listbox" aria-label="Cities" hidden></ul>
+    <p id="city-count" class="visually-hidden" aria-live="polite"></p>
+    <p id="city-chosen">No city chosen.</p>
+{% endblock %}
+{% block scripts %}
+<script>
+    const cities = ['Amsterdam', 'Antwerp', 'Athens', 'Barcelona', 'Berlin', 'Bern', 'Lisbon', 'London', 'Lyon', 'Porto'];
+    const input = document.getElementById('city');
+    const list = document.getElementById('city-options');
+    const count = document.getElementById('city-count');
+    let active = -1;
+    const options = () => [...list.children];
+    const render = () => {
+        const query = input.value.trim().toLowerCase();
+        const matches = query === '' ? [] : cities.filter((city) => city.toLowerCase().startsWith(query));
+        list.replaceChildren(...matches.map((city, index) => {
+            const option = document.createElement('li');
+            option.role = 'option';
+            option.id = `city-${index}`;
+            option.textContent = city;
+            option.setAttribute('aria-selected', 'false');
+            option.addEventListener('mousedown', (event) => { event.preventDefault(); pick(city); });
+            return option;
+        }));
+        active = -1;
+        input.removeAttribute('aria-activedescendant');
+        list.hidden = matches.length === 0;
+        input.setAttribute('aria-expanded', String(matches.length > 0));
+        count.textContent = query === '' ? '' : `${matches.length} ${matches.length === 1 ? 'city' : 'cities'} found`;
+    };
+    const highlight = (index) => {
+        active = index;
+        options().forEach((option, other) => option.setAttribute('aria-selected', String(other === index)));
+        input.setAttribute('aria-activedescendant', options()[index].id);
+    };
+    const pick = (city) => {
+        input.value = city;
+        list.hidden = true;
+        input.setAttribute('aria-expanded', 'false');
+        input.removeAttribute('aria-activedescendant');
+        document.getElementById('city-chosen').textContent = `Chosen: ${city}`;
+    };
+    input.addEventListener('input', render);
+    input.addEventListener('keydown', (event) => {
+        const total = options().length;
+        if (event.key === 'ArrowDown' && total) highlight((active + 1) % total);
+        else if (event.key === 'ArrowUp' && total) highlight(active <= 0 ? total - 1 : active - 1);
+        else if (event.key === 'Enter' && active >= 0) pick(options()[active].textContent);
+        else if (event.key === 'Escape') {
+            if (list.hidden) input.value = '';
+            list.hidden = true;
+            input.setAttribute('aria-expanded', 'false');
+        } else return;
+        event.preventDefault();
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>Orders</title>
+    <style>
+        body { font-family: sans-serif; margin: 1.5rem; }
+        table { border-collapse: collapse; margin: 1rem 0; }
+        th, td { border-bottom: 1px solid #ddd; padding: .35rem .6rem; text-align: left; }
+        tr.selected td { background: #eef4ff; }
+        [hidden] { display: none !important; }
+        .col-hidden { display: none; }
+        #column-menu { border: 1px solid #ccc; padding: .5rem; display: inline-block; }
+        #column-menu label { display: block; }
+        .cell-edit { background: none; border: none; padding: 0; font: inherit; cursor: text; text-align: left; }
+        .cell-error { color: #b00020; margin: .2rem 0 0; font-size: .85rem; }
+        .status { background: #e6ffed; padding: .5rem; }
+        #toast { min-height: 1.2rem; }
+    </style>
+</head>
+<body>
+    <h1>Orders</h1>
+    {% if session("status") %}<p class="status" role="status" id="flash">{{ session("status") }}</p>{% endif %}
+    {% if errors %}<p class="status" id="bulk-error">{{ error('ids') or error('action') }}</p>{% endif %}
+
+    <form id="filters" method="get" action="/orders">
+        <input type="hidden" name="sort" value="{{ filters.sort or 'number' }}">
+        <input type="hidden" name="dir" value="{{ filters.dir or 'asc' }}">
+        <label>Search <input type="search" name="q" value="{{ filters.q or '' }}"></label>
+        <label>Status
+            <select name="status" data-autosubmit>
+                <option value="">Any status</option>
+                {% for status in statuses %}
+                    <option value="{{ status }}" {% if filters.status == status %}selected{% endif %}>{{ status }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <label>Per page
+            <select name="per" data-autosubmit>
+                {% for size in [10, 25, 50] %}
+                    <option value="{{ size }}" {% if per == size %}selected{% endif %}>{{ size }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <button type="submit">Search</button>
+    </form>
+
+    <div id="toolbar">
+        <button type="button" id="columns-button" aria-expanded="false" aria-controls="column-menu">Columns</button>
+        <a id="download" href="/orders.csv{{ export }}" data-base="/orders.csv{{ export }}" download>Download CSV</a>
+        <span id="count">{{ total }} orders</span>
+    </div>
+    <div id="column-menu" hidden>
+        {% for heading in headings %}
+            {% if heading.key != "number" %}
+                <label><input type="checkbox" name="col-{{ heading.key }}" value="{{ heading.key }}" checked> {{ heading.label }}</label>
+            {% endif %}
+        {% endfor %}
+        <button type="button" id="reset-columns">Show every column</button>
+    </div>
+
+    <form id="bulk-form" method="post" action="/orders/bulk">
+        {{ csrf_field() }}
+        <div id="bulk" hidden>
+            <span id="selected-count">0 selected</span>
+            <span id="selected-total"></span>
+            <button type="submit" name="action" value="ship">Mark as shipped</button>
+            <button type="submit" name="action" value="cancel">Cancel orders</button>
+            <a id="export-selected" href="#">Export selected</a>
+            <button type="button" id="clear-selection">Clear selection</button>
+        </div>
+    </form>
+
+    {% if rows %}
+    <table id="orders">
+        <thead>
+            <tr>
+                <th><input type="checkbox" id="select-all" aria-label="Select all orders on this page"></th>
+                {% for heading in headings %}
+                    <th data-col="{{ heading.key }}" aria-sort="{{ heading.sorted }}"><a href="/orders{{ heading.href }}">{{ heading.label }}</a></th>
+                {% endfor %}
+            </tr>
+        </thead>
+        <tbody>
+        {% for row in rows %}
+            <tr data-id="{{ row.id }}" data-test="row-{{ row.number }}" data-total-cents="{{ row.total_cents }}">
+                <td><input type="checkbox" class="row-select" name="ids[]" value="{{ row.id }}" form="bulk-form" aria-label="Select {{ row.number }}"></td>
+                <td data-col="number">{{ row.number }}</td>
+                <td data-col="customer"><button type="button" class="cell-edit" data-field="customer" aria-label="Edit customer of {{ row.number }}">{{ row.customer }}</button></td>
+                <td data-col="email">{{ row.email }}</td>
+                <td data-col="status">
+                    <select class="status-select" aria-label="Status of {{ row.number }}" data-previous="{{ row.status }}">
+                        {% for status in statuses %}
+                            <option value="{{ status }}" {% if row.status == status %}selected{% endif %}>{{ status }}</option>
+                        {% endfor %}
+                    </select>
+                </td>
+                <td data-col="total">{{ row.total }}</td>
+                <td data-col="placed_on">{{ row.placed_on }}</td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+        <p id="empty">No orders match.</p>
+    {% endif %}
+
+    <p id="page-total">Page total: {{ page_total }}</p>
+    <nav id="pager" aria-label="Pages">
+        {% if previous %}<a href="/orders{{ previous }}" rel="prev">Previous</a>{% endif %}
+        <span id="page-info">Page {{ page }} of {{ pages }}</span>
+        {% if next %}<a href="/orders{{ next }}" rel="next">Next</a>{% endif %}
+    </nav>
+    <p><a id="export-all" href="/orders.csv">Export everything</a></p>
+    <p id="toast" role="status" aria-live="polite"></p>
+
+    <script>
+        const csrf = document.querySelector('meta[name=csrf-token]').content;
+        const toast = (message) => { document.getElementById('toast').textContent = message; };
+        const money = (cents) => '$' + Math.floor(cents / 100).toLocaleString('en-US') + '.' + String(cents % 100).padStart(2, '0');
+
+        // Filters that submit as soon as they change...
+        document.querySelectorAll('[data-autosubmit]').forEach((select) => {
+            select.addEventListener('change', () => select.form.submit());
+        });
+
+        // Selection, with an indeterminate "select all" and a bar of bulk actions...
+        const all = document.getElementById('select-all');
+        const boxes = [...document.querySelectorAll('.row-select')];
+        const refresh = () => {
+            const chosen = boxes.filter((box) => box.checked);
+            if (all) {
+                all.checked = chosen.length > 0 && chosen.length === boxes.length;
+                all.indeterminate = chosen.length > 0 && chosen.length < boxes.length;
+            }
+            boxes.forEach((box) => box.closest('tr').classList.toggle('selected', box.checked));
+            document.getElementById('bulk').hidden = chosen.length === 0;
+            document.getElementById('selected-count').textContent = `${chosen.length} selected`;
+            const cents = chosen.reduce((sum, box) => sum + Number(box.closest('tr').dataset.totalCents), 0);
+            document.getElementById('selected-total').textContent = `(${money(cents)})`;
+            document.getElementById('export-selected').href = `${download.dataset.base}&ids=${chosen.map((box) => box.value).join(',')}${columnsParam()}`;
+        };
+        all?.addEventListener('change', () => {
+            boxes.forEach((box) => { box.checked = all.checked; });
+            refresh();
+        });
+        boxes.forEach((box, index) => {
+            box.addEventListener('change', refresh);
+            // Shift and an arrow key extend the selection to the next row, as in a spreadsheet...
+            box.addEventListener('keydown', (event) => {
+                if (!event.shiftKey || !['ArrowDown', 'ArrowUp'].includes(event.key)) return;
+                event.preventDefault();
+                const next = boxes[index + (event.key === 'ArrowDown' ? 1 : -1)];
+                if (!next) return;
+                box.checked = true;
+                next.checked = true;
+                next.focus();
+                refresh();
+            });
+        });
+        document.getElementById('clear-selection').addEventListener('click', () => {
+            boxes.forEach((box) => { box.checked = false; });
+            refresh();
+        });
+
+        // Columns, hidden in this browser until shown again...
+        const download = document.getElementById('download');
+        const menu = document.getElementById('column-menu');
+        const button = document.getElementById('columns-button');
+        const toggles = [...menu.querySelectorAll('input[type=checkbox]')];
+        const hidden = () => JSON.parse(localStorage.getItem('orders.hidden') ?? '[]');
+        const columnsParam = () => {
+            const off = hidden();
+            if (off.length === 0) return '';
+            const keys = ['number', ...toggles.map((toggle) => toggle.value)].filter((key) => !off.includes(key));
+            return `&columns=${keys.join(',')}`;
+        };
+        const applyColumns = () => {
+            const off = hidden();
+            toggles.forEach((toggle) => { toggle.checked = !off.includes(toggle.value); });
+            document.querySelectorAll('[data-col]').forEach((cell) => {
+                cell.classList.toggle('col-hidden', off.includes(cell.dataset.col));
+            });
+            download.href = download.dataset.base + columnsParam();
+            if (boxes.length) refresh();
+        };
+        button.addEventListener('click', () => {
+            menu.hidden = !menu.hidden;
+            button.setAttribute('aria-expanded', String(!menu.hidden));
+        });
+        toggles.forEach((toggle) => toggle.addEventListener('change', () => {
+            const off = toggles.filter((other) => !other.checked).map((other) => other.value);
+            localStorage.setItem('orders.hidden', JSON.stringify(off));
+            applyColumns();
+        }));
+        document.getElementById('reset-columns').addEventListener('click', () => {
+            localStorage.removeItem('orders.hidden');
+            applyColumns();
+        });
+        applyColumns();
+
+        // Cells edited in place: Enter saves, Escape cancels, and the server's error keeps the field open...
+        const patch = async (id, body) => {
+            const response = await fetch(`/orders/${id}`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf },
+                body: JSON.stringify(body),
+            });
+            return [response.status, await response.json()];
+        };
+        document.querySelectorAll('.cell-edit').forEach((cellButton) => {
+            cellButton.addEventListener('click', () => {
+                const cell = cellButton.parentElement;
+                const id = cell.closest('tr').dataset.id;
+                const input = document.createElement('input');
+                input.name = `edit-${cellButton.dataset.field}`;
+                input.value = cellButton.textContent;
+                input.setAttribute('aria-label', cellButton.getAttribute('aria-label'));
+                const error = document.createElement('p');
+                error.className = 'cell-error';
+                error.hidden = true;
+                cellButton.hidden = true;
+                cell.append(input, error);
+                input.focus();
+                const close = () => { input.remove(); error.remove(); cellButton.hidden = false; cellButton.focus(); };
+                input.addEventListener('keydown', async (event) => {
+                    if (event.key === 'Escape') close();
+                    if (event.key !== 'Enter') return;
+                    const [status, body] = await patch(id, { [cellButton.dataset.field]: input.value });
+                    if (status === 200) {
+                        cellButton.textContent = body.customer;
+                        toast(body.message);
+                        close();
+                    } else {
+                        input.setAttribute('aria-invalid', 'true');
+                        error.textContent = body.errors?.customer?.[0] ?? body.message;
+                        error.hidden = false;
+                    }
+                });
+            });
+        });
+        document.querySelectorAll('.status-select').forEach((select) => {
+            select.addEventListener('change', async () => {
+                const [status, body] = await patch(select.closest('tr').dataset.id, { status: select.value });
+                if (status === 200) {
+                    select.dataset.previous = body.status;
+                    toast(body.message);
+                } else {
+                    select.value = select.dataset.previous;
+                    toast(body.errors?.status?.[0] ?? body.message);
+                }
+            });
+        });
+    </script>
+</body>
+</html>

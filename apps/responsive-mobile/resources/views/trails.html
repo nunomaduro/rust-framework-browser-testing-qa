@@ -1,0 +1,27 @@
+{% extends "layout" %}
+{% set active = "trails" %}
+{% block title %}Trails{% endblock %}
+{% block styles %}
+<style>
+    #trails { border-collapse: collapse; width: 100%; }
+    #trails th, #trails td { border: 1px solid #ccc; padding: .5rem; text-align: left; }
+    @media (max-width: 699px) {
+        #trails thead { display: none; }
+        #trails, #trails tbody, #trails tr, #trails td { display: block; width: 100%; }
+        #trails tr { margin-bottom: 1rem; border: 1px solid #999; }
+        #trails td { border: none; }
+        #trails td::before { content: attr(data-label) ": "; font-weight: bold; }
+    }
+</style>
+{% endblock %}
+{% block content %}
+    <h1>Trails</h1>
+    <table id="trails">
+        <thead><tr><th>Trail</th><th>Distance</th><th>Climb</th><th>Difficulty</th></tr></thead>
+        <tbody>
+            <tr id="ridge"><td data-label="Trail">Ridge loop</td><td data-label="Distance">12 km</td><td data-label="Climb">900 m</td><td data-label="Difficulty">Hard</td></tr>
+            <tr id="lake"><td data-label="Trail">Lake path</td><td data-label="Distance">5 km</td><td data-label="Climb">120 m</td><td data-label="Difficulty">Easy</td></tr>
+            <tr id="pass"><td data-label="Trail">Pass crossing</td><td data-label="Distance">18 km</td><td data-label="Climb">1400 m</td><td data-label="Difficulty">Hard</td></tr>
+        </tbody>
+    </table>
+{% endblock %}

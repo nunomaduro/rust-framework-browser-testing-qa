@@ -1,0 +1,23 @@
+{% extends "layout" %}
+{% block title %}Documents{% endblock %}
+{% block content %}
+    <h1>Documents</h1>
+    {% if rows %}
+        <table id="docs">
+            <thead><tr><th>Title</th><th>Author</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody>
+            {% for row in rows %}
+                {% set doc = row.doc %}{% set can = row.can %}
+                <tr data-test="doc-{{ doc.id }}">
+                    <td><a href="/docs/{{ doc.id }}">{{ doc.title }}</a>{% if doc.locked %} <span class="locked">(locked)</span>{% endif %}</td>
+                    <td>{{ row.author }}</td>
+                    <td class="state">{{ doc.status }}, {{ doc.visibility }}</td>
+                    <td class="actions">{% include "docs.actions" %}</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <p id="empty">There are no documents you can read.</p>
+    {% endif %}
+{% endblock %}

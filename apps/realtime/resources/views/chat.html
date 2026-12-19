@@ -1,0 +1,73 @@
+{% extends "layout" %}
+{% block title %}Chat{% endblock %}
+{% block content %}
+    {% include "header" %}
+    <h1>Chat</h1>
+    <p>Online: <span id="online"></span></p>
+    <ol id="messages">
+        {% for message in messages %}
+            <li data-id="{{ message.id }}"><b>{{ message.author }}</b>: <span class="body">{{ message.body }}</span></li>
+        {% endfor %}
+    </ol>
+    <p id="empty" {% if messages %}hidden{% endif %}>No messages yet.</p>
+    <p id="typing" aria-live="polite"></p>
+    <form id="composer">
+        <label for="body">Message</label>
+        <input id="body" name="body" autocomplete="off">
+        <button type="submit">Send</button>
+    </form>
+    <p id="error" role="alert"></p>
+{% endblock %}
+{% block scripts %}
+{% include "live" %}
+<script>
+    const list = document.getElementById('messages');
+    const add = (message) => {
+        if (list.querySelector(`[data-id="${message.id}"]`)) return;
+        const item = document.createElement('li');
+        item.dataset.id = message.id;
+        const author = document.createElement('b');
+        author.textContent = message.author;
+        const body = document.createElement('span');
+        body.className = 'body';
+        body.textContent = message.body;
+        item.append(author, ': ', body);
+        list.append(item);
+        document.getElementById('empty').hidden = true;
+    };
+    let typingTimer = null;
+    window.on = {
+        message: (message) => {
+            add(message);
+            if (message.author !== '{{ me }}') document.getElementById('typing').textContent = '';
+        },
+        typing: ({ user }) => {
+            if (user === '{{ me }}') return;
+            const typing = document.getElementById('typing');
+            typing.textContent = `${user} is typing…`;
+            clearTimeout(typingTimer);
+            typingTimer = setTimeout(() => { typing.textContent = ''; }, 1500);
+        },
+    };
+    window.onPresence = (online) => { document.getElementById('online').textContent = online.join(', '); };
+    const input = document.getElementById('body');
+    let lastTyping = 0;
+    input.addEventListener('input', () => {
+        if (Date.now() - lastTyping < 1000) return;
+        lastTyping = Date.now();
+        post('/typing');
+    });
+    document.getElementById('composer').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const response = await post('/messages', { body: input.value });
+        const data = await response.json();
+        if (response.ok) {
+            add(data);
+            input.value = '';
+            document.getElementById('error').textContent = '';
+        } else {
+            document.getElementById('error').textContent = data.errors?.body?.[0] ?? data.message;
+        }
+    });
+</script>
+{% endblock %}

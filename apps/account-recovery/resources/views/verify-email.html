@@ -1,0 +1,10 @@
+{% extends "layout" %}
+{% block title %}Verify your email{% endblock %}
+{% block content %}
+    <h1>Verify your email</h1>
+    <p id="sent-to">We sent a link to {{ email }}.</p>
+    <form method="post" action="/verify-email">
+        {{ csrf_field() }}
+        <button type="submit">Send another link</button>
+    </form>
+{% endblock %}

@@ -1,0 +1,12 @@
+{% extends "layout" %}
+{% block title %}Welcome{% endblock %}
+{% block content %}
+    <h1>Welcome</h1>
+    {% if user %}
+        <p id="who">Signed in as {{ user.email }}.</p>
+    {% else %}
+        <p><a href="/register">Create an account</a></p>
+        <p><a href="/login">Sign in with a password</a></p>
+        <p><a href="/magic-link">Email me a sign-in link</a></p>
+    {% endif %}
+{% endblock %}

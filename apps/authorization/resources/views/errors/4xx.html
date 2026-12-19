@@ -1,0 +1,6 @@
+{% extends "layout" %}
+{% block title %}Error {{ status }}{% endblock %}
+{% block content %}
+    <h1 id="status">{{ status }}</h1>
+    <p id="reason">{{ message }}</p>
+{% endblock %}

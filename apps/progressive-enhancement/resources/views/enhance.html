@@ -1,0 +1,167 @@
+<script>
+    // Everything here makes a page better; without it the forms and links still work...
+    document.documentElement.dataset.enhanced = 'yes';
+    const byId = (id) => document.getElementById(id);
+    const csrf = document.querySelector('meta[name=csrf-token]').content;
+    const statusLine = byId('status');
+    const errorLine = byId('error');
+    const say = (text) => { statusLine.textContent = text; errorLine.textContent = ''; };
+    const fail = (text) => { errorLine.textContent = text; statusLine.textContent = ''; };
+    const send = (url, body) => fetch(url, {
+        method: 'POST',
+        headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf, ...(body ? { 'Content-Type': 'application/json' } : {}) },
+        body: body ? JSON.stringify(body) : undefined,
+    });
+    const problem = async (response) => {
+        try { return (await response.json()).message ?? 'Something went wrong.'; } catch { return 'Something went wrong.'; }
+    };
+    const fragment = (html) => {
+        const template = document.createElement('template');
+        template.innerHTML = html.trim();
+        return template.content;
+    };
+
+    // Search updates the results as you type, and "Load more" appends the next page.
+    const search = document.querySelector('form[role=search]');
+    if (search) {
+        const input = search.querySelector('[name=q]');
+        const results = byId('results');
+        let latest = 0;
+        let timer = null;
+        const load = async (q, page) => {
+            const ticket = ++latest;
+            const params = new URLSearchParams();
+            if (q) params.set('q', q);
+            if (page > 1) params.set('page', page);
+            results.setAttribute('aria-busy', 'true');
+            const response = await fetch(`/?${params}`, { headers: { 'X-Fragment': 'results' } });
+            const html = await response.text();
+            // A newer search started while this one was on its way, so this one is stale...
+            if (ticket !== latest) return;
+            const content = fragment(html);
+            if (page > 1) {
+                byId('list').append(...content.getElementById('list').children);
+                byId('pager').replaceWith(content.getElementById('pager'));
+            } else {
+                results.replaceChildren(content);
+                history.replaceState(null, '', q ? `/?q=${encodeURIComponent(q)}` : '/');
+            }
+            results.removeAttribute('aria-busy');
+        };
+        input.addEventListener('input', () => {
+            clearTimeout(timer);
+            timer = setTimeout(() => load(input.value.trim(), 1), 200);
+        });
+        search.addEventListener('submit', (event) => {
+            event.preventDefault();
+            clearTimeout(timer);
+            load(input.value.trim(), 1);
+        });
+        results.addEventListener('click', (event) => {
+            const more = event.target.closest('#more');
+            if (!more) return;
+            event.preventDefault();
+            load(input.value.trim(), Number(more.dataset.page));
+        });
+    }
+
+    // A like counts at once, and comes back off if the server doesn't take it.
+    const likeForm = byId('like-form');
+    if (likeForm) {
+        const button = byId('like');
+        const likes = byId('likes');
+        likeForm.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const before = Number(likes.textContent);
+            likes.textContent = String(before + 1);
+            button.disabled = true;
+            button.setAttribute('aria-busy', 'true');
+            const response = await send(likeForm.action);
+            if (response.ok) {
+                likes.textContent = String((await response.json()).likes);
+                say(`You liked ${likeForm.dataset.title}.`);
+            } else {
+                likes.textContent = String(before);
+                fail(await problem(response));
+            }
+            button.disabled = false;
+            button.removeAttribute('aria-busy');
+        });
+    }
+
+    // Saving flips at once, and flips back if the server doesn't take it.
+    const saveForm = byId('save-form');
+    if (saveForm) {
+        const button = byId('save');
+        const show = (saved) => {
+            button.textContent = saved ? 'Saved' : 'Save';
+            button.setAttribute('aria-pressed', String(saved));
+        };
+        saveForm.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const before = button.getAttribute('aria-pressed') === 'true';
+            show(!before);
+            const response = await send(saveForm.action);
+            if (response.ok) {
+                const { saved } = await response.json();
+                show(saved);
+                say(saved ? 'Saved to your cookbook.' : 'Removed from your cookbook.');
+            } else {
+                show(before);
+                fail(await problem(response));
+            }
+        });
+    }
+
+    // Comments post without a reload, and deleting one takes it away at once, putting it back
+    // where it was if the server refuses.
+    const commentForm = byId('comment-form');
+    if (commentForm) {
+        const list = byId('comment-list');
+        const count = byId('comment-count');
+        const none = byId('no-comments');
+        const post = byId('post');
+        const refresh = () => {
+            count.textContent = String(list.children.length);
+            none.hidden = list.children.length > 0;
+        };
+        commentForm.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            byId('author-error').textContent = '';
+            byId('body-error').textContent = '';
+            post.disabled = true;
+            post.textContent = 'Posting…';
+            const response = await send(commentForm.action, { author: commentForm.author.value, body: commentForm.body.value });
+            if (response.ok) {
+                list.append(fragment((await response.json()).html));
+                refresh();
+                commentForm.reset();
+                say('Thanks for your comment.');
+            } else if (response.status === 422) {
+                const { errors } = await response.json();
+                for (const field of ['author', 'body']) {
+                    if (errors[field]) byId(`${field}-error`).textContent = errors[field][0];
+                }
+            } else {
+                fail(await problem(response));
+            }
+            post.disabled = false;
+            post.textContent = 'Post comment';
+        });
+        list.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const item = event.target.closest('li');
+            const next = item.nextSibling;
+            item.remove();
+            refresh();
+            const response = await send(event.target.action);
+            if (response.ok) {
+                say('Comment deleted.');
+            } else {
+                list.insertBefore(item, next);
+                refresh();
+                fail(await problem(response));
+            }
+        });
+    }
+</script>

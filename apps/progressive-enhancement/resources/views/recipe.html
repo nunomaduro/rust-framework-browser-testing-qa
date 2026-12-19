@@ -1,0 +1,32 @@
+{% extends "layout" %}
+{% block title %}{{ recipe.title }}{% endblock %}
+{% block content %}
+    <h1>{{ recipe.title }}</h1>
+    <form method="post" action="/recipes/{{ recipe.id }}/like" id="like-form" data-title="{{ recipe.title }}">
+        {{ csrf_field() }}
+        <button type="submit" id="like">Like <span id="likes">{{ recipe.likes }}</span></button>
+    </form>
+    <form method="post" action="/recipes/{{ recipe.id }}/save" id="save-form">
+        {{ csrf_field() }}
+        <button type="submit" id="save" aria-pressed="{% if recipe.saved %}true{% else %}false{% endif %}">{% if recipe.saved %}Saved{% else %}Save{% endif %}</button>
+    </form>
+
+    <section id="comments">
+        <h2>Comments (<span id="comment-count">{{ comments|length }}</span>)</h2>
+        <ol id="comment-list">
+            {% for comment in comments %}{% include "comment" %}{% endfor %}
+        </ol>
+        <p id="no-comments" {% if comments %}hidden{% endif %}>No comments yet.</p>
+
+        <form id="comment-form" method="post" action="/recipes/{{ recipe.id }}/comments" novalidate>
+            {{ csrf_field() }}
+            <label for="author">Your name</label>
+            <input id="author" name="author" value="{{ old('author', '') }}">
+            <p class="error" id="author-error">{% if error('author') %}{{ error('author') }}{% endif %}</p>
+            <label for="body">Comment</label>
+            <textarea id="body" name="body">{{ old('body', '') }}</textarea>
+            <p class="error" id="body-error">{% if error('body') %}{{ error('body') }}{% endif %}</p>
+            <button type="submit" id="post">Post comment</button>
+        </form>
+    </section>
+{% endblock %}

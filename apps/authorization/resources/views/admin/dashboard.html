@@ -1,0 +1,12 @@
+{% extends "layout" %}
+{% block title %}Admin{% endblock %}
+{% block content %}
+    <h1>Admin area</h1>
+    <dl>
+        <dt>Users</dt><dd id="users-count">{{ counts.users }}</dd>
+        <dt>Documents</dt><dd id="docs-count">{{ counts.docs }}</dd>
+        <dt>Drafts</dt><dd id="drafts-count">{{ counts.drafts }}</dd>
+        <dt>Locked</dt><dd id="locked-count">{{ counts.locked }}</dd>
+    </dl>
+    <a href="/admin/users">Manage users</a>
+{% endblock %}

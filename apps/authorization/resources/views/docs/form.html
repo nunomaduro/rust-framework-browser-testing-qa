@@ -1,0 +1,22 @@
+{% extends "layout" %}
+{% block title %}{% if doc %}Edit {{ doc.title }}{% else %}New document{% endif %}{% endblock %}
+{% block content %}
+    <h1>{% if doc %}Edit document{% else %}New document{% endif %}</h1>
+    <form method="post" action="{% if doc %}/docs/{{ doc.id }}{% else %}/docs{% endif %}" novalidate>
+        {{ csrf_field() }}
+        {% if doc %}<input type="hidden" name="_method" value="PUT">{% endif %}
+        <label for="title">Title</label>
+        <input id="title" name="title" value="{{ old('title', doc.title if doc else '') }}">
+        {% if error('title') %}<p class="error" id="title-error">{{ error('title') }}</p>{% endif %}
+        <label for="body">Body</label>
+        <textarea id="body" name="body">{{ old('body', doc.body if doc else '') }}</textarea>
+        {% if error('body') %}<p class="error" id="body-error">{{ error('body') }}</p>{% endif %}
+        <label for="visibility">Visibility</label>
+        {% set visibility = old('visibility', doc.visibility if doc else 'team') %}
+        <select id="visibility" name="visibility">
+            <option value="team" {% if visibility == "team" %}selected{% endif %}>Team</option>
+            <option value="public" {% if visibility == "public" %}selected{% endif %}>Public</option>
+        </select>
+        <button type="submit">Save</button>
+    </form>
+{% endblock %}

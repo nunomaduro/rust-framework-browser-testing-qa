@@ -1,0 +1,63 @@
+{% extends "layout" %}
+{% block content %}
+    <h1>Book a room</h1>
+    {% if session("status") %}<p id="thanks" role="status">{{ session("status") }}</p>{% endif %}
+    {% if errors %}
+        <div id="error-summary" role="alert" tabindex="-1" aria-labelledby="error-summary-title">
+            <h2 id="error-summary-title">There's a problem</h2>
+            <ul>
+                {% for field in ["name", "email", "contact", "phone", "terms"] %}
+                    {% if error(field) %}<li><a href="#{{ field if field != 'contact' else 'contact-email' }}">{{ error(field) }}</a></li>{% endif %}
+                {% endfor %}
+            </ul>
+        </div>
+    {% endif %}
+    <form method="post" action="/booking" novalidate>
+        {{ csrf_field() }}
+        <p>
+            <label for="name">Full name</label>
+            <input id="name" name="name" value="{{ old('name', '') }}" autocomplete="name"
+                {% if error('name') %}aria-invalid="true" aria-describedby="name-error"{% endif %}>
+            {% if error('name') %}<span id="name-error">{{ error('name') }}</span>{% endif %}
+        </p>
+        <p>
+            <label for="email">Email</label>
+            <input id="email" name="email" type="email" value="{{ old('email', '') }}" autocomplete="email"
+                {% if error('email') %}aria-invalid="true" aria-describedby="email-error"{% endif %}>
+            {% if error('email') %}<span id="email-error">{{ error('email') }}</span>{% endif %}
+        </p>
+        <fieldset {% if error('contact') %}aria-describedby="contact-error"{% endif %}>
+            <legend>How should we contact you?</legend>
+            {% set contact = old('contact', '') %}
+            <label><input type="radio" id="contact-email" name="contact" value="email" {% if contact == 'email' %}checked{% endif %}> Email</label>
+            <label><input type="radio" id="contact-phone" name="contact" value="phone" {% if contact == 'phone' %}checked{% endif %}> Phone</label>
+            {% if error('contact') %}<span id="contact-error">{{ error('contact') }}</span>{% endif %}
+        </fieldset>
+        <p id="phone-field" {% if contact != 'phone' %}hidden{% endif %}>
+            <label for="phone">Phone</label>
+            <input id="phone" name="phone" type="tel" value="{{ old('phone', '') }}" autocomplete="tel"
+                {% if error('phone') %}aria-invalid="true" aria-describedby="phone-error"{% endif %}>
+            {% if error('phone') %}<span id="phone-error">{{ error('phone') }}</span>{% endif %}
+        </p>
+        <p>
+            <label><input type="checkbox" id="terms" name="terms" value="1" {% if old('terms', '') %}checked{% endif %}
+                {% if error('terms') %}aria-invalid="true" aria-describedby="terms-error"{% endif %}> I accept the terms</label>
+            {% if error('terms') %}<span id="terms-error">{{ error('terms') }}</span>{% endif %}
+        </p>
+        <button type="submit">Book</button>
+    </form>
+{% endblock %}
+{% block scripts %}
+<script>
+    // The summary takes the focus, so a screen reader reads the problems first...
+    document.getElementById('error-summary')?.focus();
+    document.querySelectorAll('#error-summary a').forEach((link) => link.addEventListener('click', (event) => {
+        event.preventDefault();
+        document.querySelector(link.getAttribute('href')).focus();
+    }));
+    const phone = document.getElementById('phone-field');
+    document.querySelectorAll('input[name=contact]').forEach((radio) => radio.addEventListener('change', () => {
+        phone.hidden = radio.value !== 'phone';
+    }));
+</script>
+{% endblock %}

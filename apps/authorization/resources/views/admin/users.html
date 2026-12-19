@@ -1,0 +1,27 @@
+{% extends "layout" %}
+{% block title %}Users{% endblock %}
+{% block content %}
+    <h1>Users</h1>
+    {% if error('role') %}<p class="error" id="role-error">{{ error('role') }}</p>{% endif %}
+    <table id="users">
+        <tbody>
+        {% for member in users %}
+            <tr data-test="user-{{ member.id }}">
+                <td class="name">{{ member.name }}{% if member.id == me %} (you){% endif %}</td>
+                <td>
+                    <form method="post" action="/admin/users/{{ member.id }}">
+                        {{ csrf_field() }}<input type="hidden" name="_method" value="PUT">
+                        <select name="role" aria-label="Role of {{ member.name }}">
+                            {% for role in ["viewer", "editor", "admin"] %}
+                                <option value="{{ role }}" {% if member.role == role %}selected{% endif %}>{{ role }}</option>
+                            {% endfor %}
+                        </select>
+                        <label style="display: inline"><input type="checkbox" name="suspended" value="1" {% if member.suspended %}checked{% endif %}> Suspended</label>
+                        <button type="submit">Save {{ member.name }}</button>
+                    </form>
+                </td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+{% endblock %}

@@ -1,0 +1,18 @@
+{% extends "layout" %}
+{% block title %}{{ t["book.title"] }}{% endblock %}
+{% block content %}
+    <h1>{{ t["book.title"] }}</h1>
+    <form method="post" action="/book" novalidate>
+        {{ csrf_field() }}
+        <label for="name">{{ t["label.name"] }}</label>
+        <input id="name" name="name" value="{{ old('name', '') }}">
+        {% if error('name') %}<p class="error" id="name-error">{{ error('name') }}</p>{% endif %}
+        <label for="seats">{{ t["label.seats"] }}</label>
+        <input id="seats" name="seats" type="number" value="{{ old('seats', '') }}">
+        {% if error('seats') %}<p class="error" id="seats-error">{{ error('seats') }}</p>{% endif %}
+        <label for="email">{{ t["label.email"] }}</label>
+        <input id="email" name="email" type="email" dir="ltr" value="{{ old('email', '') }}">
+        {% if error('email') %}<p class="error" id="email-error">{{ error('email') }}</p>{% endif %}
+        <button type="submit" id="submit">{{ t["book.submit"] }}</button>
+    </form>
+{% endblock %}

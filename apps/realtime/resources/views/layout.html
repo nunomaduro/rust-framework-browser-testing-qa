@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>{% block title %}Team chat{% endblock %}</title>
+    <style>
+        body { font-family: sans-serif; max-width: 44rem; margin: 1.5rem auto; }
+        header { display: flex; gap: 1rem; align-items: center; }
+        .badge { background: #c00; color: #fff; border-radius: 1rem; padding: 0 .5rem; }
+        .badge[data-count="0"] { display: none; }
+        #messages li { margin: .25rem 0; }
+        [hidden] { display: none !important; }
+        .read { color: #777; }
+    </style>
+</head>
+<body>
+    {% block content %}{% endblock %}
+    {% block scripts %}{% endblock %}
+</body>
+</html>

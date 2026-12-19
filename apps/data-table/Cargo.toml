@@ -1,0 +1,21 @@
+[package]
+name = "data-table"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+name = "app"
+
+[dependencies]
+# nunomaduro/rust-framework's `browser-testing` branch, pinned. Bump `rev` to test a newer commit.
+laravel-rust = { git = "https://github.com/nunomaduro/rust-framework", rev = "c095b9fb0418f308f679fb2f9f6a6b402ad4df14", features = ["database-sqlite"] }
+serde = { version = "1", features = ["derive"] }
+
+[dev-dependencies]
+serde_json = "1"
+
+[[test]]
+name = "browser"
+path = "tests/browser/main.rs"
+test = false
