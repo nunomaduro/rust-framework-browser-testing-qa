@@ -270,3 +270,16 @@ async fn a_closed_details_hides_its_content(app: Application) {
         .assert_missing("#more p")
         .await;
 }
+
+/// The page re-renders the element the click is about to press, as React can between two steps.
+/// A person would click the new element, and the click never fired, so the step can safely find
+/// it again.
+#[laravel::test]
+#[ignore = "framework bug: a click fails when its element is re-rendered after it's found; see README"]
+async fn a_click_survives_a_re_render_of_its_element(app: Application) {
+    let page = app.visit("/accordion").await;
+    page.script("() => { new MutationObserver((records) => { for (const { target } of records) { if (!target.hasAttribute('data-laravel-browser') || target.dataset.replaced) continue; const fresh = target.cloneNode(true); fresh.removeAttribute('data-laravel-browser'); fresh.dataset.replaced = 'yes'; setTimeout(() => target.replaceWith(fresh), 0); } }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['data-laravel-browser'] }); }")
+        .await;
+
+    page.click("More details").assert_attribute("#more", "open", "").await;
+}

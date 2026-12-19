@@ -15,7 +15,7 @@ Widgets that live in the browser: tabs, a modal, an accordion, menus on hover an
 cargo test --test browser
 ```
 
-The suite has 114 tests and 1 ignored one.
+The suite has 114 tests and 2 ignored ones.
 
 ## Framework bugs
 
@@ -24,3 +24,4 @@ Each ignored test reproduces a framework bug. Run them with `cargo test --test b
 | Test | Bug |
 | --- | --- |
 | `panels::a_closed_details_hides_its_content` | [3. text inside a closed `<details>` counts as visible](../../README.md#framework-bugs) |
+| `panels::a_click_survives_a_re_render_of_its_element` | [7. a click fails when its element is re-rendered after it's found](../../README.md#framework-bugs) |

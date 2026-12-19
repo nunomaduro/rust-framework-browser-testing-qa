@@ -15,7 +15,7 @@ Each Rust application pins the framework to a commit in its `Cargo.toml`. Bump t
 
 ## Applications
 
-Each application is a real Laravel for Rust app with its own README. Together they hold 1,137 browser tests, written with `app.visit(...)`, and 8 ignored tests that reproduce [framework bugs](#framework-bugs).
+Each application is a real Laravel for Rust app with its own README. Together they hold 1,137 browser tests, written with `app.visit(...)`, and 9 ignored tests that reproduce [framework bugs](#framework-bugs).
 
 | Application | What it stresses | Tests | Ignored |
 | --- | --- | --- | --- |
@@ -23,7 +23,7 @@ Each application is a real Laravel for Rust app with its own README. Together th
 | [`crud-database`](apps/crud-database) | SQLite models, search, filters, sorting, pagination, `PUT` and `DELETE` forms, `confirm` | 126 | 0 |
 | [`forms-validation`](apps/forms-validation) | Every field type and rule, old input, disabled and read-only fields, two forms on a page | 104 | 3 |
 | [`inertia-spa`](apps/inertia-spa) | Inertia and React: client-side visits, `useForm` errors, toasts, deferred and partial props | 101 | 2 |
-| [`dynamic-ui`](apps/dynamic-ui) | Tabs, modal, accordion, hover and context menus, drag, keyboard, resize, `localStorage` | 114 | 1 |
+| [`dynamic-ui`](apps/dynamic-ui) | Tabs, modal, accordion, hover and context menus, drag, keyboard, resize, `localStorage` | 114 | 2 |
 | [`file-uploads`](apps/file-uploads) | `attach`, file rules that read contents, a faked public disk, CSV import | 101 | 0 |
 | [`checkout-wizard`](apps/checkout-wizard) | A four-step checkout in the session: step guards, edits from the review, prices | 117 | 1 |
 | [`navigation-history`](apps/navigation-history) | Every URL assertion, redirects, fragments, `pushState`, hash routing, back and forward | 138 | 1 |
@@ -130,6 +130,22 @@ app.visit("/docs/intro").await
 - Where: `src/testing/browser/page.js:164-170` (`traverse` returns `null`) and `src/testing/browser/mod.rs:1071` (`Page::traverse`).
 - Fix: when the Navigation API can't traverse, call `history.go(delta)` anyway and wait for the URL or document to change, or use the driver's own back and forward and then wait until settled.
 - Repro: `navigation-history` `history::back_from_another_origin`.
+
+### 7. A click fails when its element is re-rendered after it's found
+
+A click finds its element and marks it, then asks agent-browser to click the mark. Clicks run once, so when the page replaces the element between those two calls, the step fails with `Element not found: [data-laravel-browser="N"]`. The click never fired, so finding the element again is safe.
+
+This flaked in CI on `inertia-spa` `navigation::back_three_times`, in `.click("Tasks").click("New task")`. An Inertia visit is a `fetch` followed by `pushState`, so it isn't a navigation the step waits for. The second click marked the home page's "New task" link, then React rendered the tasks page's nav in its place. The failure report's URL was already `/tasks`.
+
+```rust
+// The page replaces the marked element with an identical one, as a re-render does.
+page.script("/* MutationObserver that clones the [data-laravel-browser] element */").await;
+page.click("More details").assert_attribute("#more", "open", "").await; // Element not found
+```
+
+- Where: `src/testing/browser/mod.rs:985-986`, where a step that runs once locates its element and performs the action with no retry.
+- Fix: when the action fails because the marked element is gone, locate it again and retry until the deadline, since nothing was clicked. Separately, `settle` could wait for the `fetch` a click starts, which would also stop the click from marking the old page.
+- Repro: `dynamic-ui` `panels::a_click_survives_a_re_render_of_its_element`.
 
 ## Running
 
