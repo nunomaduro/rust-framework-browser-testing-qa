@@ -125,10 +125,9 @@ async fn back_restores_both_scrolls_at_once(app: Application) {
 }
 
 /// The bookmark is inside the window's viewport but below the sidebar's visible part. The click
-/// should scroll the sidebar to it, as a person would, but agent-browser clicks where the link
-/// would be, outside the sidebar, and reports success.
+/// scrolls the sidebar to it, as a person would, rather than clicking where the link would be,
+/// outside the sidebar.
 #[laravel::test]
-#[ignore = "framework bug: a click misses an element clipped by a scrolled container; see README"]
 async fn clicking_a_bookmark_below_the_sidebars_fold(app: Application) {
     app.visit("/live").await.click("Bookmark 12").assert_path_is("/entries/12").await;
 }

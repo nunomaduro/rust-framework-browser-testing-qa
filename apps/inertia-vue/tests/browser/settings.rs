@@ -156,17 +156,14 @@ async fn a_filled_lazy_field_updates_once_it_loses_focus(app: Application) {
         .await;
 }
 
-/// `check` finds the checkbox by its label's text, but the assertions read the label itself,
-/// which has no `checked`, so a checked box fails `assert_checked`...
+/// The assertions find the checkbox by its label's text, as `check` does...
 #[laravel::test]
-#[ignore = "framework bug: checkbox assertions by label text read the label; see README"]
 async fn a_checked_box_found_by_its_label_is_checked(app: Application) {
     app.visit("/settings").await.assert_checked("[name=topics][value=birds]").assert_checked("Birds").await;
 }
 
-/// ...and passes `assert_not_checked`, so this assertion should fail and doesn't.
+/// ...so a checked box fails `assert_not_checked`, rather than passing it as the label would.
 #[laravel::test]
-#[ignore = "framework bug: checkbox assertions by label text read the label; see README"]
 #[should_panic(expected = "not to be checked")]
 async fn a_checked_box_found_by_its_label_fails_assert_not_checked(app: Application) {
     app.visit("/settings").await.assert_checked("[name=topics][value=birds]").assert_not_checked("Birds").await;

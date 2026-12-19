@@ -17,10 +17,12 @@ Proving an account is yours and getting back into it: email verification, passwo
 cargo test --test browser
 ```
 
-The suite has 109 tests, one of them ignored.
+The suite has 109 tests.
 
-## Framework bugs
+## Framework regressions
+
+These tests reproduced framework bugs that are now fixed, and stay as regression tests.
 
 | Test | Bug |
 | --- | --- |
-| `verification::the_link_in_the_emails_small_print_verifies_too` | [8. A click misses a link that wraps across lines](../../README.md#framework-bugs) |
+| `verification::the_link_in_the_emails_small_print_verifies_too` | [8. A click missed a link that wraps across lines](../../README.md#framework-bugs) |

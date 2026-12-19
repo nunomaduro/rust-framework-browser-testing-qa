@@ -42,9 +42,8 @@ async fn the_button_in_the_email_verifies_the_address(app: Application) {
         .await;
 }
 
-/// The small-print link wraps over four lines, and the click lands between two of them.
+/// The small-print link wraps over four lines, so the center of its box falls between two of them.
 #[laravel::test]
-#[ignore = "framework bug: a click misses a link that wraps across lines; see README"]
 async fn the_link_in_the_emails_small_print_verifies_too(app: Application) {
     let mail = mail::fake();
 

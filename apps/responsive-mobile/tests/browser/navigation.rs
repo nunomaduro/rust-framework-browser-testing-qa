@@ -95,16 +95,15 @@ cases!(anchors {
     the_weather_anchor_clears_the_header_on_a_laptop: ((1280, 800), "#jump-weather", "weather"),
 });
 
-/// On a phone the links sit under the tab bar, until a person scrolls them up. A click should
-/// scroll them clear, as Playwright does, but agent-browser refuses it as covered.
+/// On a phone the links sit under the tab bar, so the click scrolls them clear first, as a person
+/// would.
 #[laravel::test]
-#[ignore = "framework bug: a click doesn't scroll an element out from under a fixed bar; see README"]
 async fn the_gear_anchor_clears_the_header_on_a_phone(app: Application) {
     anchors(app, (375, 667), "#jump-gear", "gear").await;
 }
 
+/// The weather link also wraps across two lines on a phone.
 #[laravel::test]
-#[ignore = "framework bug: a click doesn't scroll an element out from under a fixed bar; see README"]
 async fn the_weather_anchor_clears_the_header_on_a_phone(app: Application) {
     anchors(app, (375, 667), "#jump-weather", "weather").await;
 }

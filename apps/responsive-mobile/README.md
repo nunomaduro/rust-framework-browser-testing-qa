@@ -22,11 +22,13 @@ The framework only resizes the viewport. agent-browser can emulate `prefers-redu
 cargo test --test browser
 ```
 
-The suite has 106 tests, two of them ignored.
+The suite has 106 tests.
 
-## Framework bugs
+## Framework regressions
+
+These tests reproduced framework bugs that are now fixed, and stay as regression tests.
 
 | Test | Bug |
 | --- | --- |
-| `navigation::the_gear_anchor_clears_the_header_on_a_phone` | [11. A click misses an element clipped by a scrolled container or covered by a fixed bar](../../README.md#framework-bugs) |
-| `navigation::the_weather_anchor_clears_the_header_on_a_phone` | [11. A click misses an element clipped by a scrolled container or covered by a fixed bar](../../README.md#framework-bugs) |
+| `navigation::the_gear_anchor_clears_the_header_on_a_phone` | [11. A click missed an element clipped by a scrolled container or covered by a fixed bar](../../README.md#framework-bugs) |
+| `navigation::the_weather_anchor_clears_the_header_on_a_phone` | [8. A click missed a link that wraps across lines](../../README.md#framework-bugs), and [11](../../README.md#framework-bugs) |

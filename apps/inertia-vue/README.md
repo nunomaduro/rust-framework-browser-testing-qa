@@ -19,14 +19,16 @@ The frontend is built with Vite. Run `npm ci && npm run build` once before the t
 cargo test --test browser
 ```
 
-The suite has 117 tests, three of them ignored.
+The suite has 117 tests.
 
 Inertia saves scroll positions a moment after a scroll, so `scroll_to` in `tests/browser/support.rs` waits until the history entry has them before the test moves on. "Load more" leaves out `preserveUrl`: with it, Inertia 3.12 kept the first page's props in the history entry, so going back showed ten entries again.
 
-## Framework bugs
+## Framework regressions
+
+These tests reproduced framework bugs that are now fixed, and stay as regression tests.
 
 | Test | Bug |
 | --- | --- |
-| `scroll::clicking_a_bookmark_below_the_sidebars_fold` | [11. A click misses an element clipped by a scrolled container or covered by a fixed bar](../../README.md#framework-bugs) |
+| `scroll::clicking_a_bookmark_below_the_sidebars_fold` | [11. A click missed an element clipped by a scrolled container or covered by a fixed bar](../../README.md#framework-bugs) |
 | `settings::a_checked_box_found_by_its_label_is_checked` | [12. Checkbox assertions by label text read the label](../../README.md#framework-bugs) |
 | `settings::a_checked_box_found_by_its_label_fails_assert_not_checked` | [12. Checkbox assertions by label text read the label](../../README.md#framework-bugs) |

@@ -15,7 +15,7 @@ Each Rust application pins the framework to a commit in its `Cargo.toml`. Bump t
 
 ## Applications
 
-Each application is a real Laravel for Rust app with its own README. Together they hold 2,340 browser tests, written with `app.visit(...)`. Sixteen of them are ignored: they reproduce [open framework bugs](#open-bugs) and fail until the framework fixes them. Others reproduce bugs that are now fixed.
+Each application is a real Laravel for Rust app with its own README. Together they hold 2,340 browser tests, written with `app.visit(...)`. Ten of them are ignored: they reproduce [open framework bugs](#open-bugs) and fail until the framework fixes them. Others reproduce bugs that are now fixed.
 
 | Application | What it stresses | Tests | Ignored |
 | --- | --- | --- | --- |
@@ -30,21 +30,21 @@ Each application is a real Laravel for Rust app with its own README. Together th
 | [`cookies-console-isolation`](apps/cookies-console-isolation) | Encrypted and plain cookies, console and JavaScript error assertions, isolation between tests | 101 | 0 |
 | [`async-content`](apps/async-content) | Slow pages, fetched data, polling, server-sent events, timers, out-of-order answers | 101 | 0 |
 | [`authorization`](apps/authorization) | Gates, policies with `before` and guests, 403 and 404 pages, buttons per user, a second `acting_as` | 159 | 0 |
-| [`account-recovery`](apps/account-recovery) | Email verification, password reset, a one-time sign-in link, signed and expired URLs, throttled resends, `travel` | 109 | 1 |
+| [`account-recovery`](apps/account-recovery) | Email verification, password reset, a one-time sign-in link, signed and expired URLs, throttled resends, `travel` | 109 | 0 |
 | [`data-table`](apps/data-table) | Sorting, filters, an indeterminate select-all, inline edits, column toggles, CSV downloads | 107 | 2 |
 | [`accessibility`](apps/accessibility) | Skip link, focus traps, roving `tabindex`, menu button, combobox, live regions, keyboard-only forms | 129 | 0 |
 | [`windows-frames`](apps/windows-frames) | `target=_blank`, popups and `postMessage`, same-origin, cross-origin, and sandboxed frames | 109 | 8 |
 | [`realtime`](apps/realtime) | Server-sent events pushed by the test, two browsers in one test, badges, presence, typing | 122 | 0 |
 | [`progressive-enhancement`](apps/progressive-enhancement) | The same forms with and without JavaScript, `fetch` partials, optimistic UI with rollback | 114 | 0 |
-| [`inertia-vue`](apps/inertia-vue) | Inertia and Vue: persistent layout, scroll restoration, merge and lazy props, polling, uploads | 117 | 3 |
-| [`responsive-mobile`](apps/responsive-mobile) | `<picture>` and `srcset` downloads per width, container queries, tab bar, sheets, reduced motion | 106 | 2 |
+| [`inertia-vue`](apps/inertia-vue) | Inertia and Vue: persistent layout, scroll restoration, merge and lazy props, polling, uploads | 117 | 0 |
+| [`responsive-mobile`](apps/responsive-mobile) | `<picture>` and `srcset` downloads per width, container queries, tab bar, sheets, reduced motion | 106 | 0 |
 | [`localization`](apps/localization) | Five languages with plurals, numbers, and dates checked against `Intl`, translated validation, RTL | 121 | 0 |
 
 `inertia-spa` and `inertia-vue` need their frontends built before their tests: `npm ci && npm run build` in each directory.
 
 ### Reliability
 
-The ten newer apps ran at the pinned commit, `c095b9f`, on an orb. Each suite ran 3 times with the default 8 browsers and 2 times serially with `--test-threads=1`. Then all twenty suites ran at once 3 times, sharing the 8-browser limit. That is 12,857 test passes and no failures. The ignored repros fail on every run, as expected.
+The ten newer apps ran at `c095b9f` on an orb. Each suite ran 3 times with the default 8 browsers and 2 times serially with `--test-threads=1`. Then all twenty suites ran at once 3 times, sharing the 8-browser limit. That is 12,857 test passes and no failures. The ignored repros fail on every run, as expected.
 
 | Application | Default (3 runs) | Serial (2 runs) |
 | --- | --- | --- |
@@ -82,7 +82,7 @@ Those ten at once took 72, 72, and 101 seconds. `async-content` spends most of i
 
 ### Fixed bugs
 
-The first ten apps found these bugs in the framework at `be445a8`. Commits [`678a2ab`](https://github.com/nunomaduro/rust-framework/commit/678a2ab5e61cabbbea9998d7b25ce9ca72c6e307) (bugs 1 to 6) and [`c095b9f`](https://github.com/nunomaduro/rust-framework/commit/c095b9fb0418f308f679fb2f9f6a6b402ad4df14) (bug 7) on `browser-testing` fix them, with a regression test for each in the framework. The apps' tests that reproduced them now run in every suite.
+The first ten apps found these bugs in the framework at `be445a8`. Commits [`678a2ab`](https://github.com/nunomaduro/rust-framework/commit/678a2ab5e61cabbbea9998d7b25ce9ca72c6e307) (bugs 1 to 6) and [`c095b9f`](https://github.com/nunomaduro/rust-framework/commit/c095b9fb0418f308f679fb2f9f6a6b402ad4df14) (bug 7) on `browser-testing` fix them. The newer apps found bugs 8, 11, and 12 at `c095b9f`, which [`7fab8c0`](https://github.com/nunomaduro/rust-framework/commit/7fab8c08c8e50434a26b2815a50a62c1fe50b7b4) (bugs 11 and 12) and [`5dbfd0a`](https://github.com/nunomaduro/rust-framework/commit/5dbfd0abac3c0890a381ae583a01fdea63ac03f0) (bug 8) fix. Each fix has a regression test in the framework, and the apps' tests that reproduced the bugs now run in every suite.
 
 | Bug | Tests here |
 | --- | --- |
@@ -93,28 +93,18 @@ The first ten apps found these bugs in the framework at `be445a8`. Commits [`678
 | 5. `assert_see_link` and `assert_dont_see_link` matched any element's text | `checkout-wizard` `account::an_unreached_step_is_not_a_link`, `review::the_progress_links_reach_every_finished_step` |
 | 6. `back` and `forward` did nothing next to an entry on another origin | `navigation-history` `history::back_from_another_origin` |
 | 7. A click failed when the page re-rendered its element after the click found it | `dynamic-ui` `panels::a_click_survives_a_re_render_of_its_element` |
+| 8. A click missed a link that wraps across lines | `account-recovery` `verification::the_link_in_the_emails_small_print_verifies_too`, `responsive-mobile` `navigation::the_weather_anchor_clears_the_header_on_a_phone` |
+| 11. A click missed an element clipped by a scrolled container or covered by a fixed bar | `inertia-vue` `scroll::clicking_a_bookmark_below_the_sidebars_fold`, `responsive-mobile` `navigation::the_gear_anchor_clears_the_header_on_a_phone`, `navigation::the_weather_anchor_clears_the_header_on_a_phone` |
+| 12. Checkbox assertions by label text read the label, so `assert_not_checked` passed on a checked box | `inertia-vue` `settings::a_checked_box_found_by_its_label_is_checked`, `settings::a_checked_box_found_by_its_label_fails_assert_not_checked` |
 
 ### Open bugs
 
-The newer apps found these bugs in the framework at the pinned commit, [`c095b9f`](https://github.com/nunomaduro/rust-framework/commit/c095b9fb0418f308f679fb2f9f6a6b402ad4df14). Each has ignored tests that reproduce it and fail with `cargo test --test browser -- --ignored`. Line numbers are at that commit, under `src/testing/browser/`.
+The newer apps found these bugs in the framework. They're still open at the pinned commit, [`5dbfd0a`](https://github.com/nunomaduro/rust-framework/commit/5dbfd0abac3c0890a381ae583a01fdea63ac03f0). Each has ignored tests that reproduce it and fail with `cargo test --test browser -- --ignored`. Line numbers are at that commit, under `src/testing/browser/`.
 
 | Bug | Tests here |
 | --- | --- |
-| 8. A click misses a link that wraps across lines | `account-recovery` `verification::the_link_in_the_emails_small_print_verifies_too` |
 | 9. A click that starts a download waits 5 seconds, and so does every later click | `data-table` `export::clicking_download_is_as_quick_as_any_click`, `export::a_click_after_exporting_everything_is_quick` |
 | 10. A click that closes its own window can hang for 15 seconds | `windows-frames` `popup::closing_with_the_button_1` to `_8` |
-| 11. A click misses an element clipped by a scrolled container or covered by a fixed bar | `inertia-vue` `scroll::clicking_a_bookmark_below_the_sidebars_fold`, `responsive-mobile` `navigation::the_gear_anchor_clears_the_header_on_a_phone`, `navigation::the_weather_anchor_clears_the_header_on_a_phone` |
-| 12. Checkbox assertions by label text read the label | `inertia-vue` `settings::a_checked_box_found_by_its_label_is_checked`, `settings::a_checked_box_found_by_its_label_fails_assert_not_checked` |
-
-#### 8. A click misses a link that wraps across lines
-
-```html
-<p style="width: 14rem">If the button doesn't work, <a href="/verify">open this link to verify your email address</a> instead.</p>
-```
-
-`click("a")` reports success, but the link isn't followed. `Driver::click` (`driver.rs:152`) hands the element to `agent-browser click`, which aims at the center of the element's bounding box. For an inline link that wraps, that point falls between its line boxes, on the paragraph's other text. `center` (`page.js:227`), which `right_click` uses, has the same problem.
-
-Suggested fix: aim at the center of the first of `element.getClientRects()` that has an area, and click there with `mouse move`, `down`, and `up`, as `right_click` does (`driver.rs:155`).
 
 #### 9. A click that starts a download waits 5 seconds, and so does every later click
 
@@ -134,33 +124,9 @@ Suggested fix: test `event.downloadRequest !== null`, and clear the flag when th
 <button onclick="window.close()">Close me</button>
 ```
 
-With several tests running at once, `click("Close me")` sometimes hangs until `COMMAND_TIMEOUT` (`driver.rs:35`, 15 seconds) and fails. agent-browser 0.38.1 alone shows it: 9 of 80 close clicks hung when run in parallel. A command in flight when its tab closes never gets an answer. The framework waits for it in `run_within` (`driver.rs:325`).
+With several tests running at once, `click("Close me")` sometimes hangs until `COMMAND_TIMEOUT` (`driver.rs:35`, 15 seconds) and fails. agent-browser 0.38.1 alone shows it: 9 of 80 close clicks hung when run in parallel. A command in flight when its tab closes never gets an answer. The framework waits for it in `run_within` (`driver.rs:337`).
 
 Suggested fix: report it to agent-browser. Until it's fixed, the driver could treat a command whose tab closed while it ran as finished, by checking the tab list when a click times out.
-
-#### 11. A click misses an element clipped by a scrolled container or covered by a fixed bar
-
-```html
-<aside style="height: 18rem; overflow: auto">
-  <!-- 40 links; Bookmark 12 is inside the window's viewport, below the aside's visible part -->
-  <a href="/entries/12">Bookmark 12</a>
-</aside>
-<nav style="position: fixed; bottom: 0">…</nav> <!-- covers a link near the bottom of a phone's viewport -->
-```
-
-`click("Bookmark 12")` reports success but clicks below the aside, so nothing happens. A click on a link under the fixed bar fails with "covered by `<a>` inside `nav`", where Playwright scrolls the link clear and clicks it. agent-browser 0.38.1 alone clicks `#l12` in a 200-pixel scroll box and misses. It scrolls only elements outside the window's viewport. `Driver::click` (`driver.rs:152`) passes the element straight to agent-browser, and `locate` (`page.js:192`) marks it without scrolling.
-
-Suggested fix: before a click, scroll the element into the center of every scrolling ancestor with `scrollIntoView({ block: 'center', inline: 'center' })`, as `center` (`page.js:227`) already does. Then check with `elementFromPoint` that the element, or one inside it, gets the click, and fail with a clear message if not.
-
-#### 12. Checkbox assertions by label text read the label
-
-```html
-<label><input type="checkbox" name="topics" value="birds" checked> Birds</label>
-```
-
-`check("Birds")` and `uncheck("Birds")` work, because clicking the label toggles the box. But `assert_checked("Birds")` fails with "expected `Birds` to be checked", and `assert_not_checked("Birds")` passes, a false positive. `find` (`page.js:78`) falls back to the element whose text is exactly `Birds`, which is the `<label>`. `checked` and `notChecked` (`page.js:269` and `page.js:270`) then read the label's `checked`, which is `undefined`.
-
-Suggested fix: when a text match is a `<label>`, use its `control`, so assertions find the same box that actions toggle. At the least, fail when the element isn't a checkbox or radio button.
 
 ### Reporting a new bug
 
