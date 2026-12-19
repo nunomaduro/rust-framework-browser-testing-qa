@@ -15,7 +15,7 @@ Each Rust application pins the framework to a commit in its `Cargo.toml`. Bump t
 
 ## Applications
 
-Each application is a real Laravel for Rust app with its own README. Together they hold 1,146 browser tests, written with `app.visit(...)`, and 1 ignored test that reproduces an open [framework bug](#framework-bugs).
+Each application is a real Laravel for Rust app with its own README. Together they hold 1,147 browser tests, written with `app.visit(...)`. Some of them reproduce [framework bugs](#framework-bugs) the apps found, which are now fixed.
 
 | Application | What it stresses | Tests | Ignored |
 | --- | --- | --- | --- |
@@ -23,7 +23,7 @@ Each application is a real Laravel for Rust app with its own README. Together th
 | [`crud-database`](apps/crud-database) | SQLite models, search, filters, sorting, pagination, `PUT` and `DELETE` forms, `confirm` | 126 | 0 |
 | [`forms-validation`](apps/forms-validation) | Every field type and rule, old input, disabled and read-only fields, two forms on a page | 107 | 0 |
 | [`inertia-spa`](apps/inertia-spa) | Inertia and React: client-side visits, `useForm` errors, toasts, deferred and partial props | 103 | 0 |
-| [`dynamic-ui`](apps/dynamic-ui) | Tabs, modal, accordion, hover and context menus, drag, keyboard, resize, `localStorage` | 115 | 1 |
+| [`dynamic-ui`](apps/dynamic-ui) | Tabs, modal, accordion, hover and context menus, drag, keyboard, resize, `localStorage` | 116 | 0 |
 | [`file-uploads`](apps/file-uploads) | `attach`, file rules that read contents, a faked public disk, CSV import | 102 | 0 |
 | [`checkout-wizard`](apps/checkout-wizard) | A four-step checkout in the session: step guards, edits from the review, prices | 118 | 0 |
 | [`navigation-history`](apps/navigation-history) | Every URL assertion, redirects, fragments, `pushState`, hash routing, back and forward | 139 | 0 |
@@ -53,9 +53,7 @@ All ten suites at once took 72, 72, and 101 seconds. `async-content` spends most
 
 ## Framework bugs
 
-### Fixed
-
-The apps found these bugs in the framework at `be445a8`. Commit [`678a2ab`](https://github.com/nunomaduro/rust-framework/commit/678a2ab5e61cabbbea9998d7b25ce9ca72c6e307) on `browser-testing` fixes them, with a regression test for each in the framework. The apps' tests that reproduced them now run in every suite.
+The apps found these bugs in the framework at `be445a8`. Commits [`678a2ab`](https://github.com/nunomaduro/rust-framework/commit/678a2ab5e61cabbbea9998d7b25ce9ca72c6e307) (bugs 1 to 6) and [`c095b9f`](https://github.com/nunomaduro/rust-framework/commit/c095b9fb0418f308f679fb2f9f6a6b402ad4df14) (bug 7) on `browser-testing` fix them, with a regression test for each in the framework. The apps' tests that reproduced them now run in every suite.
 
 | Bug | Tests here |
 | --- | --- |
@@ -65,26 +63,11 @@ The apps found these bugs in the framework at `be445a8`. Commit [`678a2ab`](http
 | 4. `attach` couldn't choose several files; `attach_files` now does | `file-uploads` `documents::several_files_upload_in_one_submission` |
 | 5. `assert_see_link` and `assert_dont_see_link` matched any element's text | `checkout-wizard` `account::an_unreached_step_is_not_a_link`, `review::the_progress_links_reach_every_finished_step` |
 | 6. `back` and `forward` did nothing next to an entry on another origin | `navigation-history` `history::back_from_another_origin` |
+| 7. A click failed when the page re-rendered its element after the click found it | `dynamic-ui` `panels::a_click_survives_a_re_render_of_its_element` |
 
-### Open
+### Reporting a new bug
 
-This bug has an ignored test that fails until the bug is fixed; run it with `cargo test --test browser -- --ignored`. Its regression test belongs in the framework.
-
-### 7. A click fails when its element is re-rendered after it's found
-
-A click finds its element and marks it, then asks agent-browser to click the mark. Clicks run once, so when the page replaces the element between those two calls, the step fails with `Element not found: [data-laravel-browser="N"]`. The click never fired, so finding the element again is safe.
-
-This flaked in CI on `inertia-spa` `navigation::back_three_times`, in `.click("Tasks").click("New task")`. An Inertia visit is a `fetch` followed by `pushState`, so it isn't a navigation the step waits for. The second click marked the home page's "New task" link, then React rendered the tasks page's nav in its place. The failure report's URL was already `/tasks`.
-
-```rust
-// The page replaces the marked element with an identical one, as a re-render does.
-page.script("/* MutationObserver that clones the [data-laravel-browser] element */").await;
-page.click("More details").assert_attribute("#more", "open", "").await; // Element not found
-```
-
-- Where: `src/testing/browser/mod.rs:985-986`, where a step that runs once locates its element and performs the action with no retry.
-- Fix: when the action fails because the marked element is gone, locate it again and retry until the deadline, since nothing was clicked. Separately, `settle` could wait for the `fetch` a click starts, which would also stop the click from marking the old page.
-- Repro: `dynamic-ui` `panels::a_click_survives_a_re_render_of_its_element`.
+When an app finds a framework bug, add a test that reproduces it with `#[ignore = "framework bug: ...; see README"]`, and describe it here with a minimal repro, the `file:line` in the framework, and a suggested fix. Run ignored tests with `cargo test --test browser -- --ignored`. The fix and its regression test belong in the framework; once it's pinned here, remove the `#[ignore]`.
 
 ## Running
 
