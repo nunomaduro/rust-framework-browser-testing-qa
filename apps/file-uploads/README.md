@@ -4,14 +4,12 @@ An avatar shown from the public disk, documents that add up across uploads, and 
 
 ## What it stresses
 
-- `attach` with fixtures from `tests/fixtures`
+- `attach` and `attach_files` with fixtures from `tests/fixtures`, including several files in one `<input multiple>`
 - file rules on size and type that read the contents, so a text file named `.png` is still refused
 - a faked `public` disk whose files are still served at `/storage`
 - a client-side preview of the chosen file before it's uploaded
 
 ## Running
-
-Choosing several files for one `<input multiple>` isn't tested: `attach` takes one path (framework bug 4 in the [root README](../../README.md#framework-bugs)).
 
 ```shell
 cargo test --test browser

@@ -82,7 +82,6 @@ async fn back_from_a_missing_page(app: Application) {
 
 /// Leaving for another origin, such as a payment page, and coming back.
 #[laravel::test]
-#[ignore = "framework bug: back and forward do nothing next to an entry on another origin; see README"]
 async fn back_from_another_origin(app: Application) {
     app.visit("/docs/intro")
         .await

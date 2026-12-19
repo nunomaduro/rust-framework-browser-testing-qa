@@ -168,7 +168,6 @@ async fn reading_values_with_getters(app: Application) {
 }
 
 #[laravel::test]
-#[ignore = "framework bug: `fill` leaves date, time, color, and range inputs unchanged; see README"]
 async fn fill_sets_time_color_and_range_inputs(app: Application) {
     app.visit("/fields")
         .await

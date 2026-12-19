@@ -17,11 +17,11 @@ A documentation site for moving around: links, fragments, query strings, redirec
 cargo test --test browser
 ```
 
-The suite has 138 tests and 1 ignored one.
+The suite has 139 tests.
 
-## Framework bugs
+## Framework regressions
 
-Each ignored test reproduces a framework bug. Run them with `cargo test --test browser -- --ignored`; they fail until the bug is fixed.
+These tests reproduced framework bugs that are now fixed, and stay as regression tests.
 
 | Test | Bug |
 | --- | --- |

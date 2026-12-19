@@ -154,7 +154,6 @@ cases!(accepts {
 });
 
 #[laravel::test]
-#[ignore = "framework bug: `fill` leaves date, time, color, and range inputs unchanged; see README"]
 async fn a_birthday_in_the_past_is_accepted(app: Application) {
     valid_signup(&app)
         .await

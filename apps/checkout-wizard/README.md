@@ -15,11 +15,11 @@ A four-step checkout kept in the session: account, shipping, payment, and review
 cargo test --test browser
 ```
 
-The suite has 117 tests and 1 ignored one.
+The suite has 118 tests.
 
-## Framework bugs
+## Framework regressions
 
-Each ignored test reproduces a framework bug. Run them with `cargo test --test browser -- --ignored`; they fail until the bug is fixed.
+These tests reproduced framework bugs that are now fixed, and stay as regression tests.
 
 | Test | Bug |
 | --- | --- |

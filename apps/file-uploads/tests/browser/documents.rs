@@ -36,6 +36,23 @@ cases!(uploads {
 });
 
 #[laravel::test]
+async fn several_files_upload_in_one_submission(app: Application) {
+    let _disks = disks();
+
+    app.visit("/documents")
+        .await
+        .attach_files("files", [fixture("report.pdf"), fixture("avatar.png"), fixture("anim.gif")])
+        .assert_see_in("#selected", "3 selected")
+        .press("Upload")
+        .assert_see_in("[role=status]", "Uploaded 3 files.")
+        .assert_see_in("#count", "3 documents")
+        .assert_see_in("@document-1", "report.pdf")
+        .assert_see_in("@document-2", "avatar.png")
+        .assert_see_in("@document-3", "anim.gif")
+        .await;
+}
+
+#[laravel::test]
 async fn uploads_accumulate_across_submissions(app: Application) {
     let _disks = disks();
 

@@ -173,7 +173,9 @@ async fn the_progress_links_reach_every_finished_step(app: Application) {
         .assert_path_is("/checkout/account")
         .click("#progress a[href='/checkout/payment']")
         .assert_path_is("/checkout/payment")
-        .assert_see_link("Review")
+        .assert_see_link("Account")
+        .assert_see_link("Payment")
+        .assert_dont_see_link("Review")
         .await;
 }
 

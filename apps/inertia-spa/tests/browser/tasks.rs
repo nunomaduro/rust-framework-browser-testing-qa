@@ -52,7 +52,6 @@ async fn a_search_with_no_match_says_so(app: Application) {
 }
 
 #[laravel::test]
-#[ignore = "framework bug: `clear` empties a React-controlled input without React seeing the change; see README"]
 async fn clearing_the_search_shows_every_task(app: Application) {
     app.visit("/tasks?search=plants")
         .await

@@ -15,11 +15,11 @@ One long sign-up form with every kind of field and rule, a page of disabled and 
 cargo test --test browser
 ```
 
-The suite has 104 tests and 3 ignored ones.
+The suite has 107 tests.
 
-## Framework bugs
+## Framework regressions
 
-Each ignored test reproduces a framework bug. Run them with `cargo test --test browser -- --ignored`; they fail until the bug is fixed.
+These tests reproduced framework bugs that are now fixed, and stay as regression tests.
 
 | Test | Bug |
 | --- | --- |

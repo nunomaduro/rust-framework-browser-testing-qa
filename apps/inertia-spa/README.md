@@ -17,11 +17,11 @@ The frontend is built with Vite. Run `npm ci && npm run build` once before the t
 cargo test --test browser
 ```
 
-The suite has 101 tests and 2 ignored ones.
+The suite has 103 tests.
 
-## Framework bugs
+## Framework regressions
 
-Each ignored test reproduces a framework bug. Run them with `cargo test --test browser -- --ignored`; they fail until the bug is fixed.
+These tests reproduced framework bugs that are now fixed, and stay as regression tests.
 
 | Test | Bug |
 | --- | --- |

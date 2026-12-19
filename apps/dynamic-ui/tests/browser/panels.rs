@@ -262,7 +262,6 @@ async fn native_details_open_on_click(app: Application) {
 }
 
 #[laravel::test]
-#[ignore = "framework bug: text inside a closed <details> counts as visible; see README"]
 async fn a_closed_details_hides_its_content(app: Application) {
     app.visit("/accordion")
         .await

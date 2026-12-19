@@ -37,7 +37,6 @@ cases!(rejects {
 });
 
 #[laravel::test]
-#[ignore = "framework bug: `fill` leaves date, time, color, and range inputs unchanged; see README"]
 async fn a_birthday_in_the_future_is_rejected(app: Application) {
     valid_signup(&app)
         .await

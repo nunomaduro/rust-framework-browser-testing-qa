@@ -50,7 +50,6 @@ cases!(rejects {
 
 /// A step not reached yet shows its title as text, not as a link, so the link assertion passes.
 #[laravel::test]
-#[ignore = "framework bug: assert_dont_see_link matches any element's text, not only links; see README"]
 async fn an_unreached_step_is_not_a_link(app: Application) {
     app.visit("/checkout/account").await.assert_dont_see_link("Shipping").await;
 }

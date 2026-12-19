@@ -179,7 +179,6 @@ async fn the_button_shows_saving_while_the_request_runs(app: Application) {
 }
 
 #[laravel::test]
-#[ignore = "framework bug: `clear` empties a React-controlled input without React seeing the change; see README"]
 async fn clear_empties_a_react_controlled_field(app: Application) {
     app.visit("/tasks/create")
         .await
