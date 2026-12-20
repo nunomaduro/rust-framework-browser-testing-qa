@@ -1,5 +1,6 @@
-//! A popup that talks to the page that opened it. Opening it moves the test into it. When it
-//! closes itself, the test is back in the opener's tab.
+//! A popup that talks to the page that opened it. Opening it moves the test into it, and
+//! `switch_to_tab(0)` goes back to the opener while it stays open. When it closes itself, the test
+//! is back in the opener's tab.
 
 use crate::support::*;
 
@@ -15,19 +16,20 @@ async fn opening_the_helper_moves_the_test_into_it(app: Application) {
 }
 
 async fn greets(app: Application, greeting: &str) {
-    let page = app
-        .visit("/")
+    app.visit("/")
         .await
         .click("Open the helper")
         .fill("greeting", greeting)
         .click("#send")
         .assert_see_in("#helper-status", "Sent.")
-        .await;
-    close_helper(page)
-        .await
+        .switch_to_tab(0)
         .assert_path_is("/")
-        .assert_see_in("#from-popup", &format!("The helper says: {greeting}").trim().to_owned())
+        .assert_see_in(
+            "#from-popup",
+            &format!("The helper says: {greeting}").trim().to_owned(),
+        )
         .assert_see_in("#popup-state", "The helper is open.")
+        .assert_tab_count(2)
         .await;
 }
 
@@ -48,8 +50,16 @@ cases!(greets {
 
 #[laravel::test]
 async fn the_default_greeting_is_sent(app: Application) {
-    let page = app.visit("/").await.click("Open the helper").click("#send").await;
-    close_helper(page).await.assert_see_in("#from-popup", "The helper says: Hello").await;
+    let page = app
+        .visit("/")
+        .await
+        .click("Open the helper")
+        .click("#send")
+        .await;
+    close_helper(page)
+        .await
+        .assert_see_in("#from-popup", "The helper says: Hello")
+        .await;
 }
 
 #[laravel::test]
@@ -63,13 +73,19 @@ async fn the_last_of_two_greetings_wins(app: Application) {
         .fill("greeting", "Second")
         .click("#send")
         .await;
-    close_helper(page).await.assert_see_in("#from-popup", "The helper says: Second").await;
+    close_helper(page)
+        .await
+        .assert_see_in("#from-popup", "The helper says: Second")
+        .await;
 }
 
 #[laravel::test]
 async fn closing_without_sending_leaves_the_opener_unchanged(app: Application) {
     let page = app.visit("/").await.click("Open the helper").await;
-    close_helper(page).await.assert_see_nothing_in("#from-popup").await;
+    close_helper(page)
+        .await
+        .assert_see_nothing_in("#from-popup")
+        .await;
 }
 
 #[laravel::test]
@@ -82,7 +98,10 @@ async fn the_helper_opens_again_after_closing(app: Application) {
         .fill("greeting", "Again")
         .click("#send")
         .await;
-    close_helper(page).await.assert_see_in("#from-popup", "The helper says: Again").await;
+    close_helper(page)
+        .await
+        .assert_see_in("#from-popup", "The helper says: Again")
+        .await;
 }
 
 #[laravel::test]
@@ -100,22 +119,70 @@ async fn the_helper_can_read_the_openers_page(app: Application) {
     app.visit("/")
         .await
         .click("Open the helper")
-        .assert_script("window.opener.document.getElementById('home-marker').textContent", "This is the home tab.")
+        .assert_script(
+            "window.opener.document.getElementById('home-marker').textContent",
+            "This is the home tab.",
+        )
         .await;
 }
 
 #[laravel::test]
 async fn the_opener_notes_the_helper_is_open(app: Application) {
-    let page = app.visit("/").await.click("Open the helper").await;
-    close_helper(page)
+    app.visit("/")
         .await
+        .click("Open the helper")
+        .switch_to_tab(0)
         .assert_see_in("#popup-state", "The helper is open.")
         .assert_see("This is the home tab.")
         .await;
 }
 
-/// The opener's "Close the helper" button is in the first tab, which a test can't reach while the
-/// helper is open, so this checks only the button's effect before any helper exists.
+#[laravel::test]
+async fn the_opener_closes_its_helper(app: Application) {
+    app.visit("/")
+        .await
+        .click("Open the helper")
+        .assert_path_is("/popup")
+        .switch_to_tab(0)
+        .click("Close the helper")
+        .assert_tab_count(1)
+        .assert_see_in("#popup-state", "The helper is closed.")
+        .assert_path_is("/")
+        .await;
+}
+
+#[laravel::test]
+async fn the_opener_hears_each_greeting_while_the_helper_stays_open(app: Application) {
+    let mut page = app.visit("/").await.click("Open the helper").await;
+    for greeting in ["One", "Two", "Three"] {
+        page = page
+            .switch_to_tab(1)
+            .fill("greeting", greeting)
+            .click("#send")
+            .switch_to_tab(0)
+            .assert_see_in("#from-popup", &format!("The helper says: {greeting}"))
+            .await;
+    }
+    page.assert_tab_count(2).await;
+}
+
+#[laravel::test]
+async fn the_helper_opens_again_after_the_opener_closes_it(app: Application) {
+    app.visit("/")
+        .await
+        .click("Open the helper")
+        .switch_to_tab(0)
+        .click("Close the helper")
+        .assert_tab_count(1)
+        .click("Open the helper")
+        .assert_path_is("/popup")
+        .fill("greeting", "Back")
+        .click("#send")
+        .switch_to_tab(0)
+        .assert_see_in("#from-popup", "The helper says: Back")
+        .await;
+}
+
 #[laravel::test]
 async fn closing_a_helper_that_never_opened(app: Application) {
     app.visit("/")
@@ -129,8 +196,12 @@ async fn closing_a_helper_that_never_opened(app: Application) {
 #[laravel::test]
 async fn a_helper_opened_by_a_script_takes_the_test_too(app: Application) {
     let page = app.visit("/").await;
-    page.script("void window.open('/popup', 'helper', 'popup')").await;
-    page.assert_title("Helper").assert_path_is("/popup").await;
+    page.script("void window.open('/popup', 'helper', 'popup')")
+        .await;
+    page.assert_title("Helper")
+        .assert_path_is("/popup")
+        .assert_tab_count(2)
+        .await;
 }
 
 #[laravel::test]
@@ -166,7 +237,8 @@ async fn the_opener_ignores_messages_from_other_origins(app: Application) {
 async fn the_opener_accepts_its_own_origin(app: Application) {
     let page = app.visit("/").await;
     page.script("window.dispatchEvent(new MessageEvent('message', { data: { greeting: 'local' }, origin: location.origin }))").await;
-    page.assert_see_in("#from-popup", "The helper says: local").await;
+    page.assert_see_in("#from-popup", "The helper says: local")
+        .await;
 }
 
 /// Opens and closes the helper with its own button six times. Several of these at once used to

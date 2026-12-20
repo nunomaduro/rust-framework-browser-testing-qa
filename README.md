@@ -15,7 +15,7 @@ Each Rust application pins the framework to a commit in its `Cargo.toml`. Bump t
 
 ## Applications
 
-Each application is a real Laravel for Rust app with its own README. Together they hold 2,340 browser tests, written with `app.visit(...)`. None are ignored. The tests that reproduced [framework bugs](#framework-bugs) run in every suite, now that the framework fixes them.
+Each application is a real Laravel for Rust app with its own README. Together they hold 2,359 browser tests, written with `app.visit(...)`. None are ignored. The tests that reproduced [framework bugs](#framework-bugs) run in every suite, now that the framework fixes them.
 
 | Application | What it stresses | Tests | Ignored |
 | --- | --- | --- | --- |
@@ -33,7 +33,7 @@ Each application is a real Laravel for Rust app with its own README. Together th
 | [`account-recovery`](apps/account-recovery) | Email verification, password reset, a one-time sign-in link, signed and expired URLs, throttled resends, `travel` | 109 | 0 |
 | [`data-table`](apps/data-table) | Sorting, filters, an indeterminate select-all, inline edits, column toggles, CSV downloads | 107 | 0 |
 | [`accessibility`](apps/accessibility) | Skip link, focus traps, roving `tabindex`, menu button, combobox, live regions, keyboard-only forms | 129 | 0 |
-| [`windows-frames`](apps/windows-frames) | `target=_blank`, popups and `postMessage`, same-origin, cross-origin, and sandboxed frames | 109 | 0 |
+| [`windows-frames`](apps/windows-frames) | `target=_blank`, popups and `postMessage`, same-origin, cross-origin, and sandboxed frames | 128 | 0 |
 | [`realtime`](apps/realtime) | Server-sent events pushed by the test, two browsers in one test, badges, presence, typing | 122 | 0 |
 | [`progressive-enhancement`](apps/progressive-enhancement) | The same forms with and without JavaScript, `fetch` partials, optimistic UI with rollback | 114 | 0 |
 | [`inertia-vue`](apps/inertia-vue) | Inertia and Vue: persistent layout, scroll restoration, merge and lazy props, polling, uploads | 117 | 0 |
@@ -101,7 +101,7 @@ The first ten apps found these bugs in the framework at `be445a8`. Commits [`678
 
 ### Open bugs
 
-None are open at the pinned commit, [`3757f18`](https://github.com/nunomaduro/rust-framework/commit/3757f18b78c53f5f3febfd44317d1b3792372190).
+None are open at the pinned commit, [`3b6df13`](https://github.com/nunomaduro/rust-framework/commit/3b6df13bb49db304f6f87a1e843e82b430068b0e).
 
 ### Reporting a new bug
 
