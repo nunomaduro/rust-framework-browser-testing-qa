@@ -43,12 +43,6 @@ pub async fn pair(app: &Application) -> Pair {
     Pair { hub, other, _turn: turn }
 }
 
-/// Wait, so that a later negative assertion shows something never arrived.
-pub async fn pause(page: Page, milliseconds: u64) -> Page {
-    tokio::time::sleep(std::time::Duration::from_millis(milliseconds)).await;
-    page
-}
-
 /// Generate one test per row, each calling `$check` with the row's arguments.
 macro_rules! cases {
     ($check:path { $($name:ident: ($($argument:expr),* $(,)?),)* }) => {

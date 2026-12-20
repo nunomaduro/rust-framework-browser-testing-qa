@@ -11,11 +11,11 @@
     <h2>Another origin</h2>
     <iframe id="other" name="other" src="{{ other_origin }}/widget?name=other" title="Other-origin widget"></iframe>
     <h2>Another origin, refused</h2>
-    <iframe id="locked" name="locked" src="{{ other_origin }}/widget/locked?name=locked" title="Refused widget"></iframe>
+    <iframe id="locked" name="locked" onload="this.dataset.loaded = 'yes'" src="{{ other_origin }}/widget/locked?name=locked" title="Refused widget"></iframe>
     <h2>Inline</h2>
     <iframe id="inline" title="Inline frame" srcdoc="<p id='inline-text'>Text inside the inline frame.</p><button onclick=&quot;this.textContent='Clicked inside'&quot;>Inline button</button>"></iframe>
     <h2>Sandboxed</h2>
-    <iframe id="sandboxed" sandbox src="/widget?name=sandboxed" title="Sandboxed widget"></iframe>
+    <iframe id="sandboxed" sandbox onload="this.dataset.loaded = 'yes'" src="/widget?name=sandboxed" title="Sandboxed widget"></iframe>
 {% endblock %}
 {% block scripts %}
 <script>

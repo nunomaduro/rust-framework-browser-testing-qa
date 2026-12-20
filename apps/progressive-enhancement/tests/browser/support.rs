@@ -40,12 +40,6 @@ pub fn assert_reloaded(page: Page, mode: Mode) -> Page {
     page.assert_script("window.marker ?? 'gone'", marker)
 }
 
-/// Wait, so that something that would change later has had the time to.
-pub async fn pause(page: Page, milliseconds: u64) -> Page {
-    tokio::time::sleep(std::time::Duration::from_millis(milliseconds)).await;
-    page
-}
-
 /// What a failing kitchen says.
 pub const BUSY: &str = "The kitchen is busy. Nothing changed, so try again.";
 

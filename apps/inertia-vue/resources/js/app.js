@@ -8,6 +8,11 @@ window.inertiaVisits = 0;
 router.on('navigate', () => {
     window.inertiaVisits++;
 });
+// Counts the requests that visits and reloads start, from before any component mounts.
+window.inertiaRequests = 0;
+router.on('before', () => {
+    window.inertiaRequests++;
+});
 
 createInertiaApp({
     title: (title) => (title ? `${title} - Field notes` : 'Field notes'),

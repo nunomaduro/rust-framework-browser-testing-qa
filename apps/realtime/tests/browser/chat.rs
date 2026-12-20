@@ -272,8 +272,13 @@ async fn your_own_typing_shows_nothing(app: Application) {
     let hub = hub(&app);
     let page = join(&app, "Ada").await;
     hub.typing("Ada");
+    // Ada's own message comes later on the same stream and doesn't clear a hint, so one shown for
+    // her typing would still be there. The hint clears itself after 1.5 seconds, within the time an
+    // assertion retries, so the test reads it once...
+    hub.post("Ada", "Sent");
+    let page = page.assert_see_in("#messages", "Sent").await;
 
-    pause(page, 300).await.assert_see_nothing_in("#typing").await;
+    assert_eq!(page.text("#typing").await, "");
 }
 
 #[laravel::test]

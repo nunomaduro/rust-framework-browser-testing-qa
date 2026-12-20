@@ -44,19 +44,18 @@ async fn the_search_says_it_is_searching(app: Application) {
 
 #[laravel::test]
 async fn a_late_answer_to_an_older_search_is_ignored(app: Application) {
-    let page = app
-        .visit("/search")
+    app.visit("/search")
         .await
         .fill("q", "b")
         .assert_see_in("#requests", "1")
         .append("q", "l")
         .assert_see_in("#requests", "2")
         .assert_see_in("#for", "Results for \"bl\"")
+        // The answer for "b" is slower, so it arrives second...
+        .assert_see_in("#responses", "2")
+        .assert_see_in("#for", "Results for \"bl\"")
+        .assert_count("#results li", 1)
         .await;
-    // The answer for "b" is slower, so it arrives after the one for "bl"...
-    page.script("() => new Promise((resolve) => setTimeout(resolve, 1000))").await;
-
-    page.assert_see_in("#for", "Results for \"bl\"").assert_count("#results li", 1).await;
 }
 
 #[laravel::test]

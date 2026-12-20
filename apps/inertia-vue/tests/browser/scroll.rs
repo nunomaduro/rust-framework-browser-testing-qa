@@ -201,7 +201,10 @@ async fn the_last_page_has_no_more(app: Application) {
 #[laravel::test]
 async fn stats_wait_until_they_scroll_into_view(app: Application) {
     let page = app.visit("/").await.assert_present("#stats-loading").assert_not_present("#stats").await;
-    let page = pause(page, 500).await.assert_not_present("#stats").await;
+    // `WhenVisible` reloads from its observer's callback. An observer created later gets its first
+    // callback after it, so by then a reload would have started...
+    page.script("new IntersectionObserver(() => { window.observed = true; }).observe(document.getElementById('stats-loading'))").await;
+    let page = page.assert_script("window.observed", true).assert_script("window.inertiaRequests", 0).await;
     page.script("document.getElementById('stats-loading').scrollIntoView()").await;
 
     page.assert_see_in("#stats", "0 starred of 45").assert_not_present("#stats-loading").await;

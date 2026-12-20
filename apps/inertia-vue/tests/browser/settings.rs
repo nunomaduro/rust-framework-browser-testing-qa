@@ -146,10 +146,11 @@ async fn a_lazy_field_updates_once_it_changes(app: Application) {
 
 #[laravel::test]
 async fn a_filled_lazy_field_updates_once_it_loses_focus(app: Application) {
-    let page = app.visit("/settings").await.fill("bio", "Filled in").await;
-
-    pause(page, 300)
+    // A `change` event would update the preview before `fill` returns, since Vue renders in a
+    // microtask...
+    app.visit("/settings")
         .await
+        .fill("bio", "Filled in")
         .assert_see_nothing_in("#bio-preview")
         .click("#name")
         .assert_see_in("#bio-preview", "Filled in")

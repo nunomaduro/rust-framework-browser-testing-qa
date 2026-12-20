@@ -30,8 +30,13 @@ async fn a_notice_for_someone_else_doesnt_count(app: Application) {
     let hub = hub(&app);
     let page = join(&app, "Ada").await;
     hub.notify("Grace", "Not for Ada");
+    // Ada's own notice comes later on the same stream, so Grace's would have arrived first...
+    hub.notify("Ada", "For Ada");
 
-    pause(page, 300).await.assert_missing("#badge").assert_see_nothing_in("#toast").await;
+    page.assert_see_in("#toast", "For Ada")
+        .assert_see_in("#badge", "1")
+        .assert_script("window.received.filter((kind) => kind === 'notification').length", 1)
+        .await;
 }
 
 #[laravel::test]

@@ -12,7 +12,6 @@ Writing the browser test suites in `apps/` showed gaps in the framework's browse
 2. **Dialogs.** `crud-database` and `inertia-spa` replace `window.confirm` through `page.script(...)` to answer and count confirm dialogs (`answer_confirm` in `inertia-spa`). Dusk has `acceptDialog` and `dismissDialog`. Add `accept_dialog()` and `dismiss_dialog()`.
 3. **Reading the console.** Only `assert_no_console_logs` exists. To check that a page logged a specific message, `cookies-console-isolation` uses `#[should_panic(expected = "...")]` on `assert_no_console_logs`. Add `assert_console_log(text)` or a `console_logs()` getter.
 4. **Reading cookies.** `visit(...).cookie(...)` sets a cookie, but nothing reads the browser's cookies. `cookies-console-isolation` reads `document.cookie` from scripts and makes the app print `HttpOnly` cookies on the page. Add a `page.cookie(name)` getter and `assert_cookie(name, value)` on the page, as the HTTP test client has.
-5. **Pausing.** Negative assertions such as `assert_dont_see` pass as soon as they hold, so they can't show that something never happens later. `async-content` waits with `page.script("() => new Promise(r => setTimeout(r, 1000))")`, and `realtime`, `progressive-enhancement`, `inertia-vue`, and `responsive-mobile` define a `pause` helper that sleeps with tokio. Pest has `wait()`. Add a `pause(ms)` step.
 
 ### Selector rules that trip tests up
 

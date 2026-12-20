@@ -25,9 +25,14 @@ cases!(ready {
     the_other_origin_widget_says_ready: ("other (localhost): ready"),
 });
 
+/// A frame's script runs while the frame parses, before its `load` event, so a message it posted
+/// would already be in the list once the frame has loaded.
 async fn silent(app: Application, name: &str) {
-    let page = app.visit("/frames").await.assert_see_in("#messages", "other (localhost): ready").await;
-    pause(page, 500).await.assert_dont_see_in("#messages", name).await;
+    app.visit("/frames")
+        .await
+        .assert_data_attribute(&format!("#{name}"), "loaded", "yes")
+        .assert_dont_see_in("#messages", name)
+        .await;
 }
 
 cases!(silent {

@@ -158,7 +158,8 @@ async fn a_tab_the_test_opened_wont_close_itself(app: Application) {
 async fn the_opener_ignores_messages_from_other_origins(app: Application) {
     let page = app.visit("/").await;
     page.script("window.dispatchEvent(new MessageEvent('message', { data: { greeting: 'forged' }, origin: 'http://evil.test' }))").await;
-    pause(page, 200).await.assert_see_nothing_in("#from-popup").await;
+    // `dispatchEvent` runs the page's listener before it returns...
+    page.assert_see_nothing_in("#from-popup").await;
 }
 
 #[laravel::test]

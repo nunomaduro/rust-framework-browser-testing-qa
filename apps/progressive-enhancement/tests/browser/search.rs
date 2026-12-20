@@ -100,9 +100,13 @@ async fn typing_searches_without_pressing(app: Application) {
 
 #[laravel::test]
 async fn without_a_script_typing_alone_searches_nothing(app: Application) {
-    let page = open(&app, Plain, "/").await.type_slowly("q", "soup").await;
-
-    pause(page, 500).await.assert_see_in("#summary", "12 recipes").assert_query_string_missing("q").await;
+    // The plain page has no script, so nothing runs after the keys...
+    open(&app, Plain, "/")
+        .await
+        .type_slowly("q", "soup")
+        .assert_see_in("#summary", "12 recipes")
+        .assert_query_string_missing("q")
+        .await;
 }
 
 #[laravel::test]
