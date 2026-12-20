@@ -15,7 +15,7 @@ Each Rust application pins the framework to a commit in its `Cargo.toml`. Bump t
 
 ## Applications
 
-Each application is a real Laravel for Rust app with its own README. Together they hold 2,359 browser tests, written with `app.visit(...)`. None are ignored. The tests that reproduced [framework bugs](#framework-bugs) run in every suite, now that the framework fixes them.
+Each application is a real Laravel for Rust app with its own README. Together they hold 2,363 browser tests, written with `app.visit(...)`. None are ignored. The tests that reproduced [framework bugs](#framework-bugs) run in every suite, now that the framework fixes them.
 
 | Application | What it stresses | Tests | Ignored |
 | --- | --- | --- | --- |
@@ -31,7 +31,7 @@ Each application is a real Laravel for Rust app with its own README. Together th
 | [`async-content`](apps/async-content) | Slow pages, fetched data, polling, server-sent events, timers, out-of-order answers | 101 | 0 |
 | [`authorization`](apps/authorization) | Gates, policies with `before` and guests, 403 and 404 pages, buttons per user, a second `acting_as` | 159 | 0 |
 | [`account-recovery`](apps/account-recovery) | Email verification, password reset, a one-time sign-in link, signed and expired URLs, throttled resends, `travel` | 109 | 0 |
-| [`data-table`](apps/data-table) | Sorting, filters, an indeterminate select-all, inline edits, column toggles, CSV downloads | 107 | 0 |
+| [`data-table`](apps/data-table) | Sorting, filters, an indeterminate select-all, inline edits, column toggles, CSV downloads, a `Blob` export | 111 | 0 |
 | [`accessibility`](apps/accessibility) | Skip link, focus traps, roving `tabindex`, menu button, combobox, live regions, keyboard-only forms | 129 | 0 |
 | [`windows-frames`](apps/windows-frames) | `target=_blank`, popups and `postMessage`, same-origin, cross-origin, and sandboxed frames | 128 | 0 |
 | [`realtime`](apps/realtime) | Server-sent events pushed by the test, two browsers in one test, badges, presence, typing | 122 | 0 |
@@ -101,7 +101,7 @@ The first ten apps found these bugs in the framework at `be445a8`. Commits [`678
 
 ### Open bugs
 
-None are open at the pinned commit, [`3b6df13`](https://github.com/nunomaduro/rust-framework/commit/3b6df13bb49db304f6f87a1e843e82b430068b0e).
+None are open at the pinned commit, [`3b6ad53`](https://github.com/nunomaduro/rust-framework/commit/3b6ad53ef14b05f2e0286ee75e495aaaff015c44).
 
 ### Reporting a new bug
 

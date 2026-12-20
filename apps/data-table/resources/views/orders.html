@@ -49,6 +49,7 @@
     <div id="toolbar">
         <button type="button" id="columns-button" aria-expanded="false" aria-controls="column-menu">Columns</button>
         <a id="download" href="/orders.csv{{ export }}" data-base="/orders.csv{{ export }}" download>Download CSV</a>
+        <button type="button" id="download-page" data-page="{{ page }}">Download this page</button>
         <span id="count">{{ total }} orders</span>
     </div>
     <div id="column-menu" hidden>
@@ -194,6 +195,19 @@
             localStorage.setItem('orders.hidden', JSON.stringify(off));
             applyColumns();
         }));
+        // The rows and columns this page shows, as they are now, in a file the browser makes...
+        document.getElementById('download-page').addEventListener('click', (event) => {
+            const quote = (text) => (/[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text);
+            const line = (row) => [...row.querySelectorAll('[data-col]')]
+                .filter((cell) => !cell.classList.contains('col-hidden'))
+                .map((cell) => quote((cell.querySelector('select')?.value ?? cell.textContent).trim()))
+                .join(',');
+            const rows = [...document.querySelectorAll('#orders thead tr, #orders tbody tr')];
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(new Blob([rows.map(line).join('\n') + '\n'], { type: 'text/csv' }));
+            link.download = `orders-page-${event.currentTarget.dataset.page}.csv`;
+            link.click();
+        });
         document.getElementById('reset-columns').addEventListener('click', () => {
             localStorage.removeItem('orders.hidden');
             applyColumns();

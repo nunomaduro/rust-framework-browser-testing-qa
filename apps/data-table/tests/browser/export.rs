@@ -127,3 +127,69 @@ async fn the_download_link_names_the_file(app: Application) {
         .assert_attribute("#export-all", "href", "/orders.csv")
         .await;
 }
+
+#[laravel::test]
+async fn downloading_the_page_saves_its_rows_as_shown(app: Application) {
+    let page = orders(&app, "/orders").await;
+    let file = page.download("Download this page").await;
+    let csv = file.text();
+
+    assert_eq!(file.name, "orders-page-1.csv");
+    assert_eq!(lines(&csv).len(), 11, "{csv}");
+    assert_eq!(lines(&csv)[0], "Order,Customer,Email,Status,Total,Placed");
+    assert_eq!(
+        lines(&csv)[1],
+        "A-1001,Donald Knuth,donald@example.com,paid,$84.19,2026-11-12"
+    );
+}
+
+#[laravel::test]
+async fn downloading_the_second_page_names_it(app: Application) {
+    let page = orders(&app, "/orders")
+        .await
+        .click("#pager a[rel=next]")
+        .assert_see_in("#page-info", "Page 2")
+        .await;
+    let file = page.download("Download this page").await;
+
+    assert_eq!(file.name, "orders-page-2.csv");
+    assert!(
+        lines(&file.text())[1].starts_with("A-1011,"),
+        "{}",
+        file.text()
+    );
+}
+
+#[laravel::test]
+async fn the_page_download_keeps_hidden_columns_out_and_status_edits_in(app: Application) {
+    let page = orders(&app, "/orders")
+        .await
+        .press("Columns")
+        .uncheck("col-email")
+        .select("[data-test=row-A-1001] .status-select", "shipped")
+        .await;
+    let csv = page.download("Download this page").await.text();
+
+    assert_eq!(lines(&csv)[0], "Order,Customer,Status,Total,Placed");
+    assert_eq!(
+        lines(&csv)[1],
+        "A-1001,Donald Knuth,shipped,$84.19,2026-11-12"
+    );
+}
+
+#[laravel::test]
+async fn a_page_download_quotes_a_name_with_a_comma(app: Application) {
+    let page = orders(&app, "/orders")
+        .await
+        .click("[data-test=row-A-1001] .cell-edit")
+        .fill("edit-customer", "Knuth, \"Don\"")
+        .keys("edit-customer", "Enter")
+        .assert_see_in("#toast", "Saved")
+        .await;
+    let csv = page.download("Download this page").await.text();
+
+    assert_eq!(
+        lines(&csv)[1],
+        "A-1001,\"Knuth, \"\"Don\"\"\",donald@example.com,paid,$84.19,2026-11-12"
+    );
+}

@@ -15,15 +15,11 @@ pub async fn numbers(page: &Page) -> Vec<String> {
     serde_json::from_value(value).expect("the numbers are strings")
 }
 
-/// The text the link at `selector` downloads.
+/// The CSV that clicking `selector` downloads, which the browser saves as `orders.csv`.
 pub async fn download(page: &Page, selector: &str) -> String {
-    let value = page
-        .script(&format!(
-            "async () => {{ const response = await fetch(document.querySelector({selector:?}).href); return [response.headers.get('content-disposition'), await response.text()]; }}"
-        ))
-        .await;
-    assert_eq!(value[0], "attachment; filename=\"orders.csv\"", "the export should download as orders.csv");
-    value[1].as_str().expect("the CSV is text").to_owned()
+    let file = page.download(selector).await;
+    assert_eq!(file.name, "orders.csv", "the export should download as orders.csv");
+    file.text()
 }
 
 /// The selector of the checkbox that selects order `number`.

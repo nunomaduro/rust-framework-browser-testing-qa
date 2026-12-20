@@ -22,7 +22,6 @@ These change how existing selectors resolve, so they need a decision about compa
 
 ### Missing API found by the newer apps
 
-13. **Downloads.** Nothing waits for a download or reads the saved file. `data-table` reads its CSV with `fetch` in `download` in `tests/browser/support.rs` and checks `Content-Disposition` itself. Add a step that clicks, waits for the download, and returns its file name and contents.
 15. **Emulation.** The only setting is `resize`. agent-browser can also set `media` (`prefers-reduced-motion`, `prefers-color-scheme`), a `device` with touch input, a viewport `scale` for the pixel ratio, `offline`, `geo`, and extra `headers`. `responsive-mobile` uses its own reduce-motion setting in place of the media query and tests `srcset` only at a pixel ratio of 1. `localization` can't send an `Accept-Language` header, and the test browser sends none. Add `emulate_media`, a scale on `resize`, `device`, and request headers on `visit`.
 16. **Keys on the focused element.** `keys` always focuses its selector first. `accessibility` presses keys wherever the focus is with `keys(":focus", ...)`, through `press_keys`, and starts from the top of the page with `keys(":is(body)", "Tab")`. Add a step that presses keys on the focused element.
 17. **Double and modified clicks.** There's no `double_click`, and no click with Shift, Control, or Meta held. `data-table` extends its selection with Shift and the arrow keys rather than a Shift-click. Add `double_click` and a click with modifiers.
