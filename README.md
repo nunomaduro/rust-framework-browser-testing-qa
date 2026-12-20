@@ -101,7 +101,7 @@ The first ten apps found these bugs in the framework at `be445a8`. Commits [`678
 
 ### Open bugs
 
-None are open at the pinned commit, [`0bd5272`](https://github.com/nunomaduro/rust-framework/commit/0bd52720005f59c3e4da85d146f44d5343042a67).
+None are open at the pinned commit, [`3757f18`](https://github.com/nunomaduro/rust-framework/commit/3757f18b78c53f5f3febfd44317d1b3792372190).
 
 ### Reporting a new bug
 

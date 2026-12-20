@@ -31,12 +31,6 @@ impl PageExt for Page {
     }
 }
 
-/// Answer the page's `confirm` dialogs with `answer`, and count them.
-pub async fn answer_confirm(page: &Page, answer: bool) {
-    page.script(&format!("() => {{ window.confirms = 0; window.confirm = () => {{ window.confirms++; return {answer}; }}; }}"))
-        .await;
-}
-
 /// Generate one test per row, each calling `$check` with the row's arguments.
 macro_rules! cases {
     ($check:path { $($name:ident: ($($argument:expr),* $(,)?),)* }) => {

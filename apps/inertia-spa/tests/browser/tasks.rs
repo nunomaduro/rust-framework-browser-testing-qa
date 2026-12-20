@@ -159,10 +159,11 @@ cases!(toggles_back {
 
 /// Confirming a delete removes only that task.
 async fn deletes(app: Application, id: usize, title: &str) {
-    let page = app.visit("/tasks").await;
-    answer_confirm(&page, true).await;
-
-    page.click(&format!("@delete-{id}"))
+    app.visit("/tasks")
+        .await
+        .click(&format!("@delete-{id}"))
+        .assert_dialog_opened(&format!("Delete “{title}”?"))
+        .accept_dialog()
         .assert_see_in("[role=status]", &format!("Deleted “{title}”."))
         .assert_count("#tasks li", 2)
         .assert_not_present(&format!("[data-test=task-{id}]"))
@@ -203,24 +204,24 @@ async fn toggling_keeps_the_filter(app: Application) {
 #[laravel::test]
 async fn confirming_a_delete_removes_the_task(app: Application) {
     let page = mark(app.visit("/tasks").await).await;
-    answer_confirm(&page, true).await;
 
     page.click("@delete-2")
+        .assert_dialog_opened("Delete “Review the pull request”?")
+        .accept_dialog()
         .assert_see_in("[role=status]", "Deleted “Review the pull request”.")
         .assert_count("#tasks li", 2)
         .assert_dont_see_in("#tasks", "Review the pull request")
-        .assert_script("window.confirms", 1)
         .assert_same_document()
         .await;
 }
 
 #[laravel::test]
 async fn cancelling_a_delete_keeps_the_task(app: Application) {
-    let page = app.visit("/tasks").await;
-    answer_confirm(&page, false).await;
-
-    page.click("@delete-2")
-        .assert_script("window.confirms", 1)
+    app.visit("/tasks")
+        .await
+        .click("@delete-2")
+        .assert_dialog_opened("Delete “Review the pull request”?")
+        .dismiss_dialog()
         .assert_count("#tasks li", 3)
         .assert_not_present("[role=status]")
         .await;
@@ -228,25 +229,26 @@ async fn cancelling_a_delete_keeps_the_task(app: Application) {
 
 #[laravel::test]
 async fn deleting_every_task_empties_the_list(app: Application) {
-    let page = app.visit("/tasks").await;
-    answer_confirm(&page, true).await;
-
-    page.click("@delete-1")
+    app.visit("/tasks")
+        .await
+        .click("@delete-1")
+        .accept_dialog()
         .assert_count("#tasks li", 2)
         .click("@delete-2")
+        .accept_dialog()
         .assert_count("#tasks li", 1)
         .click("@delete-3")
+        .accept_dialog()
         .assert_see("Nothing to do.")
-        .assert_script("window.confirms", 3)
         .await;
 }
 
 #[laravel::test]
 async fn a_deleted_task_is_not_found(app: Application) {
-    let page = app.visit("/tasks").await;
-    answer_confirm(&page, true).await;
-
-    page.click("@delete-1")
+    app.visit("/tasks")
+        .await
+        .click("@delete-1")
+        .accept_dialog()
         .assert_count("#tasks li", 2)
         .navigate("/tasks/1")
         .assert_see_in("#status", "404")
@@ -276,4 +278,3 @@ async fn the_toast_does_not_come_back_with_the_back_button(app: Application) {
         .assert_not_present("[role=status]")
         .await;
 }
-

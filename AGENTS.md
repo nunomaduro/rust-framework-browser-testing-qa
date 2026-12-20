@@ -8,8 +8,6 @@ Writing the browser test suites in `apps/` showed gaps in the framework's browse
 
 ### Missing API
 
-1. **Table-driven tests.** Every app defines a `cases!` macro in `tests/browser/support.rs` that turns rows into separate `#[laravel::test]` functions. Pest has datasets (`->with([...])`). The framework could support cases on `#[laravel::test]` directly, such as `#[laravel::test(cases(...))]` or an rstest-style `#[case]`.
-2. **Dialogs.** `crud-database` and `inertia-spa` replace `window.confirm` through `page.script(...)` to answer and count confirm dialogs (`answer_confirm` in `inertia-spa`). Dusk has `acceptDialog` and `dismissDialog`. Add `accept_dialog()` and `dismiss_dialog()`.
 3. **Reading the console.** Only `assert_no_console_logs` exists. To check that a page logged a specific message, `cookies-console-isolation` uses `#[should_panic(expected = "...")]` on `assert_no_console_logs`. Add `assert_console_log(text)` or a `console_logs()` getter.
 4. **Reading cookies.** `visit(...).cookie(...)` sets a cookie, but nothing reads the browser's cookies. `cookies-console-isolation` reads `document.cookie` from scripts and makes the app print `HttpOnly` cookies on the page. Add a `page.cookie(name)` getter and `assert_cookie(name, value)` on the page, as the HTTP test client has.
 
@@ -31,10 +29,3 @@ These change how existing selectors resolve, so they need a decision about compa
 17. **Double and modified clicks.** There's no `double_click`, and no click with Shift, Control, or Meta held. `data-table` extends its selection with Shift and the arrow keys rather than a Shift-click. Add `double_click` and a click with modifiers.
 18. **Accessible names and roles.** Assertions read attributes, not an element's computed accessible name or role, which appear only in the accessibility snapshot of a failure report. Add `assert_accessible_name` or a selector by role and name, like Playwright's `getByRole`.
 19. **Two browsers in one test.** `realtime` starts a second application on the same state for a second person (`pair` in `tests/browser/support.rs`). Each browser takes a browser slot, and a test waits for its second slot without a time limit, so `pair` runs those tests one at a time behind a mutex. Add a way to open a second browser in a test that reserves both slots at once.
-
-### Smaller gaps
-
-10. `Page` isn't `Clone`, so tests that loop reassign one `let mut page`.
-11. `assert_script` only checks equality. `navigation-history` reads `window.scrollY` with `page.script` and asserts it's over 100 by hand.
-12. `inertia-spa` checks that a visit stayed client-side by setting a marker on `window` (`assert_same_document` in its `support.rs`). A built-in helper may be too specific to Inertia to be worth adding. `inertia-vue` and `progressive-enhancement` use the same marker.
-20. `script` that returns a DOM object, such as a frame's `Window`, fails with "Object reference chain is too long". `windows-frames` returns plain values instead. The error could say that the value can't be serialized.

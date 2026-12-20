@@ -1,18 +1,13 @@
 use crate::support::*;
 
-/// Answer the page's `confirm` dialogs with `answer`, and count them.
-async fn answer_confirm(page: &Page, answer: bool) {
-    page.script(&format!("() => {{ window.confirms = 0; window.confirm = () => {{ window.confirms++; return {answer}; }}; }}"))
-        .await;
-}
-
 #[laravel::test]
 async fn confirming_deletes_the_book(app: Application) {
     let books = catalogue().await;
-    let page = app.visit(&format!("/books/{}", books[2].id)).await;
-    answer_confirm(&page, true).await;
-
-    page.press("Delete")
+    app.visit(&format!("/books/{}", books[2].id))
+        .await
+        .press("Delete")
+        .assert_dialog_opened("Delete this book?")
+        .accept_dialog()
         .assert_path_is("/books")
         .assert_see_in("[role=status]", "“Cosmos” was deleted.")
         .assert_see_in("#total", "5 books in the catalogue")
@@ -25,12 +20,12 @@ async fn confirming_deletes_the_book(app: Application) {
 #[laravel::test]
 async fn cancelling_keeps_the_book(app: Application) {
     let books = catalogue().await;
-    let page = app.visit(&format!("/books/{}", books[2].id)).await;
-    answer_confirm(&page, false).await;
-
-    page.press("Delete")
+    app.visit(&format!("/books/{}", books[2].id))
+        .await
+        .press("Delete")
+        .assert_dialog_opened("Delete this book?")
+        .dismiss_dialog()
         .assert_path_is(&format!("/books/{}", books[2].id))
-        .assert_script("window.confirms", 1)
         .assert_see_in("#title", "Cosmos")
         .await;
 
@@ -40,10 +35,10 @@ async fn cancelling_keeps_the_book(app: Application) {
 #[laravel::test]
 async fn a_deleted_book_is_not_found(app: Application) {
     let books = catalogue().await;
-    let page = app.visit(&format!("/books/{}", books[0].id)).await;
-    answer_confirm(&page, true).await;
-
-    page.click("@delete")
+    app.visit(&format!("/books/{}", books[0].id))
+        .await
+        .click("@delete")
+        .accept_dialog()
         .assert_path_is("/books")
         .navigate(&format!("/books/{}", books[0].id))
         .assert_title_contains("404")
@@ -53,10 +48,10 @@ async fn a_deleted_book_is_not_found(app: Application) {
 /// Deleting each book in turn leaves the others.
 async fn deletes_one(app: Application, index: usize, remaining: usize) {
     let books = catalogue().await;
-    let page = app.visit(&format!("/books/{}", books[index].id)).await;
-    answer_confirm(&page, true).await;
-
-    page.press("Delete")
+    app.visit(&format!("/books/{}", books[index].id))
+        .await
+        .press("Delete")
+        .accept_dialog()
         .assert_see(&format!("“{}” was deleted.", books[index].title))
         .assert_count("#books tbody tr", remaining)
         .await;
@@ -73,19 +68,22 @@ cases!(deletes_one {
 async fn deleting_every_book_empties_the_catalogue(app: Application) {
     let writer = author("Solo").await;
     let only = book(&writer, "Only One", Genre::Poetry, 2000, 50).await;
-    let page = app.visit(&format!("/books/{}", only.id)).await;
-    answer_confirm(&page, true).await;
-
-    page.press("Delete").assert_see("No books match.").assert_see("0 books in the catalogue").await;
+    app.visit(&format!("/books/{}", only.id))
+        .await
+        .press("Delete")
+        .accept_dialog()
+        .assert_see("No books match.")
+        .assert_see("0 books in the catalogue")
+        .await;
 }
 
 #[laravel::test]
 async fn going_back_to_a_deleted_book_and_reloading_shows_not_found(app: Application) {
     let books = catalogue().await;
-    let page = app.visit(&format!("/books/{}", books[1].id)).await;
-    answer_confirm(&page, true).await;
-
-    page.press("Delete")
+    app.visit(&format!("/books/{}", books[1].id))
+        .await
+        .press("Delete")
+        .accept_dialog()
         .assert_path_is("/books")
         .back()
         .refresh()
@@ -96,10 +94,10 @@ async fn going_back_to_a_deleted_book_and_reloading_shows_not_found(app: Applica
 #[laravel::test]
 async fn a_deleted_author_count_drops(app: Application) {
     let books = catalogue().await;
-    let page = app.visit(&format!("/books/{}", books[2].id)).await;
-    answer_confirm(&page, true).await;
-
-    page.press("Delete")
+    app.visit(&format!("/books/{}", books[2].id))
+        .await
+        .press("Delete")
+        .accept_dialog()
         .click("Authors")
         .assert_see("Carl Sagan (1 books)")
         .assert_see("Agatha Christie (2 books)")
