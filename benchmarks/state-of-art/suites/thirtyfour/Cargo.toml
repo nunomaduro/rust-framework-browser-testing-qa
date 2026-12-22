@@ -1,0 +1,15 @@
+[package]
+name = "suite-thirtyfour"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dev-dependencies]
+thirtyfour = "=0.38.3"
+tokio = { version = "1", features = ["full"] }
+
+[[test]]
+name = "browser"
+path = "tests/browser/main.rs"
+
+[workspace]

@@ -1,0 +1,16 @@
+{% extends "layout" %}
+{% block title %}Your account{% endblock %}
+{% block content %}
+    {% set saved = saved or {} %}
+    <h1>Step 1 of 3</h1>
+    <form method="post" action="/signup/account" novalidate>
+        {{ csrf_field() }}
+        <label for="name">Name</label>
+        <input id="name" name="name" value="{{ old('name', saved.name or '') }}">
+        {% if error('name') %}<p class="error" id="name-error">{{ error('name') }}</p>{% endif %}
+        <label for="email">Email</label>
+        <input id="email" name="email" type="email" value="{{ old('email', saved.email or '') }}">
+        {% if error('email') %}<p class="error" id="email-error">{{ error('email') }}</p>{% endif %}
+        <button type="submit">Continue</button>
+    </form>
+{% endblock %}

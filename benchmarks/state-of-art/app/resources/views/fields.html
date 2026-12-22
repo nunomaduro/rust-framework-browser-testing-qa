@@ -1,0 +1,6 @@
+{% extends "layout" %}
+{% block title %}Fields{% endblock %}
+{% block content %}
+    <h1>Ten fields</h1>
+    {% for n in range(1, 11) %}<label for="field{{ n }}">Field {{ n }}</label><input id="field{{ n }}" name="field{{ n }}">{% endfor %}
+{% endblock %}

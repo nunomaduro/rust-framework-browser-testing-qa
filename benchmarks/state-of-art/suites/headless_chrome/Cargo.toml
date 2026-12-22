@@ -1,0 +1,17 @@
+[package]
+name = "suite-headless-chrome"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dev-dependencies]
+headless_chrome = "=1.0.22"
+anyhow = "1"
+libc = "0.2"
+serde_json = "1"
+
+[[test]]
+name = "browser"
+path = "tests/browser/main.rs"
+
+[workspace]

@@ -1,0 +1,900 @@
+# The 100 scenarios, written once. Each step is something the user does or something that must be true.
+# `generate.py` turns this list into one test suite per tool, so every tool does and checks the same.
+#
+# Do:    visit PATH | click LINK | press BUTTON | fill FIELD TEXT | select FIELD VALUE | check FIELD
+#        uncheck FIELD | choose RADIO | attach FIELD FILE | reload
+#        accept BUTTON MESSAGE    press the button, then OK in the confirm dialog that says MESSAGE
+#        dismiss BUTTON MESSAGE   the same, with Cancel
+# Check: see TEXT | dont_see TEXT | see_in CSS TEXT | path PATH | title TITLE | value FIELD TEXT
+#        checked FIELD | unchecked FIELD | count CSS NUMBER
+#
+# Every test starts signed out, with the user taylor@example.com / password and three tasks:
+# Buy milk (normal), Call Ana (low), Write report (high).
+
+## short: 1 to 3 steps
+
+home_shows_the_welcome
+  visit /
+  see "Welcome to Taskboard"
+
+home_has_its_title
+  visit /
+  title "Taskboard"
+
+home_shows_the_tagline
+  visit /
+  see "Plan your week with your team."
+  dont_see "Sign out"
+
+home_links_to_the_tasks
+  visit /
+  click "Tasks"
+  path /tasks
+
+home_links_to_the_sign_up
+  visit /
+  click "Sign up"
+  see "Step 1 of 3"
+
+home_links_to_the_upload
+  visit /
+  click "Upload"
+  title "Upload"
+
+home_links_to_the_login
+  visit /
+  click "Log in"
+  path /login
+
+login_shows_its_heading
+  visit /login
+  see "Log in to Taskboard"
+
+login_has_its_title
+  visit /login
+  title "Log in"
+
+login_starts_with_an_empty_email
+  visit /login
+  value "Email" ""
+
+login_keeps_what_the_user_types
+  visit /login
+  fill "Email" "taylor@example.com"
+  value "Email" "taylor@example.com"
+
+login_requires_an_email
+  visit /login
+  press "Sign in"
+  see_in "#email-error" "required"
+
+login_requires_a_password
+  visit /login
+  press "Sign in"
+  see_in "#password-error" "required"
+
+guests_cannot_open_the_dashboard
+  visit /dashboard
+  path /login
+
+guests_do_not_see_the_dashboard
+  visit /dashboard
+  see "Log in to Taskboard"
+  dont_see "Welcome back"
+
+tasks_show_their_total
+  visit /tasks
+  see_in "#total" "3 tasks"
+
+tasks_list_every_row
+  visit /tasks
+  count "tr.task" 3
+
+tasks_show_a_title
+  visit /tasks
+  see "Buy milk"
+  see "Call Ana"
+
+tasks_have_their_title
+  visit /tasks
+  title "Tasks"
+
+tasks_link_to_the_form
+  visit /tasks
+  click "New task"
+  path /tasks/create
+
+a_task_links_to_its_form
+  visit /tasks
+  click "Buy milk"
+  see "Edit the task"
+
+the_task_form_starts_empty
+  visit /tasks/create
+  value "Title" ""
+  value "Priority" "normal"
+
+a_new_task_starts_unfinished
+  visit /tasks/create
+  unchecked "Finished"
+
+a_new_task_needs_a_title
+  visit /tasks/create
+  press "Save task"
+  see_in "#title-error" "required"
+
+a_task_form_shows_the_task
+  visit /tasks/1/edit
+  value "Title" "Buy milk"
+
+a_task_form_shows_the_priority
+  visit /tasks/2/edit
+  value "Priority" "high"
+
+a_finished_box_can_be_checked
+  visit /tasks/create
+  check "Finished"
+  checked "Finished"
+
+a_priority_can_be_selected
+  visit /tasks/create
+  select "Priority" "high"
+  value "Priority" "high"
+
+the_report_arrives_late
+  visit /report
+  see "The report is ready"
+
+the_report_replaces_the_placeholder
+  visit /report
+  see_in "#report" "The report is ready"
+  dont_see "Loading"
+
+the_report_starts_without_comments
+  visit /report
+  count "#comments li" 0
+
+the_comments_arrive_after_a_click
+  visit /report
+  press "Load comments"
+  count "#comments li" 3
+
+the_upload_shows_its_form
+  visit /upload
+  see "Send a document"
+
+the_upload_needs_a_document
+  visit /upload
+  press "Send document"
+  see_in "#document-error" "required"
+
+an_old_address_redirects
+  visit /old
+  path /landing
+
+an_old_address_shows_the_announcement
+  visit /old
+  see "You have landed"
+  title "Announcement"
+
+the_announcement_follows_three_redirects
+  visit /
+  click "Read the announcement"
+  see_in "#hops" "Three redirects led here."
+
+the_sign_up_starts_at_step_one
+  visit /signup/account
+  see "Step 1 of 3"
+  title "Your account"
+
+the_plan_needs_an_account_first
+  visit /signup/plan
+  path /signup/account
+
+the_review_needs_an_account_first
+  visit /signup/review
+  path /signup/account
+
+## medium: 5 to 10 steps
+
+taylor_signs_in
+  visit /login
+  fill "Email" "taylor@example.com"
+  fill "Password" "password"
+  press "Sign in"
+  path /dashboard
+  see "Welcome back, Taylor"
+
+taylor_sees_the_open_tasks_after_signing_in
+  visit /login
+  fill "Email" "taylor@example.com"
+  fill "Password" "password"
+  press "Sign in"
+  see_in "#open" "3 open tasks"
+  title "Dashboard"
+
+a_wrong_password_is_rejected
+  visit /login
+  fill "Email" "taylor@example.com"
+  fill "Password" "wrong"
+  press "Sign in"
+  see_in "#email-error" "do not match"
+  path /login
+
+a_failed_login_keeps_the_email
+  visit /login
+  fill "Email" "taylor@example.com"
+  fill "Password" "wrong"
+  press "Sign in"
+  see_in "#email-error" "do not match"
+  value "Email" "taylor@example.com"
+  value "Password" ""
+
+an_unknown_user_is_rejected
+  visit /login
+  fill "Email" "nobody@example.com"
+  fill "Password" "password"
+  press "Sign in"
+  see_in "#email-error" "do not match"
+  dont_see "Welcome back"
+
+a_malformed_email_is_rejected
+  visit /login
+  fill "Email" "taylor"
+  fill "Password" "password"
+  press "Sign in"
+  see_in "#email-error" "valid email"
+  value "Email" "taylor"
+
+signing_in_returns_to_the_page_asked_for
+  visit /dashboard
+  path /login
+  fill "Email" "taylor@example.com"
+  fill "Password" "password"
+  press "Sign in"
+  path /dashboard
+
+taylor_signs_out
+  visit /login
+  fill "Email" "taylor@example.com"
+  fill "Password" "password"
+  press "Sign in"
+  path /dashboard
+  press "Sign out"
+  see_in "#status" "You are signed out."
+  dont_see "Dashboard"
+
+a_session_survives_a_reload
+  visit /login
+  fill "Email" "taylor@example.com"
+  fill "Password" "password"
+  press "Sign in"
+  see "Welcome back, Taylor"
+  reload
+  see "Welcome back, Taylor"
+
+the_navigation_changes_after_signing_in
+  visit /login
+  see "Log in to Taskboard"
+  fill "Email" "taylor@example.com"
+  fill "Password" "password"
+  press "Sign in"
+  see "Dashboard"
+  see "Sign out"
+  dont_see "Log in"
+
+a_task_is_created
+  visit /tasks/create
+  fill "Title" "Water plants"
+  press "Save task"
+  path /tasks
+  see_in "#status" "Created Water plants."
+  see_in "#total" "4 tasks"
+
+an_urgent_task_is_created
+  visit /tasks
+  click "New task"
+  fill "Title" "Fix the roof"
+  select "Priority" "high"
+  press "Save task"
+  see_in "#status" "Created Fix the roof."
+  count "tr.task" 4
+
+a_finished_task_is_created
+  visit /tasks/create
+  fill "Title" "Old chore"
+  check "Finished"
+  press "Save task"
+  see_in "#status" "Created Old chore."
+  see_in "#tasks" "finished"
+
+a_short_title_is_rejected
+  visit /tasks/create
+  fill "Title" "ab"
+  press "Save task"
+  see_in "#title-error" "at least 3"
+  value "Title" "ab"
+
+a_rejected_task_keeps_its_choices
+  visit /tasks/create
+  select "Priority" "low"
+  check "Finished"
+  press "Save task"
+  see_in "#title-error" "required"
+  value "Priority" "low"
+  checked "Finished"
+
+a_rejected_task_can_be_fixed
+  visit /tasks/create
+  press "Save task"
+  see_in "#title-error" "required"
+  fill "Title" "Paint the door"
+  press "Save task"
+  see_in "#status" "Created Paint the door."
+  count "tr.task" 4
+
+a_task_is_renamed
+  visit /tasks
+  click "Buy milk"
+  fill "Title" "Buy oat milk"
+  press "Save task"
+  see_in "#status" "Saved Buy oat milk."
+  see_in "#tasks" "Buy oat milk"
+  count "tr.task" 3
+
+a_task_changes_priority
+  visit /tasks/3/edit
+  value "Priority" "low"
+  select "Priority" "high"
+  press "Save task"
+  see_in "#status" "Saved Call Ana."
+  dont_see "low"
+
+a_task_is_finished
+  visit /tasks/1/edit
+  unchecked "Finished"
+  check "Finished"
+  press "Save task"
+  see_in "#status" "Saved Buy milk."
+  see_in "#tasks" "finished"
+
+an_edit_keeps_its_value
+  visit /tasks/2/edit
+  fill "Title" "Write the report"
+  press "Save task"
+  path /tasks
+  click "Write the report"
+  value "Title" "Write the report"
+  value "Priority" "high"
+
+an_empty_edit_is_rejected
+  visit /tasks/1/edit
+  fill "Title" ""
+  press "Save task"
+  see_in "#title-error" "required"
+  title "Edit task"
+
+a_task_is_deleted
+  visit /tasks/1/edit
+  accept "Delete task" "Delete this task?"
+  path /tasks
+  see_in "#status" "Deleted Buy milk."
+  see_in "#total" "2 tasks"
+
+a_dismissed_dialog_keeps_the_task
+  visit /tasks/1/edit
+  dismiss "Delete task" "Delete this task?"
+  path /tasks/1/edit
+  visit /tasks
+  see_in "#total" "3 tasks"
+
+a_deleted_task_leaves_the_others
+  visit /tasks
+  click "Call Ana"
+  accept "Delete task" "Delete this task?"
+  see_in "#status" "Deleted Call Ana."
+  see_in "#tasks" "Buy milk"
+  see_in "#tasks" "Write report"
+  count "tr.task" 2
+
+the_report_and_its_comments_arrive
+  visit /report
+  title "Report"
+  press "Load comments"
+  see "Ship it"
+  count "#comments li" 3
+  see_in "#report" "The report is ready"
+
+comments_load_twice
+  visit /report
+  press "Load comments"
+  count "#comments li" 3
+  press "Load comments"
+  count "#comments li" 6
+
+a_reload_clears_the_comments
+  visit /report
+  press "Load comments"
+  see "Needs charts"
+  reload
+  count "#comments li" 0
+  see "The report is ready"
+
+a_document_is_uploaded
+  visit /upload
+  fill "Caption" "Shopping"
+  attach "Document" "notes.txt"
+  press "Send document"
+  see_in "#status" "Shopping: notes.txt has 23 bytes."
+
+a_spreadsheet_is_uploaded
+  visit /upload
+  attach "Document" "scores.csv"
+  fill "Caption" "Scores"
+  press "Send document"
+  see_in "#status" "Scores: scores.csv has 17 bytes."
+
+an_image_is_rejected
+  visit /upload
+  fill "Caption" "Holiday"
+  attach "Document" "photo.gif"
+  press "Send document"
+  see_in "#document-error" "must"
+  value "Caption" "Holiday"
+
+an_upload_needs_a_caption
+  visit /upload
+  attach "Document" "notes.txt"
+  press "Send document"
+  see_in "#caption-error" "required"
+  dont_see "bytes"
+
+the_first_sign_up_step_leads_to_the_second
+  visit /signup/account
+  fill "Name" "Ana"
+  fill "Email" "ana@example.com"
+  press "Continue"
+  path /signup/plan
+  see "Step 2 of 3"
+
+the_first_sign_up_step_checks_its_fields
+  visit /signup/account
+  press "Continue"
+  see_in "#name-error" "required"
+  see_in "#email-error" "required"
+  path /signup/account
+
+the_first_sign_up_step_keeps_the_name
+  visit /signup/account
+  fill "Name" "Ana"
+  fill "Email" "not an email"
+  press "Continue"
+  see_in "#email-error" "valid email"
+  value "Name" "Ana"
+
+the_second_sign_up_step_checks_its_fields
+  visit /signup/account
+  fill "Name" "Ana"
+  fill "Email" "ana@example.com"
+  press "Continue"
+  see "Step 2 of 3"
+  press "Continue"
+  see_in "#plan-error" "required"
+  see_in "#terms-error" "required"
+
+the_sign_up_reaches_the_review
+  visit /signup/account
+  fill "Name" "Ana"
+  fill "Email" "ana@example.com"
+  press "Continue"
+  see "Step 2 of 3"
+  select "Plan" "team"
+  check "I accept the terms"
+  press "Continue"
+  see_in "#price" "20 euros a month"
+
+a_guest_walks_through_the_site
+  visit /
+  click "Tasks"
+  path /tasks
+  click "Upload"
+  path /upload
+  click "Log in"
+  path /login
+  click "Home"
+  see "Welcome to Taskboard"
+
+the_announcement_leads_back_home
+  visit /old
+  path /landing
+  click "Home"
+  path /
+  click "Read the announcement"
+  path /landing
+  see "You have landed"
+
+a_second_visit_to_a_task_shows_the_change
+  visit /tasks/1/edit
+  fill "Title" "Buy bread"
+  press "Save task"
+  path /tasks
+  visit /tasks/1/edit
+  value "Title" "Buy bread"
+
+fields_keep_their_values_apart
+  visit /fields
+  fill "Field 1" "one"
+  fill "Field 2" "two"
+  fill "Field 3" "three"
+  value "Field 1" "one"
+  value "Field 2" "two"
+  value "Field 3" "three"
+  value "Field 4" ""
+
+## long: 15 or more steps
+
+a_working_day
+  visit /login
+  fill "Email" "taylor@example.com"
+  fill "Password" "password"
+  press "Sign in"
+  path /dashboard
+  see_in "#open" "3 open tasks"
+  click "Tasks"
+  path /tasks
+  click "New task"
+  fill "Title" "Book flights"
+  select "Priority" "high"
+  press "Save task"
+  see_in "#status" "Created Book flights."
+  count "tr.task" 4
+  click "Dashboard"
+  see_in "#open" "4 open tasks"
+  press "Sign out"
+  see_in "#status" "You are signed out."
+
+finishing_every_task
+  visit /tasks
+  click "Buy milk"
+  check "Finished"
+  press "Save task"
+  see_in "#status" "Saved Buy milk."
+  click "Call Ana"
+  check "Finished"
+  press "Save task"
+  see_in "#status" "Saved Call Ana."
+  click "Write report"
+  check "Finished"
+  press "Save task"
+  see_in "#status" "Saved Write report."
+  see_in "#tasks" "finished"
+  count "tr.task" 3
+
+deleting_every_task
+  visit /tasks
+  click "Buy milk"
+  accept "Delete task" "Delete this task?"
+  see_in "#status" "Deleted Buy milk."
+  see_in "#total" "2 tasks"
+  click "Call Ana"
+  accept "Delete task" "Delete this task?"
+  see_in "#status" "Deleted Call Ana."
+  see_in "#total" "1 tasks"
+  click "Write report"
+  dismiss "Delete task" "Delete this task?"
+  see "Edit the task"
+  accept "Delete task" "Delete this task?"
+  see_in "#total" "0 tasks"
+  count "tr.task" 0
+
+a_task_from_start_to_end
+  visit /tasks/create
+  press "Save task"
+  see_in "#title-error" "required"
+  fill "Title" "Plan the party"
+  press "Save task"
+  see_in "#status" "Created Plan the party."
+  click "Plan the party"
+  value "Title" "Plan the party"
+  select "Priority" "low"
+  check "Finished"
+  press "Save task"
+  see_in "#status" "Saved Plan the party."
+  click "Plan the party"
+  checked "Finished"
+  value "Priority" "low"
+  accept "Delete task" "Delete this task?"
+  see_in "#status" "Deleted Plan the party."
+  count "tr.task" 3
+
+signing_up_for_a_team
+  visit /
+  click "Sign up"
+  see "Step 1 of 3"
+  fill "Name" "Ana"
+  fill "Email" "ana@example.com"
+  press "Continue"
+  see "Step 2 of 3"
+  select "Plan" "team"
+  choose "Yearly"
+  check "I accept the terms"
+  press "Continue"
+  see "Step 3 of 3"
+  see_in "#who" "Ana (ana@example.com)"
+  see_in "#what" "team, yearly"
+  see_in "#price" "200 euros a year"
+  press "Create account"
+  see_in "#status" "Welcome aboard, Ana!"
+
+signing_up_with_every_mistake
+  visit /signup/account
+  press "Continue"
+  see_in "#name-error" "required"
+  fill "Name" "Joe"
+  fill "Email" "joe"
+  press "Continue"
+  see_in "#email-error" "valid email"
+  fill "Email" "joe@example.com"
+  press "Continue"
+  see "Step 2 of 3"
+  press "Continue"
+  see_in "#plan-error" "required"
+  select "Plan" "starter"
+  press "Continue"
+  count "#plan-error" 0
+  see_in "#terms-error" "required"
+  value "Plan" "starter"
+  check "I accept the terms"
+  press "Continue"
+  see_in "#price" "5 euros a month"
+
+changing_the_plan_from_the_review
+  visit /signup/account
+  fill "Name" "Mia"
+  fill "Email" "mia@example.com"
+  press "Continue"
+  see "Step 2 of 3"
+  select "Plan" "starter"
+  check "I accept the terms"
+  press "Continue"
+  see_in "#price" "5 euros a month"
+  click "Change plan"
+  value "Plan" "starter"
+  checked "I accept the terms"
+  select "Plan" "business"
+  choose "Yearly"
+  press "Continue"
+  see_in "#price" "500 euros a year"
+
+changing_the_account_from_the_review
+  visit /signup/account
+  fill "Name" "Mia"
+  fill "Email" "mia@example.com"
+  press "Continue"
+  see "Step 2 of 3"
+  select "Plan" "team"
+  check "I accept the terms"
+  press "Continue"
+  see_in "#who" "Mia (mia@example.com)"
+  click "Change account"
+  value "Name" "Mia"
+  fill "Name" "Mia Silva"
+  press "Continue"
+  value "Plan" "team"
+  press "Continue"
+  see_in "#who" "Mia Silva (mia@example.com)"
+  press "Create account"
+  see "Welcome aboard, Mia Silva!"
+
+three_uploads_in_a_row
+  visit /upload
+  press "Send document"
+  see_in "#document-error" "required"
+  see_in "#caption-error" "required"
+  fill "Caption" "First"
+  attach "Document" "photo.gif"
+  press "Send document"
+  see_in "#document-error" "must"
+  value "Caption" "First"
+  attach "Document" "notes.txt"
+  press "Send document"
+  see_in "#status" "First: notes.txt has 23 bytes."
+  fill "Caption" "Second"
+  attach "Document" "scores.csv"
+  press "Send document"
+  see_in "#status" "Second: scores.csv has 17 bytes."
+
+a_tour_of_every_page
+  visit /
+  title "Taskboard"
+  click "Tasks"
+  title "Tasks"
+  click "New task"
+  title "New task"
+  click "Sign up"
+  title "Your account"
+  click "Upload"
+  title "Upload"
+  click "Log in"
+  title "Log in"
+  click "Home"
+  click "Read the announcement"
+  title "Announcement"
+  see "You have landed"
+
+signing_in_after_two_mistakes
+  visit /dashboard
+  path /login
+  press "Sign in"
+  see_in "#email-error" "required"
+  see_in "#password-error" "required"
+  fill "Email" "taylor@example.com"
+  fill "Password" "guess"
+  press "Sign in"
+  see_in "#email-error" "do not match"
+  value "Email" "taylor@example.com"
+  fill "Password" "password"
+  press "Sign in"
+  path /dashboard
+  see "Welcome back, Taylor"
+  dont_see "do not match"
+
+signing_out_locks_the_dashboard
+  visit /login
+  fill "Email" "taylor@example.com"
+  fill "Password" "password"
+  press "Sign in"
+  see "Welcome back, Taylor"
+  press "Sign out"
+  see_in "#status" "You are signed out."
+  visit /dashboard
+  path /login
+  see "Log in to Taskboard"
+  fill "Email" "taylor@example.com"
+  fill "Password" "password"
+  press "Sign in"
+  path /dashboard
+  see "Welcome back, Taylor"
+
+the_report_during_a_working_day
+  visit /login
+  fill "Email" "taylor@example.com"
+  fill "Password" "password"
+  press "Sign in"
+  see "Welcome back, Taylor"
+  visit /report
+  see "The report is ready"
+  press "Load comments"
+  see "Nice work"
+  count "#comments li" 3
+  reload
+  count "#comments li" 0
+  see "The report is ready"
+  click "Dashboard"
+  see_in "#open" "3 open tasks"
+
+open_tasks_follow_the_list
+  visit /login
+  fill "Email" "taylor@example.com"
+  fill "Password" "password"
+  press "Sign in"
+  see_in "#open" "3 open tasks"
+  visit /tasks/1/edit
+  check "Finished"
+  press "Save task"
+  see_in "#status" "Saved Buy milk."
+  click "Dashboard"
+  see_in "#open" "2 open tasks"
+  visit /tasks/2/edit
+  accept "Delete task" "Delete this task?"
+  see_in "#status" "Deleted Write report."
+  click "Dashboard"
+  see_in "#open" "1 open tasks"
+
+adding_three_tasks
+  visit /tasks/create
+  fill "Title" "Alpha task"
+  press "Save task"
+  see_in "#status" "Created Alpha task."
+  click "New task"
+  fill "Title" "Beta task"
+  select "Priority" "low"
+  press "Save task"
+  see_in "#status" "Created Beta task."
+  click "New task"
+  fill "Title" "Gamma task"
+  check "Finished"
+  press "Save task"
+  see_in "#status" "Created Gamma task."
+  count "tr.task" 6
+  see_in "#total" "6 tasks"
+
+renaming_a_task_twice
+  visit /tasks
+  click "Buy milk"
+  fill "Title" "Buy soy milk"
+  press "Save task"
+  see_in "#status" "Saved Buy soy milk."
+  click "Buy soy milk"
+  fill "Title" "x"
+  press "Save task"
+  see_in "#title-error" "at least 3"
+  value "Title" "x"
+  fill "Title" "Buy rice milk"
+  press "Save task"
+  see_in "#status" "Saved Buy rice milk."
+  see_in "#tasks" "Buy rice milk"
+  dont_see "Buy soy milk"
+
+unfinishing_a_task
+  visit /tasks/3/edit
+  check "Finished"
+  press "Save task"
+  see_in "#status" "Saved Call Ana."
+  see_in "#tasks" "finished"
+  click "Call Ana"
+  checked "Finished"
+  uncheck "Finished"
+  unchecked "Finished"
+  press "Save task"
+  see_in "#status" "Saved Call Ana."
+  dont_see "finished"
+  click "Call Ana"
+  unchecked "Finished"
+  title "Edit task"
+
+filling_ten_fields
+  visit /fields
+  fill "Field 1" "a"
+  fill "Field 2" "b"
+  fill "Field 3" "c"
+  fill "Field 4" "d"
+  fill "Field 5" "e"
+  fill "Field 6" "f"
+  fill "Field 7" "g"
+  fill "Field 8" "h"
+  fill "Field 9" "i"
+  value "Field 1" "a"
+  value "Field 5" "e"
+  value "Field 9" "i"
+  fill "Field 1" "z"
+  value "Field 1" "z"
+  value "Field 10" ""
+
+an_upload_between_two_tasks
+  visit /tasks/create
+  fill "Title" "Collect notes"
+  press "Save task"
+  see_in "#status" "Created Collect notes."
+  click "Upload"
+  fill "Caption" "Notes"
+  attach "Document" "notes.txt"
+  press "Send document"
+  see_in "#status" "Notes: notes.txt has 23 bytes."
+  click "Tasks"
+  see_in "#total" "4 tasks"
+  click "Collect notes"
+  check "Finished"
+  press "Save task"
+  see_in "#status" "Saved Collect notes."
+  see_in "#tasks" "finished"
+
+a_new_customer_explores
+  visit /old
+  path /landing
+  click "Sign up"
+  fill "Name" "Noor"
+  fill "Email" "noor@example.com"
+  press "Continue"
+  see "Step 2 of 3"
+  select "Plan" "business"
+  check "I accept the terms"
+  press "Continue"
+  see_in "#price" "50 euros a month"
+  press "Create account"
+  see "Welcome aboard, Noor!"
+  path /
+  click "Tasks"
+  count "tr.task" 3
+  click "Log in"
+  see "Log in to Taskboard"

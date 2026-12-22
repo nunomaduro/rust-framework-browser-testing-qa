@@ -1,0 +1,22 @@
+{% extends "layout" %}
+{% block title %}Your plan{% endblock %}
+{% block content %}
+    {% set saved = saved or {} %}
+    <h1>Step 2 of 3</h1>
+    <form method="post" action="/signup/plan" novalidate>
+        {{ csrf_field() }}
+        <label for="plan">Plan</label>
+        <select id="plan" name="plan">
+            {% for value, label in [("", "Choose a plan"), ("starter", "Starter"), ("team", "Team"), ("business", "Business")] %}
+                <option value="{{ value }}" {% if old('plan', saved.plan or '') == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
+        {% if error('plan') %}<p class="error" id="plan-error">{{ error('plan') }}</p>{% endif %}
+        {% for value, label in [("monthly", "Monthly"), ("yearly", "Yearly")] %}
+            <label><input type="radio" name="billing" value="{{ value }}" {% if old('billing', saved.billing or 'monthly') == value %}checked{% endif %}> {{ label }}</label>
+        {% endfor %}
+        <label><input type="checkbox" name="terms" value="1" {% if old('terms', saved.terms) %}checked{% endif %}> I accept the terms</label>
+        {% if error('terms') %}<p class="error" id="terms-error">{{ error('terms') }}</p>{% endif %}
+        <button type="submit">Continue</button>
+    </form>
+{% endblock %}

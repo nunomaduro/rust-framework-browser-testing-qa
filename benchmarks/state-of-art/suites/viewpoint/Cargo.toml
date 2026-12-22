@@ -1,0 +1,18 @@
+[package]
+name = "suite-viewpoint"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dev-dependencies]
+viewpoint-core = "=0.4.3"
+viewpoint-test = "=0.4.3"
+anyhow = "1"
+libc = "0.2"
+tokio = { version = "1", features = ["full"] }
+
+[[test]]
+name = "browser"
+path = "tests/browser/main.rs"
+
+[workspace]

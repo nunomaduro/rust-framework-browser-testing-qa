@@ -1,0 +1,27 @@
+{% extends "layout" %}
+{% block title %}{% if task %}Edit task{% else %}New task{% endif %}{% endblock %}
+{% block content %}
+    <h1>{% if task %}Edit the task{% else %}Add a task{% endif %}</h1>
+    <form method="post" action="{% if task %}/tasks/{{ task.id }}{% else %}/tasks{% endif %}" novalidate>
+        {{ csrf_field() }}
+        {% if task %}<input type="hidden" name="_method" value="PUT">{% endif %}
+        <label for="title">Title</label>
+        <input id="title" name="title" value="{{ old('title', task.title if task else '') }}">
+        {% if error('title') %}<p class="error" id="title-error">{{ error('title') }}</p>{% endif %}
+        <label for="priority">Priority</label>
+        <select id="priority" name="priority">
+            {% for value, label in [("low", "Low"), ("normal", "Normal"), ("high", "High")] %}
+                <option value="{{ value }}" {% if old('priority', task.priority if task else 'normal') == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
+        <label><input type="checkbox" name="done" value="true" {% if old('done', task.done if task else false) %}checked{% endif %}> Finished</label>
+        <button type="submit">Save task</button>
+    </form>
+    {% if task %}
+        <form method="post" action="/tasks/{{ task.id }}" onsubmit="return confirm('Delete this task?')">
+            {{ csrf_field() }}
+            <input type="hidden" name="_method" value="DELETE">
+            <button type="submit">Delete task</button>
+        </form>
+    {% endif %}
+{% endblock %}

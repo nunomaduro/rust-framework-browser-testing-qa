@@ -1,0 +1,11 @@
+{% extends "layout" %}
+{% block title %}Review{% endblock %}
+{% block content %}
+    <h1>Step 3 of 3</h1>
+    <p id="who">{{ account.name }} ({{ account.email }})</p>
+    <p id="what">{{ plan.plan }}, {{ plan.billing }}</p>
+    <p id="price">{{ price }}</p>
+    <a href="/signup/account">Change account</a>
+    <a href="/signup/plan">Change plan</a>
+    <form method="post" action="/signup/confirm">{{ csrf_field() }}<button type="submit">Create account</button></form>
+{% endblock %}

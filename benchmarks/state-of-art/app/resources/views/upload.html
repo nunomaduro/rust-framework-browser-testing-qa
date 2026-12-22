@@ -1,0 +1,15 @@
+{% extends "layout" %}
+{% block title %}Upload{% endblock %}
+{% block content %}
+    <h1>Send a document</h1>
+    <form method="post" action="/upload" enctype="multipart/form-data" novalidate>
+        {{ csrf_field() }}
+        <label for="caption">Caption</label>
+        <input id="caption" name="caption" value="{{ old('caption', '') }}">
+        {% if error('caption') %}<p class="error" id="caption-error">{{ error('caption') }}</p>{% endif %}
+        <label for="document">Document</label>
+        <input id="document" name="document" type="file">
+        {% if error('document') %}<p class="error" id="document-error">{{ error('document') }}</p>{% endif %}
+        <button type="submit">Send document</button>
+    </form>
+{% endblock %}

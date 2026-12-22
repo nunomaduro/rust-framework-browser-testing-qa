@@ -1,0 +1,18 @@
+{% extends "layout" %}
+{% block title %}Report{% endblock %}
+{% block content %}
+    <h1>Weekly report</h1>
+    <p id="report">Loading</p>
+    <button type="button" id="load">Load comments</button>
+    <ul id="comments"></ul>
+    <script>
+        setTimeout(() => { document.querySelector('#report').textContent = 'The report is ready'; }, 300);
+        document.querySelector('#load').addEventListener('click', () => setTimeout(() => {
+            for (const text of ['Nice work', 'Needs charts', 'Ship it']) {
+                const item = document.createElement('li');
+                item.textContent = text;
+                document.querySelector('#comments').append(item);
+            }
+        }, 200));
+    </script>
+{% endblock %}
