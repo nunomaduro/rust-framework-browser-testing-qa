@@ -1,0 +1,18 @@
+
+running 1 test
+test probes::broken ... FAILED
+
+failures:
+
+---- probes::broken stdout ----
+
+thread 'probes::broken' (523302) panicked at tests/browser/support.rs:38:9:
+expected `document.body.innerText.includes("Welcome back, Taylor")` to be true, but it's false
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    probes::broken
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 102 filtered out; finished in 10.55s
+

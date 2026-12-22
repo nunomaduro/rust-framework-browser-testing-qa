@@ -1,0 +1,12 @@
+{"tool": "laravel", "workers": 8, "footprint_mb": 764, "resident_mb": 3836, "processes": 72}
+{"tool": "playwright-rs", "workers": 8, "footprint_mb": 617, "resident_mb": 1615, "processes": 23}
+{"tool": "chromiumoxide", "workers": 8, "footprint_mb": 412, "resident_mb": 1399, "processes": 24}
+{"tool": "viewpoint", "workers": 8, "footprint_mb": 411, "resident_mb": 1401, "processes": 24}
+{"tool": "thirtyfour", "workers": 8, "footprint_mb": 835, "resident_mb": 4114, "processes": 122}
+{"tool": "headless_chrome", "workers": 8, "footprint_mb": 402, "resident_mb": 1372, "processes": 24}
+{"tool": "laravel", "workers": 1, "footprint_mb": 290, "resident_mb": 592, "processes": 11}
+{"tool": "playwright-rs", "workers": 1, "footprint_mb": 384, "resident_mb": 613, "processes": 9}
+{"tool": "chromiumoxide", "workers": 1, "footprint_mb": 273, "resident_mb": 507, "processes": 10}
+{"tool": "viewpoint", "workers": 1, "footprint_mb": 260, "resident_mb": 503, "processes": 10}
+{"tool": "thirtyfour", "workers": 1, "footprint_mb": 287, "resident_mb": 535, "processes": 101}
+{"tool": "headless_chrome", "workers": 1, "footprint_mb": 315, "resident_mb": 555, "processes": 10}

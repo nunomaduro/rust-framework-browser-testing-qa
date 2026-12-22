@@ -1,0 +1,15 @@
+
+running 1 test
+test probes::broken ... FAILED
+
+failures:
+
+---- probes::broken stdout ----
+Error: Body(WebDriverError(NoSuchElement(WebDriverErrorInfo { status: 400, error: "no such element: element(s) not found using selectors: [CSS(body)]", value: WebDriverErrorValue { message: "no such element: element(s) not found using selectors: [CSS(body)]", error: None, stacktrace: None, data: None } })))
+
+
+failures:
+    probes::broken
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 102 filtered out; finished in 20.70s
+

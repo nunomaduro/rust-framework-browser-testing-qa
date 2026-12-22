@@ -1,0 +1,7 @@
+{"tool": "laravel", "clean": 142.7, "after_an_edit": 9.1}
+{"tool": "playwright-rs", "clean": 48.6, "after_an_edit": 16.2}
+{"tool": "chromiumoxide", "clean": 117.2, "after_an_edit": 14.6}
+{"tool": "viewpoint", "clean": 77.8, "after_an_edit": 20.3}
+{"tool": "thirtyfour", "clean": 65.5, "after_an_edit": 10.2}
+{"tool": "headless_chrome", "clean": 128.9, "after_an_edit": 2.2}
+{"tool": "the server", "clean": 143.5, "after_an_edit": 8.7}

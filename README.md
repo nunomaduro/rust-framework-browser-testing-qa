@@ -10,6 +10,7 @@ A bug this repository finds gets its regression test in the framework itself. Th
 | --- | --- |
 | `apps/` | Twenty Laravel for Rust applications, each with a browser test suite that stresses a different part of the framework. See [Applications](#applications). |
 | `benchmarks/browser/` | The same 60 browser tests in Laravel Dusk, Pest with Playwright, and Laravel for Rust, and the scripts that time them. See its [README](benchmarks/browser/README.md). |
+| `benchmarks/state-of-art/` | The same 100 browser tests in Laravel for Rust and five Rust browser crates, and one command that compares them on the latest framework commit. See its [README](benchmarks/state-of-art/README.md). |
 
 Each Rust application pins the framework to a commit in its `Cargo.toml`. Bump the `rev` there to test a newer commit.
 

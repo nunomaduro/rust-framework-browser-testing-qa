@@ -1,0 +1,12 @@
+{"tool": "laravel", "probe": "startup", "milliseconds": 238.93}
+{"tool": "laravel", "probe": "two_hundred_steps", "milliseconds": 33.43}
+{"tool": "playwright-rs", "probe": "startup", "milliseconds": 447.0}
+{"tool": "playwright-rs", "probe": "two_hundred_steps", "milliseconds": 3.98}
+{"tool": "chromiumoxide", "probe": "startup", "milliseconds": 116.06}
+{"tool": "chromiumoxide", "probe": "two_hundred_steps", "milliseconds": 21.84}
+{"tool": "viewpoint", "probe": "startup", "milliseconds": 89.34}
+{"tool": "viewpoint", "probe": "two_hundred_steps", "milliseconds": 77.89}
+{"tool": "thirtyfour", "probe": "startup", "milliseconds": 268.33}
+{"tool": "thirtyfour", "probe": "two_hundred_steps", "milliseconds": 44.35}
+{"tool": "headless_chrome", "probe": "startup", "milliseconds": 718.51}
+{"tool": "headless_chrome", "probe": "two_hundred_steps", "milliseconds": 624.21}

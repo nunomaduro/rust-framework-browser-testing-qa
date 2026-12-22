@@ -1,26 +1,46 @@
 #!/usr/bin/env python3
-"""Measures every suite, and writes one JSON line per run to `results/`.
+"""Measures every suite against one commit of the framework, and writes one JSON line per run to `results/<commit>/`.
 
+    python3 bench.py all [rounds] [ref]  everything below, on the latest commit of `browser-testing` or on another ref
+    python3 bench.py framework [ref]  fetch that commit into `framework/`, and build the server
+    python3 bench.py check            open one page with every tool, to find what isn't installed
     python3 bench.py compile          clean and incremental build times
     python3 bench.py suites [rounds]  the 100 tests at 1 and 8 workers
     python3 bench.py probes [rounds]  the startup and the cost of a step
     python3 bench.py memory [rounds]  the peak memory of the 100 tests at 1 and 8 workers
     python3 bench.py broken           what a failing test prints
-    python3 bench.py report           the tables, from the results
+    python3 bench.py report           the machine, the versions, and the tables, also in `results/<commit>/report.md`
 
-TOOLS=laravel,viewpoint limits a command to those tools. A command adds to the results that are there.
+TOOLS=laravel,viewpoint limits a command to those tools. `all` replaces what it measured before on the same
+commit, and the other commands add to it.
 """
-import ctypes, json, os, pathlib, re, statistics, subprocess, sys, time
+import ctypes, json, os, pathlib, platform, re, shutil, statistics, subprocess, sys, tempfile, time
 
 HERE = pathlib.Path(__file__).resolve().parent
-RESULTS = HERE / "results"
+REPOSITORY, BRANCH = "https://github.com/nunomaduro/rust-framework", "browser-testing"
+COMMIT = HERE / "framework/COMMIT"  # the hash, date, and subject of the commit in `framework/`
 TOOLS = {
     "laravel": "app", "playwright-rs": "suites/playwright-rs", "chromiumoxide": "suites/chromiumoxide",
     "viewpoint": "suites/viewpoint", "thirtyfour": "suites/thirtyfour", "headless_chrome": "suites/headless_chrome",
 }
-CHROME = pathlib.Path.home() / ".agent-browser/browsers/chrome-headless-shell/mac_arm-159.0.8154.112/chrome-headless-shell-mac-arm64/chrome-headless-shell"
+LINUX = sys.platform == "linux"
 RUN = os.getpid()  # marks the processes that this script starts
 RUN_LIMIT = 900
+
+
+def chrome():
+    """The newest headless shell that the framework's install command installed. Every tool drives it."""
+    shells = pathlib.Path.home().glob(".agent-browser/browsers/chrome-headless-shell/*/*/chrome-headless-shell")
+    version = lambda path: [int(part) for part in path.parts[-3].rsplit("-", 1)[1].split(".")]
+    return str(max(shells, key=version, default="chrome-headless-shell"))
+
+
+def results():
+    if not COMMIT.exists():
+        sys.exit("`framework/` is missing: run `python3 bench.py framework` first")
+    directory = HERE / "results" / COMMIT.read_text()[:7]
+    directory.mkdir(parents=True, exist_ok=True)
+    return directory
 
 
 def tools():
@@ -39,40 +59,61 @@ def binary(tool):
 
 
 def environment(workers):
-    return {**os.environ, "CHROME": str(CHROME), "BROWSER_MAX_SESSIONS": str(workers), "RUSTC_BOOTSTRAP": "1", "STATE_OF_ART": str(RUN)}
+    return {**os.environ, "CHROME": chrome(), "BROWSER_EXECUTABLE_PATH": chrome(), "BROWSER_MAX_SESSIONS": str(workers), "RUSTC_BOOTSTRAP": "1", "STATE_OF_ART": str(RUN)}
 
 
 def record(kind, **row):
-    RESULTS.mkdir(exist_ok=True)
-    with open(RESULTS / f"{kind}.jsonl", "a") as file:
+    with open(results() / f"{kind}.jsonl", "a") as file:
         file.write(json.dumps(row) + "\n")
     print(kind, {k: v for k, v in row.items() if k != "tests"}, flush=True)
 
 
 def processes():
-    out = subprocess.run(["ps", "-axo", "pid=,ppid=,rss=,command="], capture_output=True, text=True).stdout
-    rows = (line.split(None, 3) for line in out.splitlines())
-    return {int(r[0]): (int(r[1]), int(r[2]), r[3] if len(r) > 3 else "") for r in rows}
+    ps = subprocess.Popen(["ps", "-axo", "pid=,ppid=,rss=,command="], stdout=subprocess.PIPE, text=True)
+    rows = (line.split(None, 3) for line in ps.communicate()[0].splitlines())
+    return {int(r[0]): (int(r[1]), int(r[2]), r[3] if len(r) > 3 else "") for r in rows if int(r[0]) != ps.pid}
 
 
-def ours(rows, root=None):
-    """The processes of this benchmark, and of nobody else: other sessions may drive the same browsers.
+def adopt_orphans():
+    """Makes this script the parent of every process that a run leaves behind, instead of init.
 
-    A run's processes inherit STATE_OF_ART, which `ps -E` shows, and their children are theirs too.
+    Chrome overwrites the environment of its helpers on Linux, so STATE_OF_ART can't find them there.
     """
+    PR_SET_CHILD_SUBREAPER = 36
+    if ctypes.CDLL(None, use_errno=True).prctl(PR_SET_CHILD_SUBREAPER, 1, 0, 0, 0) != 0:
+        raise OSError(ctypes.get_errno(), "prctl")
+
+
+def reap():
+    """Collects the orphans that ended, which would otherwise count as running."""
+    try:
+        while os.waitpid(-1, os.WNOHANG)[0]:
+            pass
+    except ChildProcessError:
+        pass
+
+
+def marked():
+    """On macOS, the processes that inherited STATE_OF_ART."""
     out = subprocess.run(["ps", "-axEo", "pid=,command="], capture_output=True, text=True).stdout
-    family = {int(line.split(None, 1)[0]) for line in out.splitlines() if f"STATE_OF_ART={RUN}" in line}
-    family |= {root} if root else set()
-    for _ in range(5):
-        family |= {pid for pid, (parent, _, _) in rows.items() if parent in family}
-    return (family & set(rows)) - {os.getpid()}
+    return {int(line.split(None, 1)[0]) for line in out.splitlines() if f"STATE_OF_ART={RUN}" in line}
+
+
+def ours(rows):
+    """The processes of this benchmark, and of nobody else: other sessions may drive the same browsers."""
+    family = {RUN} if LINUX else {RUN} | marked()
+    while children := {pid for pid, (parent, _, _) in rows.items() if parent in family} - family:
+        family |= children
+    return (family & set(rows)) - {RUN}
 
 
 def settle():
     """Counts what a run leaves behind 3 seconds after it ends, and stops it, so the next run starts alone."""
     deadline = time.time() + 3
+    reap()
     while (left := ours(processes())) and time.time() < deadline:
         time.sleep(0.2)
+        reap()
     for pid in left:
         try:
             os.kill(pid, 15)
@@ -80,6 +121,7 @@ def settle():
             pass
     while ours(processes()) and time.time() < deadline + 10:
         time.sleep(0.2)
+        reap()
     return len(left)
 
 
@@ -153,7 +195,16 @@ class Usage(ctypes.Structure):  # rusage_info_v0
 
 
 def footprint(pid):
-    """What Activity Monitor calls Memory. Unlike the resident size, it counts shared pages once."""
+    """The proportional set size on Linux, and what Activity Monitor calls Memory on macOS.
+
+    Unlike the resident size, neither counts a shared page once per process.
+    """
+    if LINUX:
+        try:
+            rollup = pathlib.Path(f"/proc/{pid}/smaps_rollup").read_text()
+        except OSError:
+            return 0
+        return int(re.search(r"^Pss:\s+(\d+)", rollup, re.M)[1]) * 1024
     usage = Usage()
     return usage.footprint if ctypes.CDLL(None).proc_pid_rusage(pid, 0, ctypes.byref(usage)) == 0 else 0
 
@@ -168,7 +219,7 @@ def memory(rounds):
                 def sample(process):
                     while process.poll() is None:
                         rows = processes()
-                        family = ours(rows, process.pid)
+                        family = ours(rows)
                         total = sum(map(footprint, family))
                         if total > peak["footprint"]:
                             peak.update(footprint=total, processes=len(family))
@@ -178,6 +229,54 @@ def memory(rounds):
                 run(tool, path, workers, "-q", sample=sample)
                 record("memory", tool=tool, workers=workers, footprint_mb=round(peak["footprint"] / 2**20),
                        resident_mb=round(peak["resident"] / 2**20), processes=peak["processes"])
+
+
+def framework(ref):
+    """Replaces `framework/` with a snapshot, since the branch changes, and is rebased, while people work on it."""
+    target = HERE / "framework"
+    with tempfile.TemporaryDirectory() as clone:
+        git = lambda *arguments, **options: subprocess.run(["git", "-C", clone, *arguments], check=True, **options)
+        git("init", "--quiet")
+        git("fetch", "--quiet", "--depth=1", REPOSITORY, ref)
+        shutil.rmtree(target, ignore_errors=True)
+        target.mkdir()
+        archive = git("archive", "FETCH_HEAD", capture_output=True).stdout
+        # Without --touch, files keep the commit's date, and Cargo takes an older commit for one it has built.
+        subprocess.run(["tar", "-x", "--touch", "-C", target], input=archive, check=True)
+        COMMIT.write_text(git("log", "-1", "--format=%H %cI %s", "FETCH_HEAD", capture_output=True, text=True).stdout)
+    print("framework", COMMIT.read_text().strip(), flush=True)
+    subprocess.run(["cargo", "build", "--release", "--bin", "server"], cwd=HERE / "app", check=True)
+
+
+def check():
+    """Opens one page with every tool, so a missing browser or driver fails now and not an hour later."""
+    broken = False
+    for tool in tools():
+        output, *_ = run(tool, binary(tool), 1, "--ignored", "--exact", "--nocapture", "probes::startup")
+        works = "first step at" in output
+        print(f"check {tool}: {'works' if works else output}", flush=True)
+        broken |= not works
+    if broken:
+        sys.exit(1)
+
+
+def forget():
+    """Drops what an earlier run on this commit measured for these tools."""
+    for path in results().glob("*.jsonl"):
+        rows = path.read_text().splitlines(keepends=True)
+        path.write_text("".join(row for row in rows if json.loads(row)["tool"] not in tools()))
+
+
+def everything(rounds, ref):
+    framework(ref)
+    check()
+    forget()
+    compile_times()
+    suites(rounds)
+    probes(rounds)
+    memory(min(rounds, 3))
+    broken()
+    report()
 
 
 def compile_times():
@@ -200,57 +299,92 @@ def compile_times():
 def broken():
     for tool in tools():
         output, *_ = run(tool, binary(tool), 1, "--ignored", "--exact", "probes::broken")
-        (RESULTS / "broken").mkdir(parents=True, exist_ok=True)
-        (RESULTS / "broken" / f"{tool}.txt").write_text(output)
+        directory = results() / "broken"
+        directory.mkdir(exist_ok=True)
+        (directory / f"{tool}.txt").write_text(output)
         print(f"=== {tool}\n{output}")
 
 
+def versions():
+    first = lambda *command: subprocess.run(command, capture_output=True, text=True).stdout.strip().splitlines()[0]
+    if LINUX:
+        cpu = re.search(r"model name\s*: (.*)", pathlib.Path("/proc/cpuinfo").read_text())[1]
+        system = platform.freedesktop_os_release()["PRETTY_NAME"]
+    else:
+        cpu, system = first("sysctl", "-n", "machdep.cpu.brand_string"), f"macOS {platform.mac_ver()[0]}"
+    memory = os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES") / 2**30
+    crates = [re.search(r'^(\S+) = "=(.*)"', (HERE / TOOLS[t] / "Cargo.toml").read_text(), re.M) for t in TOOLS if t != "laravel"]
+    commit, date, subject = COMMIT.read_text().strip().split(" ", 2)
+    return [f"Framework: {commit[:7]} ({date[:10]}, {subject})", f"Machine: {cpu}, {os.cpu_count()} CPUs, {memory:.0f} GB",
+            f"System: {system}, {platform.machine()}", f"Chrome: {first(chrome(), '--version')}",
+            f"Driver: {first('agent-browser', '--version')}", f"Compiler: {first('rustc', '--version')}",
+            "Crates: " + ", ".join(f"{crate[1]} {crate[2]}" for crate in crates)]
+
+
+def code_lines(*paths):
+    lines = (line.strip() for path in paths for line in path.read_text().splitlines())
+    return sum(1 for line in lines if line and not line.startswith("//"))
+
+
 def report():
-    rows = lambda kind: [json.loads(line) for line in open(RESULTS / f"{kind}.jsonl")]
-    spread = lambda values, unit="": f"{statistics.median(values):.4g}{unit} ({min(values):.4g}–{max(values):.4g}, n={len(values)})" if values else "–"
-    names = list(TOOLS)
+    def rows(kind):
+        path = results() / f"{kind}.jsonl"
+        return [json.loads(line) for line in path.read_text().splitlines()] if path.exists() else []
+
+    def spread(values):
+        shown = lambda value: f"{value:.0f}" if value >= 100 else f"{value:.3g}"
+        if len(values) < 2:
+            return f"{shown(values[0])} (n=1)" if values else "–"
+        return f"{shown(statistics.median(values))} ({shown(min(values))}–{shown(max(values))}, n={len(values)})"
+
+    data, found, used, built = rows("suites"), rows("probes"), rows("memory"), rows("compile")
+    names = [tool for tool in TOOLS if any(r["tool"] == tool for r in data)]
+    crews = [(workers, f"{workers} worker{'s' * (workers > 1)}") for workers in (1, 8)]
     table = [["", *names]]
-    group = {}
-    for name in ("short", "medium", "long"):
-        group[name] = lambda test, name=name: test.startswith(name + "::")
-    data = rows("suites")
-    for workers in (1, 8):
-        table.append([f"100 tests, {workers} worker{'s' * (workers > 1)}, s"] + [
-            spread([r["seconds"] for r in data if r["tool"] == t and r["workers"] == workers]) for t in names])
-    for name, inside in group.items():
-        table.append([f"median {name} test, 1 worker, ms"] + [
-            "{:.0f}".format(1000 * statistics.median(s for r in data if r["tool"] == t and r["workers"] == 1 for k, s in r["tests"].items() if inside(k))) for t in names])
-    for probe in ("startup", "two_hundred_steps"):
-        found = rows("probes")
-        table.append([{"startup": "start to first step, ms", "two_hundred_steps": "one step of 200, ms"}[probe]] + [
-            spread([r["milliseconds"] for r in found if r["tool"] == t and r["probe"] == probe and "milliseconds" in r]) for t in names])
-    for workers in (1, 8):
-        table.append([f"peak memory, {workers} worker{'s' * (workers > 1)}, MB"] + [
-            spread([r["footprint_mb"] for r in rows("memory") if r["tool"] == t and r["workers"] == workers]) for t in names])
-    for workers in (1, 8):
-        table.append([f"failures, {workers} worker{'s' * (workers > 1)}"] + [
-            "{} of {}".format(sum(len(r["failed"]) for r in data if r["tool"] == t and r["workers"] == workers),
-                              sum(r["ran"] for r in data if r["tool"] == t and r["workers"] == workers)) for t in names])
-    table.append(["processes left after a run (median)"] + [str(statistics.median(r["left"] for r in data if r["tool"] == t)) for t in names])
+    row = lambda title, cell: table.append([title, *map(cell, names)])
+    for workers, crew in crews:
+        row(f"100 tests, {crew}, s", lambda t: spread([r["seconds"] for r in data if r["tool"] == t and r["workers"] == workers]))
+    for group in ("short", "medium", "long"):
+        row(f"one {group} test, 1 worker, ms", lambda t: spread([
+            1000 * seconds for r in data if r["tool"] == t and r["workers"] == 1
+            for test, seconds in r["tests"].items() if test.startswith(f"{group}::")]))
+    for probe, title in (("startup", "process start to first step, ms"), ("two_hundred_steps", "one step of 200, ms")):
+        row(title, lambda t: spread([r["milliseconds"] for r in found if r["tool"] == t and r["probe"] == probe and "milliseconds" in r]))
+    for workers, crew in crews:
+        row(f"peak memory, {crew}, MB", lambda t: spread([r["footprint_mb"] for r in used if r["tool"] == t and r["workers"] == workers]))
     for key in ("clean", "after_an_edit"):
-        table.append([f"compile, {key.replace('_', ' ')}, s"] + [str(next((r[key] for r in reversed(rows("compile")) if r["tool"] == t), "–")) for t in names])
-    for index, line in enumerate(table):
-        print("| " + " | ".join(line) + " |")
+        row(f"compile, {key.replace('_', ' ')}, s", lambda t: str(next((r[key] for r in reversed(built) if r["tool"] == t), "–")))
+    for workers, crew in crews:
+        runs = lambda t: [r for r in data if r["tool"] == t and r["workers"] == workers]
+        row(f"failures, {crew}", lambda t: f"{sum(100 - r['ran'] + len(r['failed']) for r in runs(t))} of {100 * len(runs(t))}")
+        row(f"processes left after a run, {crew} (median)", lambda t: f"{statistics.median([r['left'] for r in runs(t)] or [0]):g}")
+    tests = lambda t: HERE / TOOLS[t] / "tests/browser"
+    row("lines of test code", lambda t: str(code_lines(*(tests(t) / f"{group}.rs" for group in ("short", "medium", "long")))))
+    row("lines of support code", lambda t: str(code_lines(tests(t) / "support.rs", *([] if t == "laravel" else [HERE / "suites/common/server.rs"]))))
+
+    lines = [f"- {line}" for line in versions()] + [""]
+    for index, cells in enumerate(table):
+        lines.append("| " + " | ".join(cells) + " |")
         if index == 0:
-            print("|" + " --- |" * len(line))
-    print("\nWhat failed:")
+            lines.append("|" + " --- |" * len(cells))
+    lines += ["", "What failed:", ""]
     counts = {}
     for r in data:
         for test, message in r["failed"].items():
-            key = (r["tool"], r["workers"], message[:110])
-            counts.setdefault(key, []).append(test)
-    for (tool, workers, message), tests in sorted(counts.items()):
-        print(f"- {tool}, {workers} workers, {len(tests)}×: {message} ({', '.join(sorted(set(tests)))[:160]})")
+            counts.setdefault((r["tool"], r["workers"], message[:160]), []).append(test)
+    for (tool, workers, message), failed in sorted(counts.items()):
+        lines.append(f"- {tool}, {workers} workers, {len(failed)}×: {message} ({', '.join(sorted(set(failed)))})")
+    text = "\n".join(lines) + "\n"
+    (results() / "report.md").write_text(text)
+    print(text)
 
 
 if __name__ == "__main__":
+    if LINUX:
+        adopt_orphans()
     command, *rest = sys.argv[1:] or ["help"]
-    rounds = int(rest[0]) if rest else 5
-    actions = {"compile": compile_times, "suites": lambda: suites(rounds), "probes": lambda: probes(rounds),
+    rounds = next((int(word) for word in rest if word.isdigit()), 5)
+    ref = next((word for word in rest if not word.isdigit()), BRANCH)
+    actions = {"all": lambda: everything(rounds, ref), "framework": lambda: framework(ref), "check": check, "compile": compile_times, "suites": lambda: suites(rounds), "probes": lambda: probes(rounds),
                "memory": lambda: memory(rounds), "broken": broken, "report": report}
     actions.get(command, lambda: print(__doc__))()

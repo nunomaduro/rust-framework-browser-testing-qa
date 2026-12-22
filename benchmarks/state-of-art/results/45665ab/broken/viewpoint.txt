@@ -1,0 +1,20 @@
+
+running 1 test
+test probes::broken ... FAILED
+
+failures:
+
+---- probes::broken stdout ----
+
+thread 'probes::broken' (523040) panicked at tests/browser/support.rs:45:13:
+Element should be visible
+  Expected: visible
+  Actual: hidden
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    probes::broken
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 102 filtered out; finished in 5.58s
+

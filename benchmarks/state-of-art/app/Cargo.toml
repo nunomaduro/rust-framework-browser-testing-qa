@@ -8,7 +8,7 @@ publish = false
 name = "app"
 
 [dependencies]
-# The checkout under test. `results/environment.txt` records its commit.
+# The commit under test, which `python3 bench.py framework` puts there.
 laravel-rust = { path = "../framework", features = ["database-sqlite"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

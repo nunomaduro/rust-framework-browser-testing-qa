@@ -1,0 +1,44 @@
+
+running 1 test
+test probes::broken ... FAILED
+
+failures:
+
+---- probes::broken stdout ----
+
+thread 'probes::broken' (522087) panicked at /home/user/workspace/repo/benchmarks/state-of-art/framework/src/testing/browser/mod.rs:1553:9:
+the browser step `assert_see("Welcome back, Taylor")` failed: expected to see `Welcome back, Taylor`, but it isn't on the page or isn't visible
+
+Page: http://127.0.0.1:33161/login (Log in)
+Screenshot: /home/user/.agent-browser/laravel-rust-browsers/screenshots/probes--broken.png
+
+Accessibility snapshot:
+- navigation
+  - link "Home" [ref=e1]
+  - link "Tasks" [ref=e2]
+  - link "Sign up" [ref=e3]
+  - link "Upload" [ref=e4]
+  - link "Log in" [ref=e5]
+- main
+  - heading "Log in to Taskboard" [level=1, ref=e6]
+  - form
+    - LabelText
+      - StaticText "Email"
+    - textbox "Email" [ref=e7]: taylor@example.com
+      - StaticText "taylor@example.com"
+    - paragraph
+      - StaticText "These credentials do not match our records."
+    - LabelText
+      - StaticText "Password"
+    - textbox "Password" [ref=e8]
+    - button "Sign in" [ref=e9]
+
+at tests/browser/probes.rs:37:10
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    probes::broken
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 102 filtered out; finished in 5.60s
+
