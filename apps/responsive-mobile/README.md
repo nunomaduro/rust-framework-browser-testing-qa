@@ -2,7 +2,7 @@
 
 A mountain hut's guide that adapts to the window. It uses art direction with `<picture>`, `srcset` and `sizes` that pick an image by width, and lazy images. A trails table turns into cards. Components follow their container rather than the window. Phones get a bottom tab bar, touch-sized targets, and filters in a bottom sheet, while wider screens get header links and a popover. A layout mode follows `matchMedia`, and a reduce-motion setting turns off autoplay, transitions, and smooth scrolling.
 
-The image route records every image the browser asks for, so tests check what each size downloads, not only what it shows. Each test opens its page at its size from the start: `open_at` loads a blank page, resizes, and only then goes to the page.
+The image route records every image the browser asks for, so tests check what each size downloads, not only what it shows. Each test opens its page at its size from the start: it visits a blank page, resizes, and only then goes to the page.
 
 ## What it stresses
 

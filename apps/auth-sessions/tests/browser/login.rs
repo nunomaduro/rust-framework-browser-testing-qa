@@ -4,8 +4,10 @@ use crate::support::*;
 async fn a_user_signs_in(app: Application) {
     user("Taylor", "taylor@example.com").await;
 
-    sign_in_from(&app, "/login", "taylor@example.com", "password")
-        .await
+    app.visit("/login")
+        .fill("email", "taylor@example.com")
+        .fill("password", "password")
+        .press("Sign in")
         .assert_path_is("/dashboard")
         .assert_see_in("#welcome", "Hello, Taylor")
         .assert_see_in("#email", "taylor@example.com")
@@ -19,8 +21,10 @@ async fn a_user_signs_in(app: Application) {
 async fn the_email_matches_without_regard_to_case(app: Application) {
     user("Taylor", "taylor@example.com").await;
 
-    sign_in_from(&app, "/login", "TAYLOR@Example.COM", "password")
-        .await
+    app.visit("/login")
+        .fill("email", "TAYLOR@Example.COM")
+        .fill("password", "password")
+        .press("Sign in")
         .assert_path_is("/dashboard")
         .await;
 }
@@ -29,8 +33,10 @@ async fn the_email_matches_without_regard_to_case(app: Application) {
 async fn the_home_page_greets_a_signed_in_user(app: Application) {
     user("Taylor", "taylor@example.com").await;
 
-    sign_in_from(&app, "/login", "taylor@example.com", "password")
-        .await
+    app.visit("/login")
+        .fill("email", "taylor@example.com")
+        .fill("password", "password")
+        .press("Sign in")
         .click("Home")
         .assert_see_in("#greeting", "Signed in as Taylor")
         .assert_dont_see("browsing as a guest")
@@ -42,7 +48,6 @@ async fn pressing_enter_in_the_password_field_signs_in(app: Application) {
     user("Taylor", "taylor@example.com").await;
 
     app.visit("/login")
-        .await
         .fill("email", "taylor@example.com")
         .fill("password", "password")
         .keys("#password", "Enter")
@@ -55,10 +60,9 @@ async fn typing_the_credentials_key_by_key_signs_in(app: Application) {
     user("Taylor", "taylor@example.com").await;
 
     app.visit("/login")
-        .await
-        .type_slowly("email", "taylor@example.com\t")
+        .type_in_slowly("email", "taylor@example.com\t")
         .assert_focused("#password")
-        .type_slowly("password", "password\n")
+        .type_in_slowly("password", "password\n")
         .assert_path_is("/dashboard")
         .await;
 }
@@ -68,7 +72,6 @@ async fn remember_me_signs_in(app: Application) {
     user("Taylor", "taylor@example.com").await;
 
     app.visit("/login")
-        .await
         .fill("email", "taylor@example.com")
         .fill("password", "password")
         .check("remember")
@@ -84,8 +87,10 @@ async fn remember_me_signs_in(app: Application) {
 async fn is_rejected(app: Application, email: &str, password: &str, field: &str, message: &str) {
     user("Taylor", "taylor@example.com").await;
 
-    sign_in_from(&app, "/login", email, password)
-        .await
+    app.visit("/login")
+        .fill("email", email)
+        .fill("password", password)
+        .press("Sign in")
         .assert_path_is("/login")
         .assert_see_in(&format!("#{field}-error"), message)
         .assert_value("email", email)
@@ -108,7 +113,6 @@ cases!(is_rejected {
 #[laravel::test]
 async fn both_empty_fields_show_both_errors(app: Application) {
     app.visit("/login")
-        .await
         .press("Sign in")
         .assert_see_in("#email-error", "The email field is required.")
         .assert_see_in("#password-error", "The password field is required.")
@@ -119,8 +123,10 @@ async fn both_empty_fields_show_both_errors(app: Application) {
 async fn a_corrected_login_succeeds_after_a_failure(app: Application) {
     user("Taylor", "taylor@example.com").await;
 
-    sign_in_from(&app, "/login", "taylor@example.com", "nope")
-        .await
+    app.visit("/login")
+        .fill("email", "taylor@example.com")
+        .fill("password", "nope")
+        .press("Sign in")
         .assert_see("These credentials do not match our records.")
         .fill("password", "password")
         .press("Sign in")
@@ -131,11 +137,10 @@ async fn a_corrected_login_succeeds_after_a_failure(app: Application) {
 #[laravel::test]
 async fn the_sixth_attempt_in_a_minute_is_throttled(app: Application) {
     user("Taylor", "taylor@example.com").await;
-    let mut page = app.visit("/login").await;
+    let page = app.visit("/login");
 
     for _ in 0..5 {
-        page = page
-            .fill("email", "taylor@example.com")
+        page.fill("email", "taylor@example.com")
             .fill("password", "wrong")
             .press("Sign in")
             .assert_see("These credentials do not match our records.")
@@ -154,11 +159,10 @@ async fn the_sixth_attempt_in_a_minute_is_throttled(app: Application) {
 async fn throttling_counts_each_email_on_its_own(app: Application) {
     user("Taylor", "taylor@example.com").await;
     user("Abigail", "abigail@example.com").await;
-    let mut page = app.visit("/login").await;
+    let page = app.visit("/login");
 
     for _ in 0..5 {
-        page = page
-            .fill("email", "taylor@example.com")
+        page.fill("email", "taylor@example.com")
             .fill("password", "wrong")
             .press("Sign in")
             .assert_see("These credentials do not match our records.")
@@ -178,15 +182,13 @@ async fn throttling_counts_each_email_on_its_own(app: Application) {
 async fn a_same_origin_form_passes_on_its_fetch_metadata(app: Application) {
     user("Taylor", "taylor@example.com").await;
 
-    let page = app
-        .visit("/login")
-        .await
+    app.visit("/login")
         .fill("email", "taylor@example.com")
         .fill("password", "password")
+        .execute("document.querySelector('input[name=_token]').value = 'forged'")
+        .press("Sign in")
+        .assert_see("Hello, Taylor")
         .await;
-    page.script("document.querySelector('input[name=_token]').value = 'forged'").await;
-
-    page.press("Sign in").assert_see("Hello, Taylor").await;
 }
 
 /// The same form, served from `localhost`, posts to `127.0.0.1`: a cross-site request with a forged token.
@@ -194,20 +196,16 @@ async fn a_same_origin_form_passes_on_its_fetch_metadata(app: Application) {
 async fn a_cross_site_form_with_a_forged_token_is_refused(app: Application) {
     user("Taylor", "taylor@example.com").await;
 
-    let page = app.visit("/login").await;
-    let origin = page.script("location.origin").await.as_str().unwrap().to_owned();
-    let page = page
-        .navigate(&format!("{}/login", origin.replace("127.0.0.1", "localhost")))
+    let page = app.visit("/login");
+    let origin: String = page.script("location.origin").await;
+    page.navigate(&format!("{}/login", origin.replace("127.0.0.1", "localhost")))
         .assert_host_is("localhost")
         .fill("email", "taylor@example.com")
         .fill("password", "password")
-        .await;
-    page.script(&format!(
-        "() => {{ const form = document.querySelector('form[action=\"/login\"]'); form.action = '{origin}/login'; form._token.value = 'forged'; }}"
-    ))
-    .await;
-
-    page.press("Sign in")
+        .execute(&format!(
+            "() => {{ const form = document.querySelector('form[action=\"/login\"]'); form.action = '{origin}/login'; form._token.value = 'forged'; }}"
+        ))
+        .press("Sign in")
         .assert_host_is("127.0.0.1")
         .assert_dont_see("Hello, Taylor")
         .assert_title_contains("403")
@@ -222,7 +220,6 @@ async fn acting_as_shows_the_name(app: Application, name: &str) {
 
     app.visit("/dashboard")
         .acting_as(&someone)
-        .await
         .assert_see_in("#welcome", &format!("Hello, {name}"))
         .assert_title("Dashboard")
         .await;
@@ -245,7 +242,6 @@ async fn a_name_with_markup_is_escaped(app: Application) {
 
     app.visit("/dashboard")
         .acting_as(&someone)
-        .await
         .assert_see("<script>window.hacked = true</script>")
         .assert_script("window.hacked === undefined", true)
         .assert_no_javascript_errors()
@@ -259,7 +255,6 @@ async fn acting_as_one_user_does_not_sign_in_another(app: Application) {
 
     app.visit("/dashboard")
         .acting_as(&taylor)
-        .await
         .assert_see("Hello, Taylor")
         .assert_dont_see("Abigail")
         .await;
@@ -271,7 +266,6 @@ async fn acting_as_survives_navigation_between_pages(app: Application) {
 
     app.visit("/")
         .acting_as(&taylor)
-        .await
         .assert_see("Signed in as Taylor")
         .click("Dashboard")
         .assert_see("Hello, Taylor")

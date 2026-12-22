@@ -4,10 +4,11 @@
 use crate::support::*;
 
 async fn sorted_by(app: Application, path: &str, first: [&str; 3], column: &str, sorted: &str) {
-    let page = orders(&app, path).await;
-    let page = page.assert_attribute(&format!("#orders th[data-col={column}]"), "aria-sort", sorted).await;
+    app::seed(37).await.expect("the orders should be seeded");
+    let page = app.visit(path);
+    page.assert_attribute(&format!("#orders th[data-col={column}]"), "aria-sort", sorted).await;
 
-    assert_eq!(&numbers(&page).await[..3], &first);
+    assert_eq!(&page.script::<Vec<String>>(NUMBERS).await[..3], &first);
 }
 
 cases!(sorted_by {
@@ -23,13 +24,14 @@ cases!(sorted_by {
 });
 
 async fn clicking(app: Application, heading: &str, column: &str, times: usize, first: &str, sorted: &str) {
-    let mut page = orders(&app, "/orders").await;
+    app::seed(37).await.expect("the orders should be seeded");
+    let page = app.visit("/orders");
     for _ in 0..times {
-        page = page.click(&format!("#orders th[data-col={column}] a")).assert_see_in(&format!("#orders th[data-col={column}]"), heading).await;
+        page.click(&format!("#orders th[data-col={column}] a")).assert_see_in(&format!("#orders th[data-col={column}]"), heading).await;
     }
-    let page = page.assert_aria_attribute(&format!("#orders th[data-col={column}]"), "sort", sorted).await;
+    page.assert_aria_attribute(&format!("#orders th[data-col={column}]"), "sort", sorted).await;
 
-    assert_eq!(numbers(&page).await[0], first);
+    assert_eq!(page.script::<Vec<String>>(NUMBERS).await[0], first);
 }
 
 cases!(clicking {
@@ -42,8 +44,8 @@ cases!(clicking {
 
 #[laravel::test]
 async fn only_the_sorted_column_has_a_direction(app: Application) {
-    orders(&app, "/orders?sort=total&dir=desc")
-        .await
+    app::seed(37).await.expect("the orders should be seeded");
+    app.visit("/orders?sort=total&dir=desc")
         .assert_count("#orders th[aria-sort=descending]", 1)
         .assert_count("#orders th[aria-sort=none]", 5)
         .assert_count("#orders th[aria-sort=ascending]", 0)
@@ -52,8 +54,8 @@ async fn only_the_sorted_column_has_a_direction(app: Application) {
 
 #[laravel::test]
 async fn sorting_returns_to_the_first_page(app: Application) {
-    orders(&app, "/orders?page=3")
-        .await
+    app::seed(37).await.expect("the orders should be seeded");
+    app.visit("/orders?page=3")
         .assert_see_in("#page-info", "Page 3 of 4")
         .click("#orders th[data-col=total] a")
         .assert_see_in("#page-info", "Page 1 of 4")
@@ -63,38 +65,38 @@ async fn sorting_returns_to_the_first_page(app: Application) {
 
 #[laravel::test]
 async fn sorting_keeps_the_filters(app: Application) {
-    let page = orders(&app, "/orders?status=pending")
-        .await
-        .click("#orders th[data-col=total] a")
+    app::seed(37).await.expect("the orders should be seeded");
+    let page = app.visit("/orders?status=pending");
+    page.click("#orders th[data-col=total] a")
         .assert_query_string_has("status", "pending")
         .assert_query_string_has("sort", "total")
         .assert_count("#orders tbody tr", 9)
         .await;
 
-    assert_eq!(numbers(&page).await[0], "A-1032");
+    assert_eq!(page.script::<Vec<String>>(NUMBERS).await[0], "A-1032");
 }
 
 #[laravel::test]
 async fn the_next_page_keeps_the_sort(app: Application) {
-    let page = orders(&app, "/orders?sort=total&dir=desc")
-        .await
-        .click("#pager a[rel=next]")
+    app::seed(37).await.expect("the orders should be seeded");
+    let page = app.visit("/orders?sort=total&dir=desc");
+    page.click("#pager a[rel=next]")
         .assert_query_string_has("sort", "total")
         .assert_query_string_has("dir", "desc")
         .assert_query_string_has("page", "2")
         .await;
 
-    assert_eq!(numbers(&page).await.len(), 10);
+    assert_eq!(page.script::<Vec<String>>(NUMBERS).await.len(), 10);
 }
 
 /// `#[laravel::query]` drops a value its rules refuse, so a stale or forged link still shows a table.
 async fn falls_back(app: Application, path: &str, column: &str, sorted: &str, first: &str) {
-    let page = orders(&app, path)
-        .await
-        .assert_attribute(&format!("#orders th[data-col={column}]"), "aria-sort", sorted)
+    app::seed(37).await.expect("the orders should be seeded");
+    let page = app.visit(path);
+    page.assert_attribute(&format!("#orders th[data-col={column}]"), "aria-sort", sorted)
         .await;
 
-    assert_eq!(numbers(&page).await[0], first);
+    assert_eq!(page.script::<Vec<String>>(NUMBERS).await[0], first);
 }
 
 cases!(falls_back {

@@ -5,7 +5,6 @@ use crate::support::*;
 
 async fn opens(app: Application, link: &str, path: &str, title: &str) {
     app.visit("/")
-        .await
         .click(link)
         .assert_path_is(path)
         .assert_title(title)
@@ -26,7 +25,6 @@ cases!(opens {
 
 async fn opener(app: Application, link: &str, text: &str) {
     app.visit("/")
-        .await
         .click(link)
         .assert_see_in("#opener", text)
         .await;
@@ -34,7 +32,6 @@ async fn opener(app: Application, link: &str, text: &str) {
 
 async fn tab_count(app: Application, link: &str, count: usize) {
     app.visit("/")
-        .await
         .click(link)
         .assert_tab_count(count)
         .await;
@@ -49,7 +46,6 @@ cases!(tab_count {
 
 async fn first_tab_stays(app: Application, link: &str) {
     app.visit("/")
-        .await
         .click(link)
         .assert_dont_see("This is the home tab.")
         .switch_to_tab(0)
@@ -69,7 +65,6 @@ cases!(first_tab_stays {
 #[laravel::test]
 async fn switching_back_and_forth_keeps_each_tabs_page(app: Application) {
     app.visit("/")
-        .await
         .click("#new-tab")
         .switch_to_tab(0)
         .click("#new-tab-noopener")
@@ -86,7 +81,6 @@ async fn switching_back_and_forth_keeps_each_tabs_page(app: Application) {
 #[laravel::test]
 async fn the_first_tab_keeps_working_after_switching_back(app: Application) {
     app.visit("/")
-        .await
         .click("#new-tab")
         .switch_to_tab(0)
         .click("#same-tab")
@@ -100,7 +94,6 @@ async fn the_first_tab_keeps_working_after_switching_back(app: Application) {
 #[laravel::test]
 async fn each_tab_counts_its_own_visit(app: Application) {
     app.visit("/visits")
-        .await
         .assert_see("Visits in this session: 1")
         .navigate("/")
         .click("#visits-tab")
@@ -118,7 +111,6 @@ async fn each_tab_counts_its_own_visit(app: Application) {
 #[should_panic(expected = "expected a tab at index 1, but 1 tab is open")]
 async fn a_plain_link_leaves_no_second_tab_to_switch_to(app: Application) {
     app.visit("/")
-        .await
         .click("#same-tab")
         .switch_to_tab(1)
         .await;
@@ -133,7 +125,6 @@ cases!(opener {
 
 async fn referrer(app: Application, link: &str, text: &str) {
     app.visit("/")
-        .await
         .click(link)
         .assert_see_in("#referrer", text)
         .await;
@@ -148,7 +139,6 @@ cases!(referrer {
 
 async fn window_name(app: Application, link: &str, text: &str) {
     app.visit("/")
-        .await
         .click(link)
         .assert_see_in("#window-name", text)
         .await;
@@ -162,7 +152,6 @@ cases!(window_name {
 #[laravel::test]
 async fn a_new_tab_starts_its_own_history(app: Application) {
     app.visit("/")
-        .await
         .click("#new-tab")
         .assert_script("history.length", 1)
         .back()
@@ -173,7 +162,6 @@ async fn a_new_tab_starts_its_own_history(app: Application) {
 #[laravel::test]
 async fn a_plain_link_keeps_the_history(app: Application) {
     app.visit("/")
-        .await
         .click("#same-tab")
         .assert_script("history.length", 3)
         .back()
@@ -185,7 +173,6 @@ async fn a_plain_link_keeps_the_history(app: Application) {
 #[laravel::test]
 async fn the_new_tab_can_navigate_on(app: Application) {
     app.visit("/")
-        .await
         .click("#new-tab")
         .click("Back to the reading room")
         .assert_path_is("/")
@@ -198,7 +185,6 @@ async fn the_new_tab_can_navigate_on(app: Application) {
 #[laravel::test]
 async fn a_named_window_is_reused(app: Application) {
     app.visit("/")
-        .await
         .click("#named-target")
         .click("Back to the reading room")
         .switch_to_tab(0)
@@ -212,7 +198,6 @@ async fn a_named_window_is_reused(app: Application) {
 #[laravel::test]
 async fn the_new_tab_shares_the_session(app: Application) {
     app.visit("/visits")
-        .await
         .assert_see("Visits in this session: 1")
         .navigate("/")
         .click("#visits-tab")
@@ -222,12 +207,9 @@ async fn the_new_tab_shares_the_session(app: Application) {
 
 #[laravel::test]
 async fn the_new_tab_shares_cookies_and_storage(app: Application) {
-    let page = app.visit("/").await;
-    page.script(
-        "() => { document.cookie = 'theme=dark; path=/'; localStorage.setItem('draft', 'kept'); }",
-    )
-    .await;
-    page.click("#new-tab")
+    app.visit("/")
+        .execute("() => { document.cookie = 'theme=dark; path=/'; localStorage.setItem('draft', 'kept'); }")
+        .click("#new-tab")
         .assert_script("document.cookie.includes('theme=dark')", true)
         .assert_script("localStorage.getItem('draft')", "kept")
         .await;
@@ -237,7 +219,6 @@ async fn the_new_tab_shares_cookies_and_storage(app: Application) {
 #[laravel::test]
 async fn the_next_test_starts_in_one_fresh_tab(app: Application) {
     app.visit("/")
-        .await
         .assert_script("history.length", 2)
         .assert_script("window.name", "")
         .assert_see("This is the home tab.")
@@ -245,7 +226,7 @@ async fn the_next_test_starts_in_one_fresh_tab(app: Application) {
 }
 
 async fn link_target(app: Application, link: &str, target: Option<&str>, rel: Option<&str>) {
-    let page = app.visit("/").await;
+    let page = app.visit("/");
 
     assert_eq!(page.attribute(link, "target").await.as_deref(), target);
     assert_eq!(page.attribute(link, "rel").await.as_deref(), rel);
@@ -266,7 +247,6 @@ cases!(link_target {
 #[laravel::test]
 async fn refreshing_the_new_tab_keeps_it(app: Application) {
     app.visit("/")
-        .await
         .click("#new-tab")
         .refresh()
         .assert_path_is("/articles/1")
@@ -277,7 +257,6 @@ async fn refreshing_the_new_tab_keeps_it(app: Application) {
 #[laravel::test]
 async fn refreshing_the_counter_tab_counts_on(app: Application) {
     app.visit("/")
-        .await
         .click("#visits-tab")
         .assert_see("Visits in this session: 1")
         .refresh()
@@ -288,7 +267,6 @@ async fn refreshing_the_counter_tab_counts_on(app: Application) {
 #[laravel::test]
 async fn a_new_tab_opened_twice_moves_the_test_twice(app: Application) {
     app.visit("/")
-        .await
         .click("#new-tab")
         .click("Back to the reading room")
         .click("#new-tab-noopener")
@@ -301,7 +279,6 @@ async fn a_new_tab_opened_twice_moves_the_test_twice(app: Application) {
 #[laravel::test]
 async fn the_new_tab_can_open_the_frames_page(app: Application) {
     app.visit("/")
-        .await
         .click("#new-tab")
         .navigate("/frames")
         .assert_see_in("#messages", "same (127.0.0.1): ready")
@@ -311,7 +288,6 @@ async fn the_new_tab_can_open_the_frames_page(app: Application) {
 #[laravel::test]
 async fn a_new_tab_reports_no_console_noise(app: Application) {
     app.visit("/")
-        .await
         .click("#new-tab")
         .assert_see("Article 1")
         .assert_no_javascript_errors()
@@ -321,7 +297,6 @@ async fn a_new_tab_reports_no_console_noise(app: Application) {
 
 async fn back_link(app: Application, link: &str) {
     app.visit("/")
-        .await
         .click(link)
         .assert_see_link("Back to the reading room")
         .click("Back to the reading room")

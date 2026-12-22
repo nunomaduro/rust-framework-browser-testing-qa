@@ -3,7 +3,6 @@ use crate::support::*;
 #[laravel::test]
 async fn a_flashed_message_shows_once(app: Application) {
     app.visit("/flash")
-        .await
         .assert_path_is("/")
         .assert_see_in("[role=status]", "This message shows once.")
         .refresh()
@@ -15,7 +14,6 @@ async fn a_flashed_message_shows_once(app: Application) {
 #[laravel::test]
 async fn a_flashed_message_is_gone_after_navigating(app: Application) {
     app.visit("/flash")
-        .await
         .assert_see("This message shows once.")
         .click("Notes")
         .assert_dont_see("This message shows once.")
@@ -27,10 +25,11 @@ async fn a_flashed_message_is_gone_after_navigating(app: Application) {
 /// The dashboard counts the visits of this session: each refresh adds one.
 async fn counts_visits(app: Application, refreshes: usize) {
     let taylor = user("Taylor", "taylor@example.com").await;
-    let mut page = app.visit("/dashboard").acting_as(&taylor).await.assert_see("Visits this session: 1").await;
+    let page = app.visit("/dashboard").acting_as(&taylor);
+    page.assert_see("Visits this session: 1").await;
 
     for _ in 0..refreshes {
-        page = page.refresh().await;
+        page.refresh().await;
     }
 
     page.assert_see_in("#visits", &format!("Visits this session: {}", refreshes + 1)).await;
@@ -51,7 +50,6 @@ async fn the_visit_count_survives_other_pages(app: Application) {
 
     app.visit("/dashboard")
         .acting_as(&taylor)
-        .await
         .click("Profile")
         .click("Dashboard")
         .click("Password")
@@ -64,8 +62,10 @@ async fn the_visit_count_survives_other_pages(app: Application) {
 async fn signing_out_and_in_again_starts_a_new_count(app: Application) {
     user("Taylor", "taylor@example.com").await;
 
-    sign_in_from(&app, "/login", "taylor@example.com", "password")
-        .await
+    app.visit("/login")
+        .fill("email", "taylor@example.com")
+        .fill("password", "password")
+        .press("Sign in")
         .refresh()
         .assert_see("Visits this session: 2")
         .press("Sign out")
@@ -80,25 +80,23 @@ async fn signing_out_and_in_again_starts_a_new_count(app: Application) {
 #[laravel::test]
 async fn each_test_starts_with_a_fresh_session(app: Application) {
     app.visit("/notes")
-        .await
         .assert_see("0 notes in this session")
         .assert_count("#notes li", 0)
         .await;
 }
 
 async fn adds_notes(app: Application, notes: &[&str]) {
-    let mut page = app.visit("/notes").await;
+    let page = app.visit("/notes");
 
     for note in notes {
-        page = page.fill("note", note).press("Add note").assert_see("Note added.").await;
+        page.fill("note", note).press("Add note").assert_see("Note added.").await;
     }
 
-    page = page
-        .assert_see(&format!("{} notes in this session", notes.len()))
+    page.assert_see(&format!("{} notes in this session", notes.len()))
         .assert_count("#notes li", notes.len())
         .await;
     for note in notes {
-        page = page.assert_see_in("#notes", note).await;
+        page.assert_see_in("#notes", note).await;
     }
 }
 
@@ -114,10 +112,8 @@ cases!(adds_notes {
 
 #[laravel::test]
 async fn notes_keep_their_order(app: Application) {
-    let page = app
-        .visit("/notes")
-        .await
-        .fill("note", "first")
+    let page = app.visit("/notes");
+    page.fill("note", "first")
         .press("Add note")
         .fill("note", "second")
         .press("Add note")
@@ -132,7 +128,6 @@ async fn notes_keep_their_order(app: Application) {
 #[laravel::test]
 async fn notes_survive_navigation_and_reloads(app: Application) {
     app.visit("/notes")
-        .await
         .fill("note", "Keep me")
         .press("Add note")
         .click("Home")
@@ -146,7 +141,6 @@ async fn notes_survive_navigation_and_reloads(app: Application) {
 #[laravel::test]
 async fn clearing_notes_empties_the_list(app: Application) {
     app.visit("/notes")
-        .await
         .fill("note", "One")
         .press("Add note")
         .fill("note", "Two")
@@ -161,7 +155,6 @@ async fn clearing_notes_empties_the_list(app: Application) {
 
 async fn note_is_rejected(app: Application, note: &str, message: &str) {
     app.visit("/notes")
-        .await
         .fill("note", note)
         .press("Add note")
         .assert_see_in("#note-error", message)
@@ -180,7 +173,6 @@ async fn notes_survive_signing_in(app: Application) {
     user("Taylor", "taylor@example.com").await;
 
     app.visit("/notes")
-        .await
         .fill("note", "Before login")
         .press("Add note")
         .navigate("/login")
@@ -198,7 +190,6 @@ async fn signing_out_forgets_the_notes(app: Application) {
 
     app.visit("/notes")
         .acting_as(&taylor)
-        .await
         .fill("note", "Private")
         .press("Add note")
         .press("Sign out")

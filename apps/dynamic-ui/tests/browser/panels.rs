@@ -3,7 +3,6 @@ use crate::support::*;
 #[laravel::test]
 async fn the_first_tab_starts_selected(app: Application) {
     app.visit("/tabs")
-        .await
         .assert_aria_attribute("#tab-overview", "selected", "true")
         .assert_aria_attribute("#tab-specs", "selected", "false")
         .assert_visible("#panel-overview")
@@ -18,7 +17,6 @@ async fn the_first_tab_starts_selected(app: Application) {
 async fn selects_tab(app: Application, tab: &str, text: &str) {
     let id = tab.to_lowercase();
     app.visit("/tabs")
-        .await
         .click(tab)
         .assert_aria_attribute(&format!("#tab-{id}"), "selected", "true")
         .assert_visible(&format!("#panel-{id}"))
@@ -38,7 +36,6 @@ cases!(selects_tab {
 /// A fragment in the URL opens that tab on load.
 async fn opens_tab_from_fragment(app: Application, fragment: &str, text: &str) {
     app.visit(&format!("/tabs#{fragment}"))
-        .await
         .assert_fragment_is(fragment)
         .assert_aria_attribute(&format!("#tab-{fragment}"), "selected", "true")
         .assert_see(text)
@@ -53,7 +50,6 @@ cases!(opens_tab_from_fragment {
 #[laravel::test]
 async fn an_unknown_fragment_keeps_the_first_tab(app: Application) {
     app.visit("/tabs#pricing")
-        .await
         .assert_aria_attribute("#tab-overview", "selected", "true")
         .assert_fragment_is("pricing")
         .await;
@@ -62,7 +58,6 @@ async fn an_unknown_fragment_keeps_the_first_tab(app: Application) {
 /// Arrow, Home, and End keys move between tabs.
 async fn moves_with_keys(app: Application, keys: &[&str], selected: &str) {
     app.visit("/tabs")
-        .await
         .keys("#tab-overview", keys)
         .assert_aria_attribute(&format!("#tab-{selected}"), "selected", "true")
         .assert_focused(&format!("#tab-{selected}"))
@@ -81,7 +76,6 @@ cases!(moves_with_keys {
 #[laravel::test]
 async fn loading_more_reviews_appends_items(app: Application) {
     app.visit("/tabs")
-        .await
         .click("Reviews")
         .assert_count("#reviews li", 0)
         .press("Load more reviews")
@@ -94,15 +88,17 @@ async fn loading_more_reviews_appends_items(app: Application) {
 
 #[laravel::test]
 async fn a_hidden_panels_button_cannot_be_clicked_until_shown(app: Application) {
-    let page = app.visit("/tabs").await.assert_missing("#load-reviews").await;
-
-    page.click("Reviews").press("Load more reviews").assert_see("Review 1").await;
+    app.visit("/tabs")
+        .assert_missing("#load-reviews")
+        .click("Reviews")
+        .press("Load more reviews")
+        .assert_see("Review 1")
+        .await;
 }
 
 #[laravel::test]
 async fn the_modal_starts_closed(app: Application) {
     app.visit("/modal")
-        .await
         .assert_missing("#dialog")
         .assert_see_in("#result", "No answer yet")
         .assert_dont_see("Are you sure?")
@@ -112,7 +108,6 @@ async fn the_modal_starts_closed(app: Application) {
 #[laravel::test]
 async fn opening_the_modal_focuses_its_field(app: Application) {
     app.visit("/modal")
-        .await
         .press("Delete account")
         .assert_visible("#dialog")
         .assert_see("Are you sure?")
@@ -123,7 +118,8 @@ async fn opening_the_modal_focuses_its_field(app: Application) {
 
 /// The confirm button enables only when the typed text is exactly `DELETE`.
 async fn confirm_button(app: Application, typed: &str, enabled: bool) {
-    let page = app.visit("/modal").await.press("Delete account").fill("confirm-text", typed);
+    let page = app.visit("/modal");
+    page.press("Delete account").fill("confirm-text", typed).await;
     if enabled {
         page.assert_button_enabled("#confirm").await;
     } else {
@@ -141,9 +137,8 @@ cases!(confirm_button {
 #[laravel::test]
 async fn confirming_closes_the_modal(app: Application) {
     app.visit("/modal")
-        .await
         .press("Delete account")
-        .type_slowly("confirm-text", "DELETE")
+        .type_in_slowly("confirm-text", "DELETE")
         .click("#confirm")
         .assert_missing("#dialog")
         .assert_see_in("#result", "Account deleted")
@@ -153,7 +148,6 @@ async fn confirming_closes_the_modal(app: Application) {
 #[laravel::test]
 async fn cancelling_closes_the_modal(app: Application) {
     app.visit("/modal")
-        .await
         .press("Delete account")
         .press("Keep my account")
         .assert_missing("#dialog")
@@ -164,7 +158,6 @@ async fn cancelling_closes_the_modal(app: Application) {
 #[laravel::test]
 async fn escape_dismisses_the_modal(app: Application) {
     app.visit("/modal")
-        .await
         .press("Delete account")
         .keys("#confirm-text", "Escape")
         .assert_missing("#dialog")
@@ -175,7 +168,6 @@ async fn escape_dismisses_the_modal(app: Application) {
 #[laravel::test]
 async fn reopening_the_modal_clears_the_field(app: Application) {
     app.visit("/modal")
-        .await
         .press("Delete account")
         .fill("confirm-text", "DELETE")
         .press("Keep my account")
@@ -188,7 +180,6 @@ async fn reopening_the_modal_clears_the_field(app: Application) {
 #[laravel::test]
 async fn the_accordion_starts_closed(app: Application) {
     app.visit("/accordion")
-        .await
         .assert_see("0 open")
         .assert_count(".answer:not([hidden])", 0)
         .assert_dont_see("Ships in 2 days.")
@@ -198,7 +189,6 @@ async fn the_accordion_starts_closed(app: Application) {
 /// Opening one question shows its answer.
 async fn opens_question(app: Application, question: &str, index: usize, answer: &str) {
     app.visit("/accordion")
-        .await
         .press(question)
         .assert_aria_attribute(&format!("#question-{index}"), "expanded", "true")
         .assert_visible(&format!("#answer-{index}"))
@@ -216,7 +206,6 @@ cases!(opens_question {
 #[laravel::test]
 async fn opening_another_question_closes_the_first(app: Application) {
     app.visit("/accordion")
-        .await
         .press("Shipping")
         .press("Returns")
         .assert_aria_attribute("#question-1", "expanded", "false")
@@ -229,7 +218,6 @@ async fn opening_another_question_closes_the_first(app: Application) {
 #[laravel::test]
 async fn pressing_an_open_question_closes_it(app: Application) {
     app.visit("/accordion")
-        .await
         .press("Warranty")
         .press("Warranty")
         .assert_missing("#answer-3")
@@ -240,7 +228,6 @@ async fn pressing_an_open_question_closes_it(app: Application) {
 #[laravel::test]
 async fn several_open_when_allowed(app: Application) {
     app.visit("/accordion")
-        .await
         .check("multiple")
         .press("Shipping")
         .press("Returns")
@@ -253,7 +240,6 @@ async fn several_open_when_allowed(app: Application) {
 #[laravel::test]
 async fn native_details_open_on_click(app: Application) {
     app.visit("/accordion")
-        .await
         .assert_attribute_missing("#more", "open")
         .click("More details")
         .assert_see("Hidden by the browser until opened.")
@@ -264,7 +250,6 @@ async fn native_details_open_on_click(app: Application) {
 #[laravel::test]
 async fn a_closed_details_hides_its_content(app: Application) {
     app.visit("/accordion")
-        .await
         .assert_dont_see("Hidden by the browser until opened.")
         .assert_missing("#more p")
         .await;
@@ -275,9 +260,9 @@ async fn a_closed_details_hides_its_content(app: Application) {
 /// it again.
 #[laravel::test]
 async fn a_click_survives_a_re_render_of_its_element(app: Application) {
-    let page = app.visit("/accordion").await;
-    page.script("() => { new MutationObserver((records) => { for (const { target } of records) { if (!target.hasAttribute('data-laravel-browser') || target.dataset.replaced) continue; const fresh = target.cloneNode(true); fresh.removeAttribute('data-laravel-browser'); fresh.dataset.replaced = 'yes'; setTimeout(() => target.replaceWith(fresh), 0); } }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['data-laravel-browser'] }); }")
+    app.visit("/accordion")
+        .execute("() => { new MutationObserver((records) => { for (const { target } of records) { if (!target.hasAttribute('data-laravel-browser') || target.dataset.replaced) continue; const fresh = target.cloneNode(true); fresh.removeAttribute('data-laravel-browser'); fresh.dataset.replaced = 'yes'; setTimeout(() => target.replaceWith(fresh), 0); } }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['data-laravel-browser'] }); }")
+        .click("More details")
+        .assert_attribute("#more", "open", "")
         .await;
-
-    page.click("More details").assert_attribute("#more", "open", "").await;
 }

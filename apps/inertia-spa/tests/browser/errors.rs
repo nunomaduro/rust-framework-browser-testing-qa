@@ -2,7 +2,6 @@ use crate::support::*;
 
 async fn not_found(app: Application, path: &str) {
     app.visit(path)
-        .await
         .assert_see_in("#status", "404")
         .assert_title("Error 404 - Tasks")
         .assert_see_link("Back home")
@@ -21,7 +20,6 @@ cases!(not_found {
 #[laravel::test]
 async fn the_error_page_links_back_home(app: Application) {
     app.visit("/nope")
-        .await
         .click("Back home")
         .assert_path_is("/")
         .assert_see("2 open, 1 done")
@@ -30,15 +28,18 @@ async fn the_error_page_links_back_home(app: Application) {
 
 #[laravel::test]
 async fn a_client_side_visit_to_a_missing_task_shows_the_error_component(app: Application) {
-    let page = mark(app.visit("/tasks").await).await;
-
-    page.click("A missing task").assert_see_in("#status", "404").assert_path_is("/tasks/999").assert_same_document().await;
+    app.visit("/tasks")
+        .execute("window.marker = 'kept'")
+        .click("A missing task")
+        .assert_see_in("#status", "404")
+        .assert_path_is("/tasks/999")
+        .assert_script("window.marker", "kept")
+        .await;
 }
 
 #[laravel::test]
 async fn pages_log_nothing_to_the_console(app: Application) {
     app.visit("/")
-        .await
         .click("Tasks")
         .click("Water the plants")
         .assert_see_in("#history", "Viewed")

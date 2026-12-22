@@ -2,11 +2,8 @@ use crate::support::*;
 
 /// The layout follows the viewport's width.
 async fn layout(app: Application, width: u32, height: u32, wide: bool) {
-    let page = app
-        .visit("/responsive")
-        .await
-        .resize(width, height)
-        .assert_see_in("#size", &format!("{width}x{height}"));
+    let page = app.visit("/responsive");
+    page.resize(width, height).assert_see_in("#size", &format!("{width}x{height}")).await;
     if wide {
         page.assert_visible("#wide").assert_missing("#narrow").assert_missing("#hamburger").await;
     } else {
@@ -26,7 +23,6 @@ cases!(layout {
 #[laravel::test]
 async fn the_hamburger_opens_the_drawer(app: Application) {
     app.visit("/responsive")
-        .await
         .resize(375, 667)
         .assert_missing("#drawer")
         .press("Menu")
@@ -41,7 +37,6 @@ async fn the_hamburger_opens_the_drawer(app: Application) {
 #[laravel::test]
 async fn the_hamburger_cannot_be_pressed_on_a_wide_screen(app: Application) {
     app.visit("/responsive")
-        .await
         .resize(1280, 800)
         .assert_missing("#hamburger")
         .resize(375, 667)
@@ -53,7 +48,6 @@ async fn the_hamburger_cannot_be_pressed_on_a_wide_screen(app: Application) {
 #[laravel::test]
 async fn resizing_back_and_forth(app: Application) {
     app.visit("/responsive")
-        .await
         .resize(375, 667)
         .assert_visible("#narrow")
         .resize(1280, 800)
@@ -66,7 +60,6 @@ async fn resizing_back_and_forth(app: Application) {
 #[laravel::test]
 async fn the_viewport_size_survives_a_reload(app: Application) {
     app.visit("/responsive")
-        .await
         .resize(500, 600)
         .refresh()
         .assert_see_in("#size", "500x600")
@@ -76,8 +69,8 @@ async fn the_viewport_size_survives_a_reload(app: Application) {
 
 #[laravel::test]
 async fn each_test_starts_with_the_default_viewport(app: Application) {
-    let page = app.visit("/responsive").await;
-    let width = page.script("innerWidth").await;
+    let page = app.visit("/responsive");
+    let width: u64 = page.script("innerWidth").await;
 
-    assert!(width.as_u64().unwrap() > 600, "the default viewport is {width} wide");
+    assert!(width > 600, "the default viewport is {width} wide");
 }

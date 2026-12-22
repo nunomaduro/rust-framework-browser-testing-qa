@@ -6,7 +6,6 @@ use crate::support::*;
 #[laravel::test]
 async fn english_is_the_default(app: Application) {
     app.visit("/")
-        .await
         .assert_attribute(":is(html)", "lang", "en")
         .assert_attribute(":is(html)", "dir", "ltr")
         .assert_title("Concerts")
@@ -18,12 +17,11 @@ async fn english_is_the_default(app: Application) {
 /// language never decides.
 #[laravel::test]
 async fn the_test_browser_sends_no_language(app: Application) {
-    app.visit("/").await.assert_see_nothing_in("#accept-language").await;
+    app.visit("/").assert_see_nothing_in("#accept-language").await;
 }
 
 async fn switches(app: Application, lang: &str, title: &str, book: &str, dir: &str) {
     app.visit("/")
-        .await
         .select("locale", lang)
         .click("#switch")
         .assert_path_is("/")
@@ -45,7 +43,6 @@ cases!(switches {
 #[laravel::test]
 async fn the_choice_follows_you_to_other_pages(app: Application) {
     app.visit("/")
-        .await
         .select("locale", "de")
         .click("#switch")
         .click("#nav-book")
@@ -60,7 +57,6 @@ async fn the_choice_follows_you_to_other_pages(app: Application) {
 #[laravel::test]
 async fn switching_returns_to_the_page_you_were_on(app: Application) {
     app.visit("/book")
-        .await
         .select("locale", "fr")
         .click("#switch")
         .assert_path_is("/book")
@@ -70,8 +66,10 @@ async fn switching_returns_to_the_page_you_were_on(app: Application) {
 
 #[laravel::test]
 async fn switching_back_to_english(app: Application) {
-    open_in(&app, "ar", "/")
-        .await
+    app.visit("/?lang=ar")
+        .assert_attribute(":is(html)", "lang", "ar")
+        .assert_path_is("/")
+        .assert_query_string_missing("lang")
         .select("locale", "en")
         .click("#switch")
         .assert_attribute(":is(html)", "dir", "ltr")
@@ -82,7 +80,6 @@ async fn switching_back_to_english(app: Application) {
 
 async fn query(app: Application, lang: &str, title: &str) {
     app.visit(&format!("/book?lang={lang}"))
-        .await
         .assert_title(title)
         .assert_path_is("/book")
         .assert_query_string_missing("lang")
@@ -98,8 +95,10 @@ cases!(query {
 
 #[laravel::test]
 async fn an_unknown_language_in_a_link_is_ignored(app: Application) {
-    open_in(&app, "de", "/")
-        .await
+    app.visit("/?lang=de")
+        .assert_attribute(":is(html)", "lang", "de")
+        .assert_path_is("/")
+        .assert_query_string_missing("lang")
         .navigate("/?lang=xx")
         .assert_attribute(":is(html)", "lang", "de")
         .assert_query_string_missing("lang")
@@ -109,8 +108,10 @@ async fn an_unknown_language_in_a_link_is_ignored(app: Application) {
 /// The select only lists the five languages, so the test sends another one with a script.
 #[laravel::test]
 async fn switching_to_an_unknown_language_is_refused_in_the_current_one(app: Application) {
-    open_in(&app, "fr", "/")
-        .await
+    app.visit("/?lang=fr")
+        .assert_attribute(":is(html)", "lang", "fr")
+        .assert_path_is("/")
+        .assert_query_string_missing("lang")
         .assert_script("(() => { const option = new Option('Klingon', 'tlh'); document.getElementById('locale').add(option); option.selected = true; return true; })()", true)
         .click("#switch")
         .assert_see_in("#locale-error", "La langue choisie n'est pas disponible.")
@@ -119,7 +120,7 @@ async fn switching_to_an_unknown_language_is_refused_in_the_current_one(app: App
 }
 
 async fn cookie(app: Application, lang: &str, title: &str) {
-    app.visit("/").cookie("locale", lang).await.assert_attribute(":is(html)", "lang", lang).assert_title(title).await;
+    app.visit("/").cookie("locale", lang).assert_attribute(":is(html)", "lang", lang).assert_title(title).await;
 }
 
 cases!(cookie {
@@ -131,7 +132,6 @@ cases!(cookie {
 async fn a_choice_beats_the_cookie(app: Application) {
     app.visit("/")
         .cookie("locale", "de")
-        .await
         .select("locale", "pl")
         .click("#switch")
         .assert_attribute(":is(html)", "lang", "pl")
@@ -142,11 +142,11 @@ async fn a_choice_beats_the_cookie(app: Application) {
 
 #[laravel::test]
 async fn an_unknown_cookie_falls_back_to_english(app: Application) {
-    app.visit("/").cookie("locale", "xx").await.assert_attribute(":is(html)", "lang", "en").await;
+    app.visit("/").cookie("locale", "xx").assert_attribute(":is(html)", "lang", "en").await;
 }
 
 async fn footer(app: Application, lang: &str, text: &str) {
-    open_in(&app, lang, "/").await.assert_see_in("#footer", text).await;
+    app.visit(&format!("/?lang={lang}")).assert_attribute(":is(html)", "lang", lang).assert_path_is("/").assert_query_string_missing("lang").assert_see_in("#footer", text).await;
 }
 
 cases!(footer {
@@ -159,8 +159,12 @@ cases!(footer {
 
 #[laravel::test]
 async fn the_switcher_names_each_language_in_itself(app: Application) {
-    let page = open_in(&app, "de", "/").await;
-    let names = page.script("[...document.querySelectorAll('#locale option')].map((option) => option.textContent).join(', ')").await;
+    let names: String = app.visit("/?lang=de")
+        .assert_attribute(":is(html)", "lang", "de")
+        .assert_path_is("/")
+        .assert_query_string_missing("lang")
+        .script("[...document.querySelectorAll('#locale option')].map((option) => option.textContent).join(', ')")
+        .await;
 
     assert_eq!(names, "English, Français, Deutsch, Polski, العربية");
 }

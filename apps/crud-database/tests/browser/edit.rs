@@ -6,7 +6,6 @@ async fn the_edit_form_holds_the_books_values(app: Application) {
     let cosmos = &books[2];
 
     app.visit(&format!("/books/{}/edit", cosmos.id))
-        .await
         .assert_value("title", "Cosmos")
         .assert_selected("author_id", &cosmos.author_id.to_string())
         .assert_radio_selected("genre", "science")
@@ -22,7 +21,6 @@ async fn saves(app: Application, field: &str, value: &str, shown_in: &str) {
     let cosmos = &books[2];
 
     app.visit(&format!("/books/{}/edit", cosmos.id))
-        .await
         .fill(field, value)
         .press("Save changes")
         .assert_path_is(&format!("/books/{}", cosmos.id))
@@ -44,7 +42,6 @@ async fn keeping_the_same_title_is_allowed(app: Application) {
     let books = catalogue().await;
 
     app.visit(&format!("/books/{}/edit", books[2].id))
-        .await
         .fill("pages", "397")
         .press("Save changes")
         .assert_see("Changes saved.")
@@ -57,7 +54,6 @@ async fn another_books_title_is_rejected(app: Application) {
     let books = catalogue().await;
 
     app.visit(&format!("/books/{}/edit", books[2].id))
-        .await
         .fill("title", "Orlando")
         .press("Save changes")
         .assert_path_is(&format!("/books/{}/edit", books[2].id))
@@ -73,7 +69,6 @@ async fn changing_the_genre_saves_it(app: Application) {
     let books = catalogue().await;
 
     app.visit(&format!("/books/{}/edit", books[2].id))
-        .await
         .radio("genre", "history")
         .assert_radio_selected("genre", "history")
         .press("Save changes")
@@ -86,7 +81,6 @@ async fn changing_the_author_moves_the_book(app: Application) {
     let books = catalogue().await;
 
     app.visit(&format!("/books/{}/edit", books[2].id))
-        .await
         .select("author_id", "Virginia Woolf")
         .press("Save changes")
         .assert_see_in("#author", "Virginia Woolf")
@@ -100,7 +94,6 @@ async fn edit_is_rejected(app: Application, field: &str, value: &str, message: &
     let books = catalogue().await;
 
     app.visit(&format!("/books/{}/edit", books[2].id))
-        .await
         .fill(field, value)
         .press("Save changes")
         .assert_see_in(&format!("#{field}-error"), message)
@@ -119,7 +112,6 @@ async fn a_rejected_edit_keeps_the_other_values(app: Application) {
     let books = catalogue().await;
 
     app.visit(&format!("/books/{}/edit", books[2].id))
-        .await
         .fill("title", "")
         .fill("pages", "450")
         .press("Save changes")
@@ -135,7 +127,6 @@ async fn an_edit_changes_only_its_own_row(app: Application) {
     let books = catalogue().await;
 
     app.visit(&format!("/books/{}/edit", books[2].id))
-        .await
         .fill("pages", "999")
         .press("Save changes")
         .assert_see_in("#pages", "999")

@@ -5,7 +5,6 @@ async fn the_page_starts_empty(app: Application) {
     let _disks = disks();
 
     app.visit("/documents")
-        .await
         .assert_see_in("#count", "0 documents")
         .assert_see_in("#selected", "0 selected")
         .assert_attribute("#files", "multiple", "")
@@ -17,7 +16,6 @@ async fn uploads(app: Application, file: &str, kind: &str) {
     let _disks = disks();
 
     app.visit("/documents")
-        .await
         .attach("files", fixture(file))
         .assert_see_in("#selected", "1 selected")
         .press("Upload")
@@ -40,8 +38,7 @@ async fn several_files_upload_in_one_submission(app: Application) {
     let _disks = disks();
 
     app.visit("/documents")
-        .await
-        .attach_files("files", [fixture("report.pdf"), fixture("avatar.png"), fixture("anim.gif")])
+        .attach("files", [fixture("report.pdf"), fixture("avatar.png"), fixture("anim.gif")])
         .assert_see_in("#selected", "3 selected")
         .press("Upload")
         .assert_see_in("[role=status]", "Uploaded 3 files.")
@@ -57,7 +54,6 @@ async fn uploads_accumulate_across_submissions(app: Application) {
     let _disks = disks();
 
     app.visit("/documents")
-        .await
         .attach("files", fixture("report.pdf"))
         .press("Upload")
         .attach("files", fixture("avatar.png"))
@@ -75,7 +71,6 @@ async fn the_size_shows_in_bytes(app: Application) {
     let _disks = disks();
 
     app.visit("/documents")
-        .await
         .attach("files", fixture("report.pdf"))
         .press("Upload")
         .assert_see_in("@document-1", "45 bytes")
@@ -87,7 +82,6 @@ async fn uploading_nothing_is_rejected(app: Application) {
     let _disks = disks();
 
     app.visit("/documents")
-        .await
         .press("Upload")
         .assert_present("#files-error")
         .assert_see_in("#count", "0 documents")
@@ -99,7 +93,6 @@ async fn rejects(app: Application, file: &str, message: &str) {
     let _disks = disks();
 
     app.visit("/documents")
-        .await
         .attach("files", fixture(file))
         .press("Upload")
         .assert_see_in("#files-0-error", message)
@@ -120,7 +113,6 @@ async fn a_rejected_upload_keeps_the_earlier_documents(app: Application) {
     let _disks = disks();
 
     app.visit("/documents")
-        .await
         .attach("files", fixture("report.pdf"))
         .press("Upload")
         .attach("files", fixture("notes.txt"))
@@ -135,7 +127,6 @@ async fn attaching_again_replaces_the_chosen_file(app: Application) {
     let _disks = disks();
 
     app.visit("/documents")
-        .await
         .attach("files", fixture("report.pdf"))
         .attach("files", fixture("avatar.png"))
         .assert_see_in("#selected", "1 selected")
@@ -150,7 +141,6 @@ async fn counts_choice(app: Application, file: &str) {
     let _disks = disks();
 
     app.visit("/documents")
-        .await
         .attach("files", fixture(file))
         .assert_see_in("#selected", "1 selected")
         .assert_script("document.getElementById('files').files[0].name", file)
@@ -169,7 +159,6 @@ async fn documents_survive_a_reload(app: Application) {
     let _disks = disks();
 
     app.visit("/documents")
-        .await
         .attach("files", fixture("report.pdf"))
         .press("Upload")
         .refresh()
@@ -183,7 +172,6 @@ async fn an_upload_with_an_apostrophe_keeps_its_name(app: Application) {
     let _disks = disks();
 
     app.visit("/documents")
-        .await
         .attach("files", fixture("Taylor's photo.PNG"))
         .press("Upload")
         .assert_see_in("@document-1", "Taylor's photo.PNG")
@@ -196,7 +184,6 @@ async fn uploads_two(app: Application, first: &str, second: &str) {
     let _disks = disks();
 
     app.visit("/documents")
-        .await
         .attach("files", fixture(first))
         .press("Upload")
         .attach("files", fixture(second))

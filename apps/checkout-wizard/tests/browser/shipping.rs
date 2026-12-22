@@ -2,8 +2,11 @@ use crate::support::*;
 
 #[laravel::test]
 async fn shipping_starts_with_standard_delivery(app: Application) {
-    account(&app)
-        .await
+    app.visit("/checkout/account")
+        .fill("name", "Taylor")
+        .fill("email", "taylor@example.com")
+        .press("Continue")
+        .assert_path_is("/checkout/shipping")
         .assert_radio_selected("method", "standard")
         .assert_selected("country", "")
         .assert_not_checked("gift")
@@ -11,8 +14,11 @@ async fn shipping_starts_with_standard_delivery(app: Application) {
 }
 
 async fn rejects(app: Application, address: &str, postcode: &str, country: &str, field: &str, message: &str) {
-    account(&app)
-        .await
+    app.visit("/checkout/account")
+        .fill("name", "Taylor")
+        .fill("email", "taylor@example.com")
+        .press("Continue")
+        .assert_path_is("/checkout/shipping")
         .fill("address", address)
         .fill("postcode", postcode)
         .select("country", country)
@@ -39,8 +45,11 @@ cases!(rejects {
 
 /// Postcodes are uppercased before they are checked and kept.
 async fn accepts_postcode(app: Application, typed: &str, stored: &str) {
-    account(&app)
-        .await
+    app.visit("/checkout/account")
+        .fill("name", "Taylor")
+        .fill("email", "taylor@example.com")
+        .press("Continue")
+        .assert_path_is("/checkout/shipping")
         .fill("address", "1 Main Street")
         .fill("postcode", typed)
         .select("country", "uk")
@@ -61,8 +70,18 @@ cases!(accepts_postcode {
 
 #[laravel::test]
 async fn shipping_answers_survive_going_back(app: Application) {
-    shipped(&app, "jp", "express", true)
-        .await
+    app.visit("/checkout/account")
+        .fill("name", "Taylor")
+        .fill("email", "taylor@example.com")
+        .press("Continue")
+        .assert_path_is("/checkout/shipping")
+        .fill("address", "1 Main Street")
+        .fill("postcode", "1000-001")
+        .select("country", "jp")
+        .radio("method", "express")
+        .check("gift")
+        .press("Continue")
+        .assert_path_is("/checkout/payment")
         .click("Back")
         .assert_path_is("/checkout/shipping")
         .assert_value("address", "1 Main Street")
@@ -74,8 +93,11 @@ async fn shipping_answers_survive_going_back(app: Application) {
 
 #[laravel::test]
 async fn a_rejected_step_keeps_the_delivery_and_gift(app: Application) {
-    account(&app)
-        .await
+    app.visit("/checkout/account")
+        .fill("name", "Taylor")
+        .fill("email", "taylor@example.com")
+        .press("Continue")
+        .assert_path_is("/checkout/shipping")
         .radio("method", "pickup")
         .check("gift")
         .press("Continue")

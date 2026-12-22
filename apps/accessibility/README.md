@@ -10,7 +10,7 @@ Widgets built for keyboards and screen readers: a skip link, a modal dialog that
 - live regions that wait empty, polite and assertive messages from `fetch`, and a counted log of their changes
 - a form filled in with the keyboard alone, and an error summary that takes the focus
 
-To press keys wherever the focus already is, the tests use `keys(":focus", ...)`, through `press_keys` in `tests/browser/support.rs`.
+To press keys wherever the focus already is, the tests use `keys(":focus", ...)`.
 
 ## Running
 

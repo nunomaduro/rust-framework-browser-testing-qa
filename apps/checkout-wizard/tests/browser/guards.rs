@@ -2,11 +2,23 @@ use crate::support::*;
 
 /// A step ahead of the first unfinished one sends the user back to it.
 async fn sends_back(app: Application, finished: usize, path: &str, lands: &str) {
-    let page = match finished {
-        0 => app.visit("/checkout/account").await,
-        1 => account(&app).await,
-        _ => shipped(&app, "pt", "standard", false).await,
-    };
+    let page = app.visit("/checkout/account");
+    if finished >= 1 {
+        page.fill("name", "Taylor")
+            .fill("email", "taylor@example.com")
+            .press("Continue")
+            .assert_path_is("/checkout/shipping")
+            .await;
+    }
+    if finished >= 2 {
+        page.fill("address", "1 Main Street")
+            .fill("postcode", "1000-001")
+            .select("country", "pt")
+            .radio("method", "standard")
+            .press("Continue")
+            .assert_path_is("/checkout/payment")
+            .await;
+    }
 
     page.navigate(path)
         .assert_path_is(lands)
@@ -25,8 +37,17 @@ cases!(sends_back {
 
 /// Steps already finished, and the current one, stay open.
 async fn allows(app: Application, path: &str, title: &str) {
-    shipped(&app, "pt", "standard", false)
-        .await
+    app.visit("/checkout/account")
+        .fill("name", "Taylor")
+        .fill("email", "taylor@example.com")
+        .press("Continue")
+        .assert_path_is("/checkout/shipping")
+        .fill("address", "1 Main Street")
+        .fill("postcode", "1000-001")
+        .select("country", "pt")
+        .radio("method", "standard")
+        .press("Continue")
+        .assert_path_is("/checkout/payment")
         .navigate(path)
         .assert_path_is(path)
         .assert_title(title)
@@ -42,8 +63,11 @@ cases!(allows {
 
 #[laravel::test]
 async fn a_step_a_user_hasnt_reached_has_no_link(app: Application) {
-    account(&app)
-        .await
+    app.visit("/checkout/account")
+        .fill("name", "Taylor")
+        .fill("email", "taylor@example.com")
+        .press("Continue")
+        .assert_path_is("/checkout/shipping")
         .assert_see_in("@step-payment", "Payment")
         .assert_not_present("[data-test=step-payment] a")
         .assert_not_present("[data-test=step-review] a")
@@ -52,12 +76,10 @@ async fn a_step_a_user_hasnt_reached_has_no_link(app: Application) {
 
 #[laravel::test]
 async fn confirming_without_the_steps_is_sent_back(app: Application) {
-    let page = app.visit("/checkout/account").await;
     // A forged confirm form, as a user who saved the review page might send...
-    page.script("() => { const f = document.querySelector('form[action=\"/checkout/reset\"]'); f.action = '/checkout/confirm'; f.insertAdjacentHTML('beforeend', '<input name=terms value=yes>'); }")
-        .await;
-
-    page.press("Start over")
+    app.visit("/checkout/account")
+        .execute("() => { const f = document.querySelector('form[action=\"/checkout/reset\"]'); f.action = '/checkout/confirm'; f.insertAdjacentHTML('beforeend', '<input name=terms value=yes>'); }")
+        .press("Start over")
         .assert_path_is("/checkout/account")
         .assert_see("Finish this step first.")
         .await;
@@ -66,7 +88,6 @@ async fn confirming_without_the_steps_is_sent_back(app: Application) {
 #[laravel::test]
 async fn each_test_starts_a_fresh_checkout(app: Application) {
     app.visit("/checkout/review")
-        .await
         .assert_path_is("/checkout/account")
         .assert_value("name", "")
         .await;
@@ -74,13 +95,27 @@ async fn each_test_starts_a_fresh_checkout(app: Application) {
 
 #[laravel::test]
 async fn an_unknown_order_is_not_found(app: Application) {
-    app.visit("/orders/1001").await.assert_title_contains("404").await;
+    app.visit("/orders/1001").assert_title_contains("404").await;
 }
 
 /// After the review is reached, every step stays open.
 async fn reviewed_allows(app: Application, path: &str, title: &str) {
-    reviewed(&app, "pt", "standard", false)
-        .await
+    app.visit("/checkout/account")
+        .fill("name", "Taylor")
+        .fill("email", "taylor@example.com")
+        .press("Continue")
+        .assert_path_is("/checkout/shipping")
+        .fill("address", "1 Main Street")
+        .fill("postcode", "1000-001")
+        .select("country", "pt")
+        .radio("method", "standard")
+        .press("Continue")
+        .assert_path_is("/checkout/payment")
+        .radio("pay_with", "card")
+        .fill("card", "4242424242424242")
+        .fill("expiry", "12/30")
+        .press("Review order")
+        .assert_path_is("/checkout/review")
         .navigate(path)
         .assert_path_is(path)
         .assert_title(title)
@@ -97,8 +132,11 @@ cases!(reviewed_allows {
 
 #[laravel::test]
 async fn a_failed_step_doesnt_unlock_the_next(app: Application) {
-    account(&app)
-        .await
+    app.visit("/checkout/account")
+        .fill("name", "Taylor")
+        .fill("email", "taylor@example.com")
+        .press("Continue")
+        .assert_path_is("/checkout/shipping")
         .press("Continue")
         .assert_present("#address-error")
         .navigate("/checkout/payment")

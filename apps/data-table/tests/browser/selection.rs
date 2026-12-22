@@ -5,8 +5,8 @@ use crate::support::*;
 
 #[laravel::test]
 async fn nothing_is_selected_at_first(app: Application) {
-    orders(&app, "/orders")
-        .await
+    app::seed(37).await.expect("the orders should be seeded");
+    app.visit("/orders")
         .assert_not_checked("#select-all")
         .assert_script("document.getElementById('select-all').indeterminate", false)
         .assert_missing("#bulk")
@@ -15,8 +15,8 @@ async fn nothing_is_selected_at_first(app: Application) {
 
 #[laravel::test]
 async fn one_row_makes_select_all_indeterminate(app: Application) {
-    orders(&app, "/orders")
-        .await
+    app::seed(37).await.expect("the orders should be seeded");
+    app.visit("/orders")
         .check(&select_box("A-1001"))
         .assert_indeterminate("#select-all")
         .assert_visible("#bulk")
@@ -27,9 +27,10 @@ async fn one_row_makes_select_all_indeterminate(app: Application) {
 }
 
 async fn some_rows(app: Application, numbers: &[&str], count: &str, total: &str) {
-    let mut page = orders(&app, "/orders").await;
+    app::seed(37).await.expect("the orders should be seeded");
+    let page = app.visit("/orders");
     for number in numbers {
-        page = page.check(&select_box(number)).await;
+        page.check(&select_box(number)).await;
     }
     page.assert_see_in("#selected-count", count)
         .assert_see_in("#selected-total", total)
@@ -45,9 +46,10 @@ cases!(some_rows {
 
 #[laravel::test]
 async fn every_row_checks_select_all(app: Application) {
-    let mut page = orders(&app, "/orders").await;
+    app::seed(37).await.expect("the orders should be seeded");
+    let page = app.visit("/orders");
     for number in 1001..=1010 {
-        page = page.check(&select_box(&format!("A-{number}"))).await;
+        page.check(&select_box(&format!("A-{number}"))).await;
     }
     page.assert_checked("#select-all")
         .assert_script("document.getElementById('select-all').indeterminate", false)
@@ -58,8 +60,8 @@ async fn every_row_checks_select_all(app: Application) {
 
 #[laravel::test]
 async fn select_all_selects_the_page(app: Application) {
-    orders(&app, "/orders")
-        .await
+    app::seed(37).await.expect("the orders should be seeded");
+    app.visit("/orders")
         .check("#select-all")
         .assert_count(".row-select:checked", 10)
         .assert_count("tr.selected", 10)
@@ -69,8 +71,8 @@ async fn select_all_selects_the_page(app: Application) {
 
 #[laravel::test]
 async fn select_all_from_indeterminate_selects_everything(app: Application) {
-    orders(&app, "/orders")
-        .await
+    app::seed(37).await.expect("the orders should be seeded");
+    app.visit("/orders")
         .check(&select_box("A-1003"))
         .assert_indeterminate("#select-all")
         .click("#select-all")
@@ -81,8 +83,8 @@ async fn select_all_from_indeterminate_selects_everything(app: Application) {
 
 #[laravel::test]
 async fn unchecking_select_all_clears_the_page(app: Application) {
-    orders(&app, "/orders")
-        .await
+    app::seed(37).await.expect("the orders should be seeded");
+    app.visit("/orders")
         .check("#select-all")
         .uncheck("#select-all")
         .assert_count(".row-select:checked", 0)
@@ -92,8 +94,8 @@ async fn unchecking_select_all_clears_the_page(app: Application) {
 
 #[laravel::test]
 async fn unchecking_the_last_row_hides_the_bar(app: Application) {
-    orders(&app, "/orders")
-        .await
+    app::seed(37).await.expect("the orders should be seeded");
+    app.visit("/orders")
         .check(&select_box("A-1004"))
         .uncheck(&select_box("A-1004"))
         .assert_missing("#bulk")
@@ -104,8 +106,8 @@ async fn unchecking_the_last_row_hides_the_bar(app: Application) {
 
 #[laravel::test]
 async fn unchecking_one_of_all_makes_it_indeterminate(app: Application) {
-    orders(&app, "/orders")
-        .await
+    app::seed(37).await.expect("the orders should be seeded");
+    app.visit("/orders")
         .check("#select-all")
         .uncheck(&select_box("A-1005"))
         .assert_indeterminate("#select-all")
@@ -115,8 +117,8 @@ async fn unchecking_one_of_all_makes_it_indeterminate(app: Application) {
 
 #[laravel::test]
 async fn clear_selection_empties_it(app: Application) {
-    orders(&app, "/orders")
-        .await
+    app::seed(37).await.expect("the orders should be seeded");
+    app.visit("/orders")
         .check(&select_box("A-1001"))
         .check(&select_box("A-1002"))
         .press("Clear selection")
@@ -127,8 +129,8 @@ async fn clear_selection_empties_it(app: Application) {
 
 #[laravel::test]
 async fn space_toggles_a_focused_row(app: Application) {
-    orders(&app, "/orders")
-        .await
+    app::seed(37).await.expect("the orders should be seeded");
+    app.visit("/orders")
         .keys(&select_box("A-1002"), " ")
         .assert_checked(&select_box("A-1002"))
         .assert_see_in("#selected-count", "1 selected")
@@ -139,8 +141,8 @@ async fn space_toggles_a_focused_row(app: Application) {
 
 #[laravel::test]
 async fn shift_down_extends_the_selection(app: Application) {
-    orders(&app, "/orders")
-        .await
+    app::seed(37).await.expect("the orders should be seeded");
+    app.visit("/orders")
         .keys(&select_box("A-1003"), ["Shift+ArrowDown", "Shift+ArrowDown"])
         .assert_checked(&select_box("A-1003"))
         .assert_checked(&select_box("A-1004"))
@@ -153,8 +155,8 @@ async fn shift_down_extends_the_selection(app: Application) {
 
 #[laravel::test]
 async fn shift_up_extends_the_selection_upward(app: Application) {
-    orders(&app, "/orders")
-        .await
+    app::seed(37).await.expect("the orders should be seeded");
+    app.visit("/orders")
         .keys(&select_box("A-1003"), "Shift+ArrowUp")
         .assert_checked(&select_box("A-1002"))
         .assert_checked(&select_box("A-1003"))
@@ -164,8 +166,8 @@ async fn shift_up_extends_the_selection_upward(app: Application) {
 
 #[laravel::test]
 async fn shift_down_stops_at_the_last_row(app: Application) {
-    orders(&app, "/orders")
-        .await
+    app::seed(37).await.expect("the orders should be seeded");
+    app.visit("/orders")
         .keys(&select_box("A-1010"), "Shift+ArrowDown")
         .assert_not_checked(&select_box("A-1010"))
         .assert_focused(&select_box("A-1010"))
@@ -174,8 +176,8 @@ async fn shift_down_stops_at_the_last_row(app: Application) {
 
 #[laravel::test]
 async fn the_selection_ends_with_the_page(app: Application) {
-    orders(&app, "/orders")
-        .await
+    app::seed(37).await.expect("the orders should be seeded");
+    app.visit("/orders")
         .check(&select_box("A-1001"))
         .click("Next")
         .click("Previous")

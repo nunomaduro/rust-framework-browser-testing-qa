@@ -21,7 +21,7 @@ cargo test --test browser
 
 The suite has 117 tests.
 
-Inertia saves scroll positions a moment after a scroll, so `scroll_to` in `tests/browser/support.rs` waits until the history entry has them before the test moves on. "Load more" leaves out `preserveUrl`: with it, Inertia 3.12 kept the first page's props in the history entry, so going back showed ten entries again.
+Inertia saves scroll positions a moment after a scroll, so a test that scrolls asserts that the history entry has them (`history.state.documentScrollPosition` or `history.state.scrollRegions`) before it moves on. "Load more" leaves out `preserveUrl`: with it, Inertia 3.12 kept the first page's props in the history entry, so going back showed ten entries again.
 
 ## Framework regressions
 

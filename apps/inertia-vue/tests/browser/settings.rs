@@ -6,7 +6,6 @@ use crate::support::*;
 #[laravel::test]
 async fn the_form_starts_from_the_saved_settings(app: Application) {
     app.visit("/settings")
-        .await
         .assert_value("name", "Ada")
         .assert_radio_selected("theme", "light")
         .assert_value("font_size", "16")
@@ -23,7 +22,6 @@ async fn the_form_starts_from_the_saved_settings(app: Application) {
 async fn the_name_is_trimmed_as_its_typed(app: Application) {
     let journal = journal(&app);
     app.visit("/settings")
-        .await
         .fill("name", "  Grace  ")
         .assert_see_in("#name-preview", "[Grace]")
         .press("Save settings")
@@ -34,7 +32,7 @@ async fn the_name_is_trimmed_as_its_typed(app: Application) {
 }
 
 async fn names(app: Application, name: &str, error: &str) {
-    app.visit("/settings").await.fill("name", name).press("Save settings").assert_see_in("#name-error", error).await;
+    app.visit("/settings").fill("name", name).press("Save settings").assert_see_in("#name-error", error).await;
 }
 
 cases!(names {
@@ -46,7 +44,6 @@ cases!(names {
 async fn themes(app: Application, theme: &str) {
     let journal = journal(&app);
     app.visit("/settings")
-        .await
         .radio("theme", theme)
         .press("Save settings")
         .assert_see_in("#saved", &format!(", {theme},"))
@@ -64,7 +61,6 @@ cases!(themes {
 async fn font_sizes(app: Application, size: &str) {
     let journal = journal(&app);
     app.visit("/settings")
-        .await
         .fill("font_size", size)
         .assert_see_in("#font-size-value", &format!("{size}px"))
         .press("Save settings")
@@ -81,7 +77,6 @@ cases!(font_sizes {
 
 async fn digests(app: Application, digest: &str) {
     app.visit("/settings")
-        .await
         .select("digest", digest)
         .press("Save settings")
         .assert_see_in("#saved", &format!("px, {digest},"))
@@ -95,14 +90,14 @@ cases!(digests {
 });
 
 async fn topics(app: Application, check: &[&str], uncheck: &[&str], outcome: Result<&str, &str>) {
-    let mut page = app.visit("/settings").await;
+    let page = app.visit("/settings");
     for topic in check {
-        page = page.check(topic).await;
+        page.check(topic).await;
     }
     for topic in uncheck {
-        page = page.uncheck(topic).await;
+        page.uncheck(topic).await;
     }
-    let page = page.press("Save settings").await;
+    page.press("Save settings").await;
 
     match outcome {
         Ok(saved) => page.assert_see_in("#saved", saved).await,
@@ -119,8 +114,8 @@ cases!(topics {
 
 async fn newsletter(app: Application, on: bool) {
     let journal = journal(&app);
-    let page = app.visit("/settings").await;
-    let page = if on { page.check("newsletter").await } else { page.check("newsletter").uncheck("newsletter").await };
+    let page = app.visit("/settings");
+    if on { page.check("newsletter").await } else { page.check("newsletter").uncheck("newsletter").await };
 
     page.press("Save settings")
         .assert_see_in("#saved", &format!("newsletter {}", if on { "on" } else { "off" }))
@@ -136,8 +131,7 @@ cases!(newsletter {
 #[laravel::test]
 async fn a_lazy_field_updates_once_it_changes(app: Application) {
     app.visit("/settings")
-        .await
-        .type_slowly("bio", "Birder")
+        .type_in_slowly("bio", "Birder")
         .assert_see_nothing_in("#bio-preview")
         .click("#name")
         .assert_see_in("#bio-preview", "Birder")
@@ -149,7 +143,6 @@ async fn a_filled_lazy_field_updates_once_it_loses_focus(app: Application) {
     // A `change` event would update the preview before `fill` returns, since Vue renders in a
     // microtask...
     app.visit("/settings")
-        .await
         .fill("bio", "Filled in")
         .assert_see_nothing_in("#bio-preview")
         .click("#name")
@@ -160,20 +153,19 @@ async fn a_filled_lazy_field_updates_once_it_loses_focus(app: Application) {
 /// The assertions find the checkbox by its label's text, as `check` does...
 #[laravel::test]
 async fn a_checked_box_found_by_its_label_is_checked(app: Application) {
-    app.visit("/settings").await.assert_checked("[name=topics][value=birds]").assert_checked("Birds").await;
+    app.visit("/settings").assert_checked("[name=topics][value=birds]").assert_checked("Birds").await;
 }
 
 /// ...so a checked box fails `assert_not_checked`, rather than passing it as the label would.
 #[laravel::test]
 #[should_panic(expected = "not to be checked")]
 async fn a_checked_box_found_by_its_label_fails_assert_not_checked(app: Application) {
-    app.visit("/settings").await.assert_checked("[name=topics][value=birds]").assert_not_checked("Birds").await;
+    app.visit("/settings").assert_checked("[name=topics][value=birds]").assert_not_checked("Birds").await;
 }
 
 #[laravel::test]
 async fn saving_makes_the_form_clean_again(app: Application) {
     app.visit("/settings")
-        .await
         .radio("theme", "dark")
         .assert_see_in("#dirty", "Unsaved changes")
         .press("Save settings")
@@ -185,7 +177,6 @@ async fn saving_makes_the_form_clean_again(app: Application) {
 #[laravel::test]
 async fn saved_settings_survive_a_reload(app: Application) {
     app.visit("/settings")
-        .await
         .fill("name", "Grace")
         .radio("theme", "sepia")
         .select("digest", "daily")
@@ -204,7 +195,6 @@ async fn saved_settings_survive_a_reload(app: Application) {
 #[laravel::test]
 async fn a_rejected_save_keeps_every_field(app: Application) {
     app.visit("/settings")
-        .await
         .fill("name", "")
         .radio("theme", "dark")
         .check("Plants")

@@ -4,7 +4,7 @@ One long sign-up form with every kind of field and rule, a page of disabled and 
 
 ## What it stresses
 
-- `fill`, `type_text`, `append`, `select` (single and multiple), `check`, `radio`, and `clear`
+- `fill`, `type_in`, `append`, `select` (single and multiple), `check`, `radio`, and `clear`
 - server-side errors next to each field, with old input kept
 - disabled, read-only, and indeterminate fields
 - two forms on one page keeping their errors apart

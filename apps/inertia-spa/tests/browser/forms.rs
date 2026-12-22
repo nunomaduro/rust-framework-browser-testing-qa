@@ -3,7 +3,6 @@ use crate::support::*;
 #[laravel::test]
 async fn the_form_starts_empty(app: Application) {
     app.visit("/tasks/create")
-        .await
         .assert_value("title", "")
         .assert_selected("priority", "normal")
         .assert_see_in("#preview", "Preview: (untitled)")
@@ -14,8 +13,7 @@ async fn the_form_starts_empty(app: Application) {
 #[laravel::test]
 async fn the_preview_follows_the_title(app: Application) {
     app.visit("/tasks/create")
-        .await
-        .type_slowly("title", "Ship")
+        .type_in_slowly("title", "Ship")
         .assert_see_in("#preview", "Preview: Ship")
         .fill("title", "Ship it")
         .assert_see_in("#preview", "Preview: Ship it")
@@ -24,9 +22,9 @@ async fn the_preview_follows_the_title(app: Application) {
 
 /// A valid task lands on the list with a toast, in the same document.
 async fn creates(app: Application, title: &str, priority: &str) {
-    let page = mark(app.visit("/tasks/create").await).await;
-
-    page.fill("title", title)
+    app.visit("/tasks/create")
+        .execute("window.marker = 'kept'")
+        .fill("title", title)
         .select("priority", priority)
         .press("Create task")
         .assert_path_is("/tasks")
@@ -34,7 +32,7 @@ async fn creates(app: Application, title: &str, priority: &str) {
         .assert_see_in("#count", "4 tasks")
         .assert_see_in("@task-4", title)
         .assert_see_in("@task-4", priority)
-        .assert_same_document()
+        .assert_script("window.marker", "kept")
         .await;
 }
 
@@ -54,7 +52,6 @@ cases!(creates {
 #[laravel::test]
 async fn a_new_task_has_its_notes(app: Application) {
     app.visit("/tasks/create")
-        .await
         .fill("title", "With notes")
         .fill("notes", "Remember the milk")
         .press("Create task")
@@ -67,9 +64,9 @@ async fn a_new_task_has_its_notes(app: Application) {
 
 /// An invalid task stays on the form with the error, keeping the input and the document.
 async fn rejects(app: Application, title: &str, priority: &str, field: &str, message: &str) {
-    let page = mark(app.visit("/tasks/create").await).await;
-
-    page.fill("title", title)
+    app.visit("/tasks/create")
+        .execute("window.marker = 'kept'")
+        .fill("title", title)
         .select("priority", priority)
         .press("Create task")
         .assert_see_in(&format!("#{field}-error"), message)
@@ -77,7 +74,7 @@ async fn rejects(app: Application, title: &str, priority: &str, field: &str, mes
         .assert_value("title", title)
         .assert_selected("priority", priority)
         .assert_button_enabled("Create task")
-        .assert_same_document()
+        .assert_script("window.marker", "kept")
         .await;
 }
 
@@ -95,7 +92,6 @@ cases!(rejects {
 #[laravel::test]
 async fn long_notes_are_rejected(app: Application) {
     app.visit("/tasks/create")
-        .await
         .fill("title", "Verbose")
         .fill("notes", &"n".repeat(201))
         .press("Create task")
@@ -106,7 +102,6 @@ async fn long_notes_are_rejected(app: Application) {
 #[laravel::test]
 async fn two_errors_show_together(app: Application) {
     app.visit("/tasks/create")
-        .await
         .select("priority", "urgent")
         .press("Create task")
         .assert_present("#title-error")
@@ -118,7 +113,6 @@ async fn two_errors_show_together(app: Application) {
 #[laravel::test]
 async fn fixing_the_error_creates_the_task(app: Application) {
     app.visit("/tasks/create")
-        .await
         .press("Create task")
         .assert_present("#title-error")
         .fill("title", "Fixed")
@@ -131,7 +125,6 @@ async fn fixing_the_error_creates_the_task(app: Application) {
 #[laravel::test]
 async fn clear_resets_the_form(app: Application) {
     app.visit("/tasks/create")
-        .await
         .fill("title", "Something")
         .select("priority", "high")
         .fill("notes", "Some notes")
@@ -145,7 +138,6 @@ async fn clear_resets_the_form(app: Application) {
 #[laravel::test]
 async fn pressing_enter_submits_the_form(app: Application) {
     app.visit("/tasks/create")
-        .await
         .fill("title", "By keyboard")
         .keys("#title", "Enter")
         .assert_path_is("/tasks")
@@ -156,7 +148,6 @@ async fn pressing_enter_submits_the_form(app: Application) {
 #[laravel::test]
 async fn back_after_creating_returns_to_an_empty_form(app: Application) {
     app.visit("/tasks/create")
-        .await
         .fill("title", "Then back")
         .press("Create task")
         .assert_path_is("/tasks")
@@ -167,12 +158,11 @@ async fn back_after_creating_returns_to_an_empty_form(app: Application) {
 
 #[laravel::test]
 async fn the_button_shows_saving_while_the_request_runs(app: Application) {
-    let page = app.visit("/tasks/create").await.fill("title", "Slow network").await;
-    // Hold every Inertia request for a moment, so the processing state is visible...
-    page.script("() => { const send = XMLHttpRequest.prototype.send; XMLHttpRequest.prototype.send = function (...args) { setTimeout(() => send.apply(this, args), 600); }; const fetch = window.fetch; window.fetch = (...args) => new Promise((resolve) => setTimeout(() => resolve(fetch(...args)), 600)); }")
-        .await;
-
-    page.press("Create task")
+    app.visit("/tasks/create")
+        .fill("title", "Slow network")
+        // Hold every Inertia request for a moment, so the processing state is visible...
+        .execute("() => { const send = XMLHttpRequest.prototype.send; XMLHttpRequest.prototype.send = function (...args) { setTimeout(() => send.apply(this, args), 600); }; const fetch = window.fetch; window.fetch = (...args) => new Promise((resolve) => setTimeout(() => resolve(fetch(...args)), 600)); }")
+        .press("Create task")
         .assert_button_disabled("Saving…")
         .assert_see("Created “Slow network”.")
         .await;
@@ -181,7 +171,6 @@ async fn the_button_shows_saving_while_the_request_runs(app: Application) {
 #[laravel::test]
 async fn clear_empties_a_react_controlled_field(app: Application) {
     app.visit("/tasks/create")
-        .await
         .fill("title", "Something")
         .assert_see_in("#preview", "Preview: Something")
         .clear("title")
@@ -192,7 +181,6 @@ async fn clear_empties_a_react_controlled_field(app: Application) {
 #[laravel::test]
 async fn replacing_a_react_controlled_field_updates_its_state(app: Application) {
     app.visit("/tasks/create")
-        .await
         .fill("title", "First")
         .fill("title", "Second")
         .assert_see_in("#preview", "Preview: Second")

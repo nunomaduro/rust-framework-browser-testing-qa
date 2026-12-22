@@ -2,26 +2,16 @@
 
 use crate::support::*;
 
-async fn newsletter(app: &Application, mail: &MailFake) -> (Page, String) {
-    let ada = user("Ada", "ada@example.com", true).await;
-    let page = app
-        .visit("/dashboard")
-        .acting_as(&ada)
-        .await
-        .press("Send me the newsletter")
-        .assert_see("The newsletter is on its way.")
-        .await;
-    let link = unsubscribe_link(mail);
-
-    (page, link)
-}
-
 #[laravel::test]
 async fn the_link_in_the_newsletter_unsubscribes(app: Application) {
     let mail = mail::fake();
 
-    let (page, _) = newsletter(&app, &mail).await;
-    open_email(page, &latest_html::<Newsletter>(&mail))
+    let ada = user("Ada", "ada@example.com", true).await;
+    let page = app.visit("/dashboard").acting_as(&ada);
+    page.press("Send me the newsletter")
+        .assert_see("The newsletter is on its way.")
+        .await;
+    page.navigate(&email_page(&latest_html::<Newsletter>(&mail)))
         .assert_see("This month's news, Ada")
         .click("Unsubscribe")
         .assert_title("Unsubscribed")
@@ -35,7 +25,12 @@ async fn the_link_in_the_newsletter_unsubscribes(app: Application) {
 async fn a_guest_unsubscribes_without_signing_in(app: Application) {
     let mail = mail::fake();
 
-    let (page, link) = newsletter(&app, &mail).await;
+    let ada = user("Ada", "ada@example.com", true).await;
+    let page = app.visit("/dashboard").acting_as(&ada);
+    page.press("Send me the newsletter")
+        .assert_see("The newsletter is on its way.")
+        .await;
+    let link = unsubscribe_link(&mail);
     page.press("Sign out")
         .navigate(&link)
         .assert_see_in("#bye", "You're unsubscribed, Ada.")
@@ -47,7 +42,12 @@ async fn a_guest_unsubscribes_without_signing_in(app: Application) {
 async fn tolerated(app: Application, tamper: fn(&str) -> String) {
     let mail = mail::fake();
 
-    let (page, link) = newsletter(&app, &mail).await;
+    let ada = user("Ada", "ada@example.com", true).await;
+    let page = app.visit("/dashboard").acting_as(&ada);
+    page.press("Send me the newsletter")
+        .assert_see("The newsletter is on its way.")
+        .await;
+    let link = unsubscribe_link(&mail);
     page.navigate(&tamper(&link))
         .assert_see_in("#bye", "You're unsubscribed, Ada.")
         .await;
@@ -63,7 +63,12 @@ cases!(tolerated {
 async fn refused(app: Application, tamper: fn(&str) -> String) {
     let mail = mail::fake();
 
-    let (page, link) = newsletter(&app, &mail).await;
+    let ada = user("Ada", "ada@example.com", true).await;
+    let page = app.visit("/dashboard").acting_as(&ada);
+    page.press("Send me the newsletter")
+        .assert_see("The newsletter is on its way.")
+        .await;
+    let link = unsubscribe_link(&mail);
     page.navigate(&tamper(&link))
         .assert_title("Link problem")
         .assert_see_in("#reason", "This link is invalid.")
@@ -84,7 +89,12 @@ cases!(refused {
 async fn the_link_never_expires(app: Application) {
     let mail = mail::fake();
 
-    let (page, link) = newsletter(&app, &mail).await;
+    let ada = user("Ada", "ada@example.com", true).await;
+    let page = app.visit("/dashboard").acting_as(&ada);
+    page.press("Send me the newsletter")
+        .assert_see("The newsletter is on its way.")
+        .await;
+    let link = unsubscribe_link(&mail);
     app.travel(400.days());
     page.navigate(&path_of(&link)).assert_see_in("#bye", "You're unsubscribed").await;
 }
@@ -93,6 +103,12 @@ async fn the_link_never_expires(app: Application) {
 async fn the_link_has_no_expiry(app: Application) {
     let mail = mail::fake();
 
-    let (_, link) = newsletter(&app, &mail).await;
+    let ada = user("Ada", "ada@example.com", true).await;
+    app.visit("/dashboard")
+        .acting_as(&ada)
+        .press("Send me the newsletter")
+        .assert_see("The newsletter is on its way.")
+        .await;
+    let link = unsubscribe_link(&mail);
     assert!(!link.contains("expires="), "{link}");
 }

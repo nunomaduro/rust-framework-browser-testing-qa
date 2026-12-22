@@ -5,7 +5,6 @@ use crate::support::*;
 
 async fn starts_clean(app: Application) {
     app.visit("/isolation")
-        .await
         .assert_see_in("#views", "1")
         .assert_see_in("#theme", "none")
         .assert_dont_see_in("#cookies", "theme")
@@ -51,8 +50,8 @@ cases!(starts_clean {
 
 /// Noisy pages, interleaved with the clean rows, so the console of one never reaches another.
 async fn noisy_then_clean(app: Application, page: &str) {
-    app.visit("/isolation").await.assert_no_console_logs().assert_no_javascript_errors().await;
-    app.visit(&format!("/console/{page}")).await.assert_see_in("#page", page).await;
+    app.visit("/isolation").assert_no_console_logs().assert_no_javascript_errors().await;
+    app.visit(&format!("/console/{page}")).assert_see_in("#page", page).await;
 }
 
 cases!(noisy_then_clean {
@@ -69,10 +68,9 @@ cases!(noisy_then_clean {
 
 #[laravel::test]
 async fn visits_in_one_test_share_cookies_and_the_session(app: Application) {
-    app.visit("/isolation").await.press("Leave a mess").await;
+    app.visit("/isolation").press("Leave a mess").await;
 
     app.visit("/isolation")
-        .await
         .assert_see_in("#views", "2")
         .assert_see_in("#theme", "dark")
         .assert_see_in("#local", "draft")
@@ -81,10 +79,10 @@ async fn visits_in_one_test_share_cookies_and_the_session(app: Application) {
 
 #[laravel::test]
 async fn a_preset_cookie_is_only_for_its_test(app: Application) {
-    app.visit("/isolation").cookie("theme", "contrast").await.assert_see_in("#theme", "contrast").await;
+    app.visit("/isolation").cookie("theme", "contrast").assert_see_in("#theme", "contrast").await;
 }
 
 #[laravel::test]
 async fn the_session_starts_empty(app: Application) {
-    app.visit("/isolation").await.assert_see_in("#views", "1").refresh().refresh().assert_see_in("#views", "3").await;
+    app.visit("/isolation").assert_see_in("#views", "1").refresh().refresh().assert_see_in("#views", "3").await;
 }

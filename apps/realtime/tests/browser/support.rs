@@ -1,19 +1,7 @@
 use std::sync::Arc;
 
 pub use app::Hub;
-pub use laravel::testing::Page;
 pub use laravel::testing::prelude::*;
-
-/// Join the chat as `name` and wait for the page's live connection.
-pub async fn join(app: &Application, name: &str) -> Page {
-    app.visit("/")
-        .await
-        .fill("name", name)
-        .press("Join")
-        .assert_path_is("/chat")
-        .assert_data_attribute("#connection", "state", "live")
-        .await
-}
 
 /// The test's hub, which the test reads and acts on as the server would.
 pub fn hub(app: &Application) -> Arc<Hub> {

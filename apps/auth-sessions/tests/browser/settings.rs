@@ -5,7 +5,6 @@ async fn renames(app: Application, name: &str) {
 
     app.visit("/settings/profile")
         .acting_as(&taylor)
-        .await
         .assert_value("name", "Taylor")
         .fill("name", name)
         .press("Save profile")
@@ -31,7 +30,6 @@ async fn rename_is_rejected(app: Application, name: &str, message: &str) {
 
     app.visit("/settings/profile")
         .acting_as(&taylor)
-        .await
         .fill("name", name)
         .press("Save profile")
         .assert_see_in("#name-error", message)
@@ -53,7 +51,6 @@ async fn a_rejected_name_keeps_what_the_user_typed(app: Application) {
 
     app.visit("/settings/profile")
         .acting_as(&taylor)
-        .await
         .fill("name", "T")
         .press("Save profile")
         .assert_value("name", "T")
@@ -66,7 +63,6 @@ async fn renaming_changes_the_database_row(app: Application) {
 
     app.visit("/settings/profile")
         .acting_as(&taylor)
-        .await
         .fill("name", "Otwell")
         .press("Save profile")
         .assert_see("Profile saved.")
@@ -76,21 +72,15 @@ async fn renaming_changes_the_database_row(app: Application) {
     assert_eq!(row.name, "Otwell");
 }
 
-async fn change_password(page: Page, current: &str, new: &str, confirmation: &str) -> Page {
-    page.fill("current_password", current)
-        .fill("password", new)
-        .fill("password_confirmation", confirmation)
-        .press("Change password")
-        .await
-}
-
 #[laravel::test]
 async fn a_user_changes_their_password_and_signs_in_with_it(app: Application) {
     let taylor = user("Taylor", "taylor@example.com").await;
-    let page = app.visit("/settings/password").acting_as(&taylor).await;
-
-    change_password(page, "password", "new-password", "new-password")
-        .await
+    app.visit("/settings/password")
+        .acting_as(&taylor)
+        .fill("current_password", "password")
+        .fill("password", "new-password")
+        .fill("password_confirmation", "new-password")
+        .press("Change password")
         .assert_see_in("[role=status]", "Password changed.")
         .press("Sign out")
         .navigate("/login")
@@ -107,10 +97,12 @@ async fn a_user_changes_their_password_and_signs_in_with_it(app: Application) {
 #[laravel::test]
 async fn changing_the_password_keeps_this_browser_signed_in(app: Application) {
     let taylor = user("Taylor", "taylor@example.com").await;
-    let page = app.visit("/settings/password").acting_as(&taylor).await;
-
-    change_password(page, "password", "new-password", "new-password")
-        .await
+    app.visit("/settings/password")
+        .acting_as(&taylor)
+        .fill("current_password", "password")
+        .fill("password", "new-password")
+        .fill("password_confirmation", "new-password")
+        .press("Change password")
         .assert_see("Password changed.")
         .navigate("/dashboard")
         .assert_see("Hello, Taylor")
@@ -119,10 +111,12 @@ async fn changing_the_password_keeps_this_browser_signed_in(app: Application) {
 
 async fn password_change_is_rejected(app: Application, current: &str, new: &str, confirmation: &str, field: &str, message: &str) {
     let taylor = user("Taylor", "taylor@example.com").await;
-    let page = app.visit("/settings/password").acting_as(&taylor).await;
-
-    change_password(page, current, new, confirmation)
-        .await
+    app.visit("/settings/password")
+        .acting_as(&taylor)
+        .fill("current_password", current)
+        .fill("password", new)
+        .fill("password_confirmation", confirmation)
+        .press("Change password")
         .assert_path_is("/settings/password")
         .assert_see_in(&format!("#{field}-error"), message)
         .assert_value("current_password", "")
@@ -142,10 +136,12 @@ cases!(password_change_is_rejected {
 #[laravel::test]
 async fn a_rejected_password_change_keeps_the_old_password(app: Application) {
     let taylor = user("Taylor", "taylor@example.com").await;
-    let page = app.visit("/settings/password").acting_as(&taylor).await;
-
-    change_password(page, "wrong", "new-password", "new-password")
-        .await
+    app.visit("/settings/password")
+        .acting_as(&taylor)
+        .fill("current_password", "wrong")
+        .fill("password", "new-password")
+        .fill("password_confirmation", "new-password")
+        .press("Change password")
         .assert_see("The password is incorrect.")
         .press("Sign out")
         .navigate("/login")

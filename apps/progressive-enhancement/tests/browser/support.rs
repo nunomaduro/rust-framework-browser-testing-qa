@@ -1,7 +1,6 @@
 use std::sync::Arc;
 
 pub use app::Kitchen;
-pub use laravel::testing::Page;
 pub use laravel::testing::prelude::*;
 pub use Mode::{Plain, Script};
 
@@ -16,28 +15,6 @@ pub enum Mode {
 /// The test's kitchen, whose recipes and switches the test reads and flips.
 pub fn kitchen(app: &Application) -> Arc<Kitchen> {
     app.swap(Kitchen::default())
-}
-
-/// Open `url` in `mode`, checking the page ran as that mode should.
-pub async fn open(app: &Application, mode: Mode, url: &str) -> Page {
-    let (pending, enhanced) = match mode {
-        Script => (app.visit(url), "yes"),
-        Plain => (app.visit(url).cookie("js", "off"), "no"),
-    };
-
-    pending.await.assert_attribute(":is(html)", "data-enhanced", enhanced).await
-}
-
-/// Mark the window, so `assert_reloaded` can tell a full page load from an update in place.
-pub async fn mark(page: Page) -> Page {
-    page.script("window.marker = 'kept'").await;
-    page
-}
-
-/// Check that the page updated in place with a script and loaded anew without one.
-pub fn assert_reloaded(page: Page, mode: Mode) -> Page {
-    let marker = if mode == Script { "kept" } else { "gone" };
-    page.assert_script("window.marker ?? 'gone'", marker)
 }
 
 /// What a failing kitchen says.

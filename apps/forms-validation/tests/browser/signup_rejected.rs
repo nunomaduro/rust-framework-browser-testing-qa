@@ -2,8 +2,13 @@ use crate::support::*;
 
 /// A field set to an invalid value fails with `message`, and the form keeps the other input.
 async fn rejects(app: Application, field: &str, value: &str, message: &str) {
-    valid_signup(&app)
-        .await
+    app.visit("/signup")
+        .fill("name", "Taylor")
+        .fill("email", "taylor@example.com")
+        .fill("age", "30")
+        .select("plan", "pro")
+        .check(r#"input[name="interests[]"][value=rust]"#)
+        .check("terms")
         .fill(field, value)
         .press("Create my account")
         .assert_path_is("/signup")
@@ -38,8 +43,13 @@ cases!(rejects {
 
 #[laravel::test]
 async fn a_birthday_in_the_future_is_rejected(app: Application) {
-    valid_signup(&app)
-        .await
+    app.visit("/signup")
+        .fill("name", "Taylor")
+        .fill("email", "taylor@example.com")
+        .fill("age", "30")
+        .select("plan", "pro")
+        .check(r#"input[name="interests[]"][value=rust]"#)
+        .check("terms")
         .fill("birthday", "2999-01-01")
         .press("Create my account")
         .assert_see_in("#birthday-error", "before today")
@@ -49,8 +59,13 @@ async fn a_birthday_in_the_future_is_rejected(app: Application) {
 
 #[laravel::test]
 async fn no_plan_is_rejected(app: Application) {
-    valid_signup(&app)
-        .await
+    app.visit("/signup")
+        .fill("name", "Taylor")
+        .fill("email", "taylor@example.com")
+        .fill("age", "30")
+        .select("plan", "pro")
+        .check(r#"input[name="interests[]"][value=rust]"#)
+        .check("terms")
         .select("plan", "")
         .press("Create my account")
         .assert_see_in("#plan-error", "The plan field is required.")
@@ -59,8 +74,13 @@ async fn no_plan_is_rejected(app: Application) {
 
 #[laravel::test]
 async fn a_plan_the_rules_dont_allow_is_rejected(app: Application) {
-    valid_signup(&app)
-        .await
+    app.visit("/signup")
+        .fill("name", "Taylor")
+        .fill("email", "taylor@example.com")
+        .fill("age", "30")
+        .select("plan", "pro")
+        .check(r#"input[name="interests[]"][value=rust]"#)
+        .check("terms")
         .select("plan", "Enterprise")
         .press("Create my account")
         .assert_present("#plan-error")
@@ -70,8 +90,13 @@ async fn a_plan_the_rules_dont_allow_is_rejected(app: Application) {
 
 #[laravel::test]
 async fn three_roles_are_too_many(app: Application) {
-    valid_signup(&app)
-        .await
+    app.visit("/signup")
+        .fill("name", "Taylor")
+        .fill("email", "taylor@example.com")
+        .fill("age", "30")
+        .select("plan", "pro")
+        .check(r#"input[name="interests[]"][value=rust]"#)
+        .check("terms")
         .select("roles", ["admin", "editor", "viewer"])
         .press("Create my account")
         .assert_present("#roles-error")
@@ -80,8 +105,13 @@ async fn three_roles_are_too_many(app: Application) {
 
 #[laravel::test]
 async fn a_role_the_rules_dont_allow_is_rejected(app: Application) {
-    valid_signup(&app)
-        .await
+    app.visit("/signup")
+        .fill("name", "Taylor")
+        .fill("email", "taylor@example.com")
+        .fill("age", "30")
+        .select("plan", "pro")
+        .check(r#"input[name="interests[]"][value=rust]"#)
+        .check("terms")
         .select("roles", ["owner"])
         .press("Create my account")
         .assert_present("#roles-error")
@@ -90,8 +120,13 @@ async fn a_role_the_rules_dont_allow_is_rejected(app: Application) {
 
 #[laravel::test]
 async fn rejected_roles_stay_selected(app: Application) {
-    valid_signup(&app)
-        .await
+    app.visit("/signup")
+        .fill("name", "Taylor")
+        .fill("email", "taylor@example.com")
+        .fill("age", "30")
+        .select("plan", "pro")
+        .check(r#"input[name="interests[]"][value=rust]"#)
+        .check("terms")
         .select("roles", ["admin", "owner"])
         .fill("name", "")
         .press("Create my account")
@@ -102,8 +137,13 @@ async fn rejected_roles_stay_selected(app: Application) {
 
 #[laravel::test]
 async fn no_interest_is_rejected(app: Application) {
-    valid_signup(&app)
-        .await
+    app.visit("/signup")
+        .fill("name", "Taylor")
+        .fill("email", "taylor@example.com")
+        .fill("age", "30")
+        .select("plan", "pro")
+        .check(r#"input[name="interests[]"][value=rust]"#)
+        .check("terms")
         .uncheck(r#"input[name="interests[]"][value=rust]"#)
         .press("Create my account")
         .assert_present("#interests-error")
@@ -112,8 +152,13 @@ async fn no_interest_is_rejected(app: Application) {
 
 #[laravel::test]
 async fn an_interest_the_rules_dont_allow_is_rejected(app: Application) {
-    valid_signup(&app)
-        .await
+    app.visit("/signup")
+        .fill("name", "Taylor")
+        .fill("email", "taylor@example.com")
+        .fill("age", "30")
+        .select("plan", "pro")
+        .check(r#"input[name="interests[]"][value=rust]"#)
+        .check("terms")
         .check(r#"input[name="interests[]"][value=cobol]"#)
         .press("Create my account")
         .assert_present("#interests-error")
@@ -124,8 +169,13 @@ async fn an_interest_the_rules_dont_allow_is_rejected(app: Application) {
 
 #[laravel::test]
 async fn contact_by_phone_without_a_number_is_rejected(app: Application) {
-    valid_signup(&app)
-        .await
+    app.visit("/signup")
+        .fill("name", "Taylor")
+        .fill("email", "taylor@example.com")
+        .fill("age", "30")
+        .select("plan", "pro")
+        .check(r#"input[name="interests[]"][value=rust]"#)
+        .check("terms")
         .radio("contact", "phone")
         .press("Create my account")
         .assert_see_in("#phone-error", "A phone number is needed to contact you by phone.")
@@ -135,8 +185,13 @@ async fn contact_by_phone_without_a_number_is_rejected(app: Application) {
 }
 
 async fn rejects_phone(app: Application, phone: &str) {
-    valid_signup(&app)
-        .await
+    app.visit("/signup")
+        .fill("name", "Taylor")
+        .fill("email", "taylor@example.com")
+        .fill("age", "30")
+        .select("plan", "pro")
+        .check(r#"input[name="interests[]"][value=rust]"#)
+        .check("terms")
         .radio("contact", "phone")
         .fill("phone", phone)
         .press("Create my account")
@@ -154,8 +209,13 @@ cases!(rejects_phone {
 
 #[laravel::test]
 async fn a_pigeon_is_not_a_contact_method(app: Application) {
-    valid_signup(&app)
-        .await
+    app.visit("/signup")
+        .fill("name", "Taylor")
+        .fill("email", "taylor@example.com")
+        .fill("age", "30")
+        .select("plan", "pro")
+        .check(r#"input[name="interests[]"][value=rust]"#)
+        .check("terms")
         .radio("contact", "pigeon")
         .press("Create my account")
         .assert_present("#contact-error")
@@ -165,11 +225,17 @@ async fn a_pigeon_is_not_a_contact_method(app: Application) {
 
 #[laravel::test]
 async fn terms_not_accepted_are_rejected(app: Application) {
-    let page = valid_signup(&app).await.uncheck("terms").await;
-    // The button stays disabled without the terms, so a script stands in for a person who removes that.
-    page.script("document.getElementById('submit').disabled = false").await;
-
-    page.press("Create my account")
+    app.visit("/signup")
+        .fill("name", "Taylor")
+        .fill("email", "taylor@example.com")
+        .fill("age", "30")
+        .select("plan", "pro")
+        .check(r#"input[name="interests[]"][value=rust]"#)
+        .check("terms")
+        .uncheck("terms")
+        // The button stays disabled without the terms, so a script stands in for a person who removes that.
+        .execute("document.getElementById('submit').disabled = false")
+        .press("Create my account")
         .assert_see_in("#terms-error", "must be accepted")
         .assert_not_checked("terms")
         .await;
@@ -177,10 +243,11 @@ async fn terms_not_accepted_are_rejected(app: Application) {
 
 #[laravel::test]
 async fn an_empty_form_lists_every_required_field(app: Application) {
-    let page = app.visit("/signup").await.fill("color", "").radio("contact", "pigeon").await;
-    page.script("document.getElementById('submit').disabled = false").await;
-
-    page.press("Create my account")
+    app.visit("/signup")
+        .fill("color", "")
+        .radio("contact", "pigeon")
+        .execute("document.getElementById('submit').disabled = false")
+        .press("Create my account")
         .assert_visible("#summary")
         .assert_present("#name-error")
         .assert_present("#email-error")
@@ -197,8 +264,13 @@ async fn an_empty_form_lists_every_required_field(app: Application) {
 
 #[laravel::test]
 async fn the_summary_names_each_field(app: Application) {
-    valid_signup(&app)
-        .await
+    app.visit("/signup")
+        .fill("name", "Taylor")
+        .fill("email", "taylor@example.com")
+        .fill("age", "30")
+        .select("plan", "pro")
+        .check(r#"input[name="interests[]"][value=rust]"#)
+        .check("terms")
         .fill("name", "")
         .fill("age", "5")
         .press("Create my account")
@@ -211,8 +283,13 @@ async fn the_summary_names_each_field(app: Application) {
 
 #[laravel::test]
 async fn old_input_keeps_every_kind_of_field(app: Application) {
-    valid_signup(&app)
-        .await
+    app.visit("/signup")
+        .fill("name", "Taylor")
+        .fill("email", "taylor@example.com")
+        .fill("age", "30")
+        .select("plan", "pro")
+        .check(r#"input[name="interests[]"][value=rust]"#)
+        .check("terms")
         .fill("name", "")
         .fill("website", "https://laravel.com")
         .fill("color", "#abcdef")
@@ -240,8 +317,13 @@ async fn old_input_keeps_every_kind_of_field(app: Application) {
 
 #[laravel::test]
 async fn old_input_never_checks_the_terms_again(app: Application) {
-    valid_signup(&app)
-        .await
+    app.visit("/signup")
+        .fill("name", "Taylor")
+        .fill("email", "taylor@example.com")
+        .fill("age", "30")
+        .select("plan", "pro")
+        .check(r#"input[name="interests[]"][value=rust]"#)
+        .check("terms")
         .fill("name", "")
         .press("Create my account")
         .assert_not_checked("terms")
@@ -251,8 +333,13 @@ async fn old_input_never_checks_the_terms_again(app: Application) {
 
 #[laravel::test]
 async fn fixing_the_errors_signs_up(app: Application) {
-    valid_signup(&app)
-        .await
+    app.visit("/signup")
+        .fill("name", "Taylor")
+        .fill("email", "taylor@example.com")
+        .fill("age", "30")
+        .select("plan", "pro")
+        .check(r#"input[name="interests[]"][value=rust]"#)
+        .check("terms")
         .fill("name", "")
         .fill("age", "9")
         .press("Create my account")
@@ -268,8 +355,13 @@ async fn fixing_the_errors_signs_up(app: Application) {
 
 #[laravel::test]
 async fn errors_are_gone_after_a_reload(app: Application) {
-    valid_signup(&app)
-        .await
+    app.visit("/signup")
+        .fill("name", "Taylor")
+        .fill("email", "taylor@example.com")
+        .fill("age", "30")
+        .select("plan", "pro")
+        .check(r#"input[name="interests[]"][value=rust]"#)
+        .check("terms")
         .fill("name", "")
         .press("Create my account")
         .assert_present("#name-error")
@@ -282,8 +374,13 @@ async fn errors_are_gone_after_a_reload(app: Application) {
 
 #[laravel::test]
 async fn a_name_with_markup_in_old_input_is_escaped(app: Application) {
-    valid_signup(&app)
-        .await
+    app.visit("/signup")
+        .fill("name", "Taylor")
+        .fill("email", "taylor@example.com")
+        .fill("age", "30")
+        .select("plan", "pro")
+        .check(r#"input[name="interests[]"][value=rust]"#)
+        .check("terms")
         .fill("name", "<img src=x onerror=\"window.hacked=1\">")
         .fill("age", "1")
         .press("Create my account")

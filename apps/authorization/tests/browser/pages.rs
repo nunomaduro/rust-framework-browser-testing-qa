@@ -6,9 +6,11 @@ use crate::support::*;
 async fn forbidden(app: Application, who: &str, path: &str, reason: &str) {
     let world = world().await;
 
-    visit_as(&app, &world, who, path)
-        .await
-        .assert_path_is(path)
+    let page = match world.user(who) {
+        Some(user) => app.visit(path).acting_as(user),
+        None => app.visit(path),
+    };
+    page.assert_path_is(path)
         .assert_title("Forbidden")
         .assert_see_in("#status", "403 Forbidden")
         .assert_see_in("#reason", reason)
@@ -33,9 +35,11 @@ cases!(forbidden {
 async fn not_found(app: Application, who: &str, path: &str) {
     let world = world().await;
 
-    visit_as(&app, &world, who, path)
-        .await
-        .assert_path_is(path)
+    let page = match world.user(who) {
+        Some(user) => app.visit(path).acting_as(user),
+        None => app.visit(path),
+    };
+    page.assert_path_is(path)
         .assert_title("Not found")
         .assert_see_in("#status", "404 Not Found")
         .assert_dont_see("Forbidden")
@@ -57,9 +61,11 @@ cases!(not_found {
 async fn allowed(app: Application, who: &str, path: &str, heading: &str) {
     let world = world().await;
 
-    visit_as(&app, &world, who, path)
-        .await
-        .assert_path_is(path)
+    let page = match world.user(who) {
+        Some(user) => app.visit(path).acting_as(user),
+        None => app.visit(path),
+    };
+    page.assert_path_is(path)
         .assert_see(heading)
         .assert_dont_see("Forbidden")
         .await;
@@ -82,7 +88,6 @@ cases!(allowed {
 
 async fn guest_goes_to_login(app: Application, path: &str) {
     app.visit(path)
-        .await
         .assert_path_is("/login")
         .assert_see("Log in")
         .await;
@@ -99,8 +104,9 @@ cases!(guest_goes_to_login {
 async fn a_guest_returns_to_the_page_they_wanted_after_logging_in(app: Application) {
     world().await;
 
-    let page = app.visit("/docs/3/edit").await.assert_path_is("/login").await;
-    page.fill("email", "eddie@example.com")
+    app.visit("/docs/3/edit")
+        .assert_path_is("/login")
+        .fill("email", "eddie@example.com")
         .fill("password", "password")
         .press("Sign in")
         .assert_path_is("/docs/3/edit")
@@ -112,8 +118,8 @@ async fn a_guest_returns_to_the_page_they_wanted_after_logging_in(app: Applicati
 async fn the_forbidden_page_keeps_the_user_signed_in(app: Application) {
     let world = world().await;
 
-    visit_as(&app, &world, "vic", "/admin")
-        .await
+    app.visit("/admin")
+        .acting_as(&world.vic)
         .assert_see_in("#status", "403")
         .assert_see_in("#whoami", "Vic (viewer)")
         .click("Back to the documents")
@@ -126,8 +132,8 @@ async fn the_forbidden_page_keeps_the_user_signed_in(app: Application) {
 async fn a_logged_in_user_skips_the_login_page(app: Application) {
     let world = world().await;
 
-    visit_as(&app, &world, "eddie", "/login")
-        .await
+    app.visit("/login")
+        .acting_as(&world.eddie)
         .assert_path_is("/docs")
         .await;
 }

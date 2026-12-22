@@ -2,8 +2,17 @@ use crate::support::*;
 
 #[laravel::test]
 async fn card_is_chosen_first_and_shows_its_fields(app: Application) {
-    shipped(&app, "pt", "standard", false)
-        .await
+    app.visit("/checkout/account")
+        .fill("name", "Taylor")
+        .fill("email", "taylor@example.com")
+        .press("Continue")
+        .assert_path_is("/checkout/shipping")
+        .fill("address", "1 Main Street")
+        .fill("postcode", "1000-001")
+        .select("country", "pt")
+        .radio("method", "standard")
+        .press("Continue")
+        .assert_path_is("/checkout/payment")
         .assert_radio_selected("pay_with", "card")
         .assert_visible("#card")
         .assert_missing("#company")
@@ -12,8 +21,17 @@ async fn card_is_chosen_first_and_shows_its_fields(app: Application) {
 
 #[laravel::test]
 async fn choosing_invoice_swaps_the_fields(app: Application) {
-    shipped(&app, "pt", "standard", false)
-        .await
+    app.visit("/checkout/account")
+        .fill("name", "Taylor")
+        .fill("email", "taylor@example.com")
+        .press("Continue")
+        .assert_path_is("/checkout/shipping")
+        .fill("address", "1 Main Street")
+        .fill("postcode", "1000-001")
+        .select("country", "pt")
+        .radio("method", "standard")
+        .press("Continue")
+        .assert_path_is("/checkout/payment")
         .radio("pay_with", "invoice")
         .assert_visible("#company")
         .assert_missing("#card")
@@ -25,8 +43,17 @@ async fn choosing_invoice_swaps_the_fields(app: Application) {
 
 #[laravel::test]
 async fn paying_by_invoice_reaches_the_review(app: Application) {
-    shipped(&app, "pt", "standard", false)
-        .await
+    app.visit("/checkout/account")
+        .fill("name", "Taylor")
+        .fill("email", "taylor@example.com")
+        .press("Continue")
+        .assert_path_is("/checkout/shipping")
+        .fill("address", "1 Main Street")
+        .fill("postcode", "1000-001")
+        .select("country", "pt")
+        .radio("method", "standard")
+        .press("Continue")
+        .assert_path_is("/checkout/payment")
         .radio("pay_with", "invoice")
         .fill("company", "Laravel LLC")
         .press("Review order")
@@ -36,8 +63,17 @@ async fn paying_by_invoice_reaches_the_review(app: Application) {
 }
 
 async fn rejects_card(app: Application, card: &str, expiry: &str, field: &str, message: &str) {
-    shipped(&app, "pt", "standard", false)
-        .await
+    app.visit("/checkout/account")
+        .fill("name", "Taylor")
+        .fill("email", "taylor@example.com")
+        .press("Continue")
+        .assert_path_is("/checkout/shipping")
+        .fill("address", "1 Main Street")
+        .fill("postcode", "1000-001")
+        .select("country", "pt")
+        .radio("method", "standard")
+        .press("Continue")
+        .assert_path_is("/checkout/payment")
         .fill("card", card)
         .fill("expiry", expiry)
         .press("Review order")
@@ -63,8 +99,17 @@ cases!(rejects_card {
 
 #[laravel::test]
 async fn an_invoice_without_a_company_is_rejected(app: Application) {
-    shipped(&app, "pt", "standard", false)
-        .await
+    app.visit("/checkout/account")
+        .fill("name", "Taylor")
+        .fill("email", "taylor@example.com")
+        .press("Continue")
+        .assert_path_is("/checkout/shipping")
+        .fill("address", "1 Main Street")
+        .fill("postcode", "1000-001")
+        .select("country", "pt")
+        .radio("method", "standard")
+        .press("Continue")
+        .assert_path_is("/checkout/payment")
         .radio("pay_with", "invoice")
         .press("Review order")
         .assert_see_in("#company-error", "Invoices need a company name.")
@@ -75,8 +120,17 @@ async fn an_invoice_without_a_company_is_rejected(app: Application) {
 
 #[laravel::test]
 async fn crypto_is_not_accepted(app: Application) {
-    shipped(&app, "pt", "standard", false)
-        .await
+    app.visit("/checkout/account")
+        .fill("name", "Taylor")
+        .fill("email", "taylor@example.com")
+        .press("Continue")
+        .assert_path_is("/checkout/shipping")
+        .fill("address", "1 Main Street")
+        .fill("postcode", "1000-001")
+        .select("country", "pt")
+        .radio("method", "standard")
+        .press("Continue")
+        .assert_path_is("/checkout/payment")
         .radio("pay_with", "crypto")
         .press("Review order")
         .assert_see_in("#pay_with-error", "The selected pay with is invalid.")
@@ -86,8 +140,17 @@ async fn crypto_is_not_accepted(app: Application) {
 
 #[laravel::test]
 async fn a_long_company_is_rejected(app: Application) {
-    shipped(&app, "pt", "standard", false)
-        .await
+    app.visit("/checkout/account")
+        .fill("name", "Taylor")
+        .fill("email", "taylor@example.com")
+        .press("Continue")
+        .assert_path_is("/checkout/shipping")
+        .fill("address", "1 Main Street")
+        .fill("postcode", "1000-001")
+        .select("country", "pt")
+        .radio("method", "standard")
+        .press("Continue")
+        .assert_path_is("/checkout/payment")
         .radio("pay_with", "invoice")
         .fill("company", &"c".repeat(31))
         .press("Review order")
@@ -97,8 +160,17 @@ async fn a_long_company_is_rejected(app: Application) {
 
 /// Valid cards reach the review, which shows only their last four digits.
 async fn accepts_card(app: Application, card: &str, expiry: &str, shown: &str) {
-    shipped(&app, "pt", "standard", false)
-        .await
+    app.visit("/checkout/account")
+        .fill("name", "Taylor")
+        .fill("email", "taylor@example.com")
+        .press("Continue")
+        .assert_path_is("/checkout/shipping")
+        .fill("address", "1 Main Street")
+        .fill("postcode", "1000-001")
+        .select("country", "pt")
+        .radio("method", "standard")
+        .press("Continue")
+        .assert_path_is("/checkout/payment")
         .fill("card", card)
         .fill("expiry", expiry)
         .press("Review order")
@@ -117,8 +189,17 @@ cases!(accepts_card {
 
 #[laravel::test]
 async fn a_thirty_character_company_is_accepted(app: Application) {
-    shipped(&app, "pt", "standard", false)
-        .await
+    app.visit("/checkout/account")
+        .fill("name", "Taylor")
+        .fill("email", "taylor@example.com")
+        .press("Continue")
+        .assert_path_is("/checkout/shipping")
+        .fill("address", "1 Main Street")
+        .fill("postcode", "1000-001")
+        .select("country", "pt")
+        .radio("method", "standard")
+        .press("Continue")
+        .assert_path_is("/checkout/payment")
         .radio("pay_with", "invoice")
         .fill("company", &"c".repeat(30))
         .press("Review order")
@@ -129,8 +210,22 @@ async fn a_thirty_character_company_is_accepted(app: Application) {
 
 #[laravel::test]
 async fn payment_answers_survive_going_back(app: Application) {
-    reviewed(&app, "pt", "standard", false)
-        .await
+    app.visit("/checkout/account")
+        .fill("name", "Taylor")
+        .fill("email", "taylor@example.com")
+        .press("Continue")
+        .assert_path_is("/checkout/shipping")
+        .fill("address", "1 Main Street")
+        .fill("postcode", "1000-001")
+        .select("country", "pt")
+        .radio("method", "standard")
+        .press("Continue")
+        .assert_path_is("/checkout/payment")
+        .radio("pay_with", "card")
+        .fill("card", "4242424242424242")
+        .fill("expiry", "12/30")
+        .press("Review order")
+        .assert_path_is("/checkout/review")
         .click("Edit payment")
         .assert_radio_selected("pay_with", "card")
         .assert_value("card", "4242424242424242")

@@ -2,8 +2,22 @@ use crate::support::*;
 
 #[laravel::test]
 async fn the_review_shows_every_answer(app: Application) {
-    reviewed(&app, "pt", "standard", false)
-        .await
+    app.visit("/checkout/account")
+        .fill("name", "Taylor")
+        .fill("email", "taylor@example.com")
+        .press("Continue")
+        .assert_path_is("/checkout/shipping")
+        .fill("address", "1 Main Street")
+        .fill("postcode", "1000-001")
+        .select("country", "pt")
+        .radio("method", "standard")
+        .press("Continue")
+        .assert_path_is("/checkout/payment")
+        .radio("pay_with", "card")
+        .fill("card", "4242424242424242")
+        .fill("expiry", "12/30")
+        .press("Review order")
+        .assert_path_is("/checkout/review")
         .assert_title("Step 4: Review")
         .assert_see_in("#review-account", "Taylor <taylor@example.com>")
         .assert_see_in("#review-shipping", "1 Main Street, 1000-001, PT")
@@ -16,8 +30,26 @@ async fn the_review_shows_every_answer(app: Application) {
 
 /// Delivery, country, and gift wrap decide the total; the subtotal is always €40.00.
 async fn prices(app: Application, country: &str, method: &str, gift: bool, shipping: &str, wrap: &str, total: &str) {
-    reviewed(&app, country, method, gift)
-        .await
+    let page = app.visit("/checkout/account");
+    page.fill("name", "Taylor")
+        .fill("email", "taylor@example.com")
+        .press("Continue")
+        .assert_path_is("/checkout/shipping")
+        .fill("address", "1 Main Street")
+        .fill("postcode", "1000-001")
+        .select("country", country)
+        .radio("method", method)
+        .await;
+    if gift {
+        page.check("gift").await;
+    }
+    page.press("Continue")
+        .assert_path_is("/checkout/payment")
+        .radio("pay_with", "card")
+        .fill("card", "4242424242424242")
+        .fill("expiry", "12/30")
+        .press("Review order")
+        .assert_path_is("/checkout/review")
         .assert_see_in("#subtotal", "€40.00")
         .assert_see_in("#shipping-cost", shipping)
         .assert_see_in("#gift-cost", wrap)
@@ -52,8 +84,22 @@ cases!(prices {
 
 /// Editing a step from the review returns straight to the review with the new answer.
 async fn edits(app: Application, link: &str, field: &str, value: &str, shown_in: &str) {
-    reviewed(&app, "pt", "standard", false)
-        .await
+    app.visit("/checkout/account")
+        .fill("name", "Taylor")
+        .fill("email", "taylor@example.com")
+        .press("Continue")
+        .assert_path_is("/checkout/shipping")
+        .fill("address", "1 Main Street")
+        .fill("postcode", "1000-001")
+        .select("country", "pt")
+        .radio("method", "standard")
+        .press("Continue")
+        .assert_path_is("/checkout/payment")
+        .radio("pay_with", "card")
+        .fill("card", "4242424242424242")
+        .fill("expiry", "12/30")
+        .press("Review order")
+        .assert_path_is("/checkout/review")
         .click(link)
         .fill(field, value)
         .press(if link == "Edit payment" { "Review order" } else { "Continue" })
@@ -70,8 +116,22 @@ cases!(edits {
 
 #[laravel::test]
 async fn editing_the_card_changes_its_last_digits(app: Application) {
-    reviewed(&app, "pt", "standard", false)
-        .await
+    app.visit("/checkout/account")
+        .fill("name", "Taylor")
+        .fill("email", "taylor@example.com")
+        .press("Continue")
+        .assert_path_is("/checkout/shipping")
+        .fill("address", "1 Main Street")
+        .fill("postcode", "1000-001")
+        .select("country", "pt")
+        .radio("method", "standard")
+        .press("Continue")
+        .assert_path_is("/checkout/payment")
+        .radio("pay_with", "card")
+        .fill("card", "4242424242424242")
+        .fill("expiry", "12/30")
+        .press("Review order")
+        .assert_path_is("/checkout/review")
         .click("Edit payment")
         .assert_value("card", "4242424242424242")
         .fill("card", "5555555555554444")
@@ -82,8 +142,22 @@ async fn editing_the_card_changes_its_last_digits(app: Application) {
 
 #[laravel::test]
 async fn changing_the_delivery_changes_the_total(app: Application) {
-    reviewed(&app, "pt", "standard", false)
-        .await
+    app.visit("/checkout/account")
+        .fill("name", "Taylor")
+        .fill("email", "taylor@example.com")
+        .press("Continue")
+        .assert_path_is("/checkout/shipping")
+        .fill("address", "1 Main Street")
+        .fill("postcode", "1000-001")
+        .select("country", "pt")
+        .radio("method", "standard")
+        .press("Continue")
+        .assert_path_is("/checkout/payment")
+        .radio("pay_with", "card")
+        .fill("card", "4242424242424242")
+        .fill("expiry", "12/30")
+        .press("Review order")
+        .assert_path_is("/checkout/review")
         .assert_see_in("#total", "€45.00")
         .click("Edit shipping")
         .radio("method", "express")
@@ -96,8 +170,22 @@ async fn changing_the_delivery_changes_the_total(app: Application) {
 
 #[laravel::test]
 async fn the_terms_must_be_accepted(app: Application) {
-    reviewed(&app, "pt", "standard", false)
-        .await
+    app.visit("/checkout/account")
+        .fill("name", "Taylor")
+        .fill("email", "taylor@example.com")
+        .press("Continue")
+        .assert_path_is("/checkout/shipping")
+        .fill("address", "1 Main Street")
+        .fill("postcode", "1000-001")
+        .select("country", "pt")
+        .radio("method", "standard")
+        .press("Continue")
+        .assert_path_is("/checkout/payment")
+        .radio("pay_with", "card")
+        .fill("card", "4242424242424242")
+        .fill("expiry", "12/30")
+        .press("Review order")
+        .assert_path_is("/checkout/review")
         .press("Place order")
         .assert_path_is("/checkout/review")
         .assert_see_in("#terms-error", "must be accepted")
@@ -106,8 +194,22 @@ async fn the_terms_must_be_accepted(app: Application) {
 
 #[laravel::test]
 async fn placing_the_order_thanks_the_user(app: Application) {
-    reviewed(&app, "pt", "standard", false)
-        .await
+    app.visit("/checkout/account")
+        .fill("name", "Taylor")
+        .fill("email", "taylor@example.com")
+        .press("Continue")
+        .assert_path_is("/checkout/shipping")
+        .fill("address", "1 Main Street")
+        .fill("postcode", "1000-001")
+        .select("country", "pt")
+        .radio("method", "standard")
+        .press("Continue")
+        .assert_path_is("/checkout/payment")
+        .radio("pay_with", "card")
+        .fill("card", "4242424242424242")
+        .fill("expiry", "12/30")
+        .press("Review order")
+        .assert_path_is("/checkout/review")
         .check("terms")
         .press("Place order")
         .assert_path_is("/orders/1001")
@@ -120,8 +222,22 @@ async fn placing_the_order_thanks_the_user(app: Application) {
 
 #[laravel::test]
 async fn placing_an_order_clears_the_checkout(app: Application) {
-    reviewed(&app, "pt", "standard", false)
-        .await
+    app.visit("/checkout/account")
+        .fill("name", "Taylor")
+        .fill("email", "taylor@example.com")
+        .press("Continue")
+        .assert_path_is("/checkout/shipping")
+        .fill("address", "1 Main Street")
+        .fill("postcode", "1000-001")
+        .select("country", "pt")
+        .radio("method", "standard")
+        .press("Continue")
+        .assert_path_is("/checkout/payment")
+        .radio("pay_with", "card")
+        .fill("card", "4242424242424242")
+        .fill("expiry", "12/30")
+        .press("Review order")
+        .assert_path_is("/checkout/review")
         .check("terms")
         .press("Place order")
         .click("Shop again")
@@ -133,11 +249,32 @@ async fn placing_an_order_clears_the_checkout(app: Application) {
 
 #[laravel::test]
 async fn a_second_order_gets_the_next_number(app: Application) {
-    let page = reviewed(&app, "pt", "standard", false).await.check("terms").press("Place order").await;
-    page.assert_see("Order #1001").await;
+    app.visit("/checkout/account")
+        .fill("name", "Taylor")
+        .fill("email", "taylor@example.com")
+        .press("Continue")
+        .assert_path_is("/checkout/shipping")
+        .fill("address", "1 Main Street")
+        .fill("postcode", "1000-001")
+        .select("country", "pt")
+        .radio("method", "standard")
+        .press("Continue")
+        .assert_path_is("/checkout/payment")
+        .radio("pay_with", "card")
+        .fill("card", "4242424242424242")
+        .fill("expiry", "12/30")
+        .press("Review order")
+        .assert_path_is("/checkout/review")
+        .check("terms")
+        .press("Place order")
+        .assert_see("Order #1001")
+        .await;
 
-    let page = account(&app)
-        .await
+    app.visit("/checkout/account")
+        .fill("name", "Taylor")
+        .fill("email", "taylor@example.com")
+        .press("Continue")
+        .assert_path_is("/checkout/shipping")
         .fill("address", "2 Side Street")
         .fill("postcode", "90210")
         .select("country", "us")
@@ -148,14 +285,29 @@ async fn a_second_order_gets_the_next_number(app: Application) {
         .check("terms")
         .press("Place order")
         .assert_see("Order #1002")
+        .navigate("/orders/1001")
+        .assert_see("Order #1001")
         .await;
-    page.navigate("/orders/1001").assert_see("Order #1001").await;
 }
 
 #[laravel::test]
 async fn going_back_after_placing_reloads_as_a_fresh_checkout(app: Application) {
-    reviewed(&app, "pt", "standard", false)
-        .await
+    app.visit("/checkout/account")
+        .fill("name", "Taylor")
+        .fill("email", "taylor@example.com")
+        .press("Continue")
+        .assert_path_is("/checkout/shipping")
+        .fill("address", "1 Main Street")
+        .fill("postcode", "1000-001")
+        .select("country", "pt")
+        .radio("method", "standard")
+        .press("Continue")
+        .assert_path_is("/checkout/payment")
+        .radio("pay_with", "card")
+        .fill("card", "4242424242424242")
+        .fill("expiry", "12/30")
+        .press("Review order")
+        .assert_path_is("/checkout/review")
         .check("terms")
         .press("Place order")
         .assert_path_is("/orders/1001")
@@ -167,8 +319,22 @@ async fn going_back_after_placing_reloads_as_a_fresh_checkout(app: Application) 
 
 #[laravel::test]
 async fn the_progress_links_reach_every_finished_step(app: Application) {
-    reviewed(&app, "pt", "standard", false)
-        .await
+    app.visit("/checkout/account")
+        .fill("name", "Taylor")
+        .fill("email", "taylor@example.com")
+        .press("Continue")
+        .assert_path_is("/checkout/shipping")
+        .fill("address", "1 Main Street")
+        .fill("postcode", "1000-001")
+        .select("country", "pt")
+        .radio("method", "standard")
+        .press("Continue")
+        .assert_path_is("/checkout/payment")
+        .radio("pay_with", "card")
+        .fill("card", "4242424242424242")
+        .fill("expiry", "12/30")
+        .press("Review order")
+        .assert_path_is("/checkout/review")
         .click("#progress a[href='/checkout/account']")
         .assert_path_is("/checkout/account")
         .click("#progress a[href='/checkout/payment']")
@@ -181,16 +347,48 @@ async fn the_progress_links_reach_every_finished_step(app: Application) {
 
 #[laravel::test]
 async fn the_review_lists_the_country_code(app: Application) {
-    reviewed(&app, "jp", "express", false)
-        .await
+    app.visit("/checkout/account")
+        .fill("name", "Taylor")
+        .fill("email", "taylor@example.com")
+        .press("Continue")
+        .assert_path_is("/checkout/shipping")
+        .fill("address", "1 Main Street")
+        .fill("postcode", "1000-001")
+        .select("country", "jp")
+        .radio("method", "express")
+        .press("Continue")
+        .assert_path_is("/checkout/payment")
+        .radio("pay_with", "card")
+        .fill("card", "4242424242424242")
+        .fill("expiry", "12/30")
+        .press("Review order")
+        .assert_path_is("/checkout/review")
         .assert_see_in("#review-shipping", "JP")
         .await;
 }
 
 /// Each kind of order is placed and thanks the user.
 async fn places(app: Application, country: &str, method: &str, gift: bool) {
-    reviewed(&app, country, method, gift)
-        .await
+    let page = app.visit("/checkout/account");
+    page.fill("name", "Taylor")
+        .fill("email", "taylor@example.com")
+        .press("Continue")
+        .assert_path_is("/checkout/shipping")
+        .fill("address", "1 Main Street")
+        .fill("postcode", "1000-001")
+        .select("country", country)
+        .radio("method", method)
+        .await;
+    if gift {
+        page.check("gift").await;
+    }
+    page.press("Continue")
+        .assert_path_is("/checkout/payment")
+        .radio("pay_with", "card")
+        .fill("card", "4242424242424242")
+        .fill("expiry", "12/30")
+        .press("Review order")
+        .assert_path_is("/checkout/review")
         .check("terms")
         .press("Place order")
         .assert_path_is("/orders/1001")
@@ -207,8 +405,22 @@ cases!(places {
 
 #[laravel::test]
 async fn an_order_can_be_reopened_later(app: Application) {
-    reviewed(&app, "pt", "standard", false)
-        .await
+    app.visit("/checkout/account")
+        .fill("name", "Taylor")
+        .fill("email", "taylor@example.com")
+        .press("Continue")
+        .assert_path_is("/checkout/shipping")
+        .fill("address", "1 Main Street")
+        .fill("postcode", "1000-001")
+        .select("country", "pt")
+        .radio("method", "standard")
+        .press("Continue")
+        .assert_path_is("/checkout/payment")
+        .radio("pay_with", "card")
+        .fill("card", "4242424242424242")
+        .fill("expiry", "12/30")
+        .press("Review order")
+        .assert_path_is("/checkout/review")
         .check("terms")
         .press("Place order")
         .navigate("/")

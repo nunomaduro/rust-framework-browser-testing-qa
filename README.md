@@ -82,14 +82,14 @@ Those ten at once took 72, 72, and 101 seconds. `async-content` spends most of i
 
 ### Fixed bugs
 
-The first ten apps found these bugs in the framework at `be445a8`. Commits [`678a2ab`](https://github.com/nunomaduro/rust-framework/commit/678a2ab5e61cabbbea9998d7b25ce9ca72c6e307) (bugs 1 to 6) and [`c095b9f`](https://github.com/nunomaduro/rust-framework/commit/c095b9fb0418f308f679fb2f9f6a6b402ad4df14) (bug 7) on `browser-testing` fix them. The newer apps found bugs 8 to 12 at `c095b9f`, which [`7fab8c0`](https://github.com/nunomaduro/rust-framework/commit/7fab8c08c8e50434a26b2815a50a62c1fe50b7b4) (bugs 11 and 12), [`5dbfd0a`](https://github.com/nunomaduro/rust-framework/commit/5dbfd0abac3c0890a381ae583a01fdea63ac03f0) (bug 8), and [`0bd5272`](https://github.com/nunomaduro/rust-framework/commit/0bd52720005f59c3e4da85d146f44d5343042a67) (bugs 9 and 10) fix. Each fix has a regression test in the framework, and the apps' tests that reproduced the bugs now run in every suite.
+The first ten apps found these bugs in the framework at `be445a8`. Commits [`0a9e80e`](https://github.com/nunomaduro/rust-framework/commit/0a9e80ece0712ee673f126118150b97aae723728) (bugs 1 to 6) and [`11b898f`](https://github.com/nunomaduro/rust-framework/commit/11b898f8438fa7e46335362edb9bd9872dd83907) (bug 7) on `browser-testing` fix them. The newer apps found bugs 8 to 12 at `c095b9f`, which [`bb2c835`](https://github.com/nunomaduro/rust-framework/commit/bb2c835079f9c1f923c101eb3191b23058de350c) (bugs 11 and 12), [`1130f7f`](https://github.com/nunomaduro/rust-framework/commit/1130f7fbc3a07c6867ebd08853647c6c088e25f8) (bug 8), and [`2e4f449`](https://github.com/nunomaduro/rust-framework/commit/2e4f449fc1066294bfabce1780eaace9db278391) (bugs 9 and 10) fix. Each fix has a regression test in the framework, and the apps' tests that reproduced the bugs now run in every suite.
 
 | Bug | Tests here |
 | --- | --- |
 | 1. `fill` left date, time, color, and range inputs unchanged | `forms-validation` `fields::fill_sets_time_color_and_range_inputs`, `signup::a_birthday_in_the_past_is_accepted`, `signup_rejected::a_birthday_in_the_future_is_rejected` |
 | 2. `clear` emptied a React-controlled input without React seeing it | `inertia-spa` `forms::clear_empties_a_react_controlled_field`, `tasks::clearing_the_search_shows_every_task` |
 | 3. Text inside a closed `<details>` counted as visible | `dynamic-ui` `panels::a_closed_details_hides_its_content` |
-| 4. `attach` couldn't choose several files; `attach_files` now does | `file-uploads` `documents::several_files_upload_in_one_submission` |
+| 4. `attach` couldn't choose several files; it now takes a list of them | `file-uploads` `documents::several_files_upload_in_one_submission` |
 | 5. `assert_see_link` and `assert_dont_see_link` matched any element's text | `checkout-wizard` `account::an_unreached_step_is_not_a_link`, `review::the_progress_links_reach_every_finished_step` |
 | 6. `back` and `forward` did nothing next to an entry on another origin | `navigation-history` `history::back_from_another_origin` |
 | 7. A click failed when the page re-rendered its element after the click found it | `dynamic-ui` `panels::a_click_survives_a_re_render_of_its_element` |
@@ -101,7 +101,7 @@ The first ten apps found these bugs in the framework at `be445a8`. Commits [`678
 
 ### Open bugs
 
-None are open at the pinned commit, [`3b6ad53`](https://github.com/nunomaduro/rust-framework/commit/3b6ad53ef14b05f2e0286ee75e495aaaff015c44).
+None are open at the pinned commit, [`a8b5185`](https://github.com/nunomaduro/rust-framework/commit/a8b5185d6e1bffd8f6de19aa002845f43cdd087a).
 
 ### Reporting a new bug
 
@@ -112,7 +112,7 @@ When an app finds a framework bug, add a test that reproduces it with `#[ignore 
 Browser tests need `agent-browser` and Chrome headless shell:
 
 ```shell
-npm i -g agent-browser@0.38.1 && agent-browser install --with-deps
+npm i -g agent-browser@0.45.1 && agent-browser install --with-deps
 npx --yes @puppeteer/browsers@3.3.3 install chrome-headless-shell@159.0.8154.112 --path ~/.agent-browser/browsers
 ```
 

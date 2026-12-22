@@ -3,7 +3,6 @@ use crate::support::*;
 #[laravel::test]
 async fn a_first_visit_has_the_defaults(app: Application) {
     app.visit("/")
-        .await
         .assert_see_in("#greeting", "Hello!")
         .assert_see_in("#server-theme", "light")
         .assert_see_in("#script-theme", "nothing")
@@ -16,13 +15,12 @@ async fn a_first_visit_has_the_defaults(app: Application) {
 
 #[laravel::test]
 async fn scripts_can_read_the_csrf_cookie(app: Application) {
-    app.visit("/").await.assert_see_in("#script-cookies", "XSRF-TOKEN").await;
+    app.visit("/").assert_see_in("#script-cookies", "XSRF-TOKEN").await;
 }
 
 #[laravel::test]
 async fn http_only_cookies_are_hidden_from_scripts(app: Application) {
     app.visit("/")
-        .await
         .refresh()
         .assert_see_in("#visits", "2")
         .assert_dont_see_in("#script-cookies", "visits")
@@ -33,7 +31,6 @@ async fn http_only_cookies_are_hidden_from_scripts(app: Application) {
 /// The theme cookie is plain and readable by scripts, so both sides see the saved theme.
 async fn saves_theme(app: Application, theme: &str) {
     app.visit("/")
-        .await
         .select("theme", theme)
         .press("Save theme")
         .assert_path_is("/")
@@ -52,16 +49,15 @@ cases!(saves_theme {
 
 #[laravel::test]
 async fn a_saved_theme_survives_a_refresh_and_a_new_visit(app: Application) {
-    app.visit("/").await.select("theme", "dark").press("Save theme").refresh().assert_see_in("#server-theme", "dark").await;
+    app.visit("/").select("theme", "dark").press("Save theme").refresh().assert_see_in("#server-theme", "dark").await;
 
-    app.visit("/").await.assert_see_in("#server-theme", "dark").await;
+    app.visit("/").assert_see_in("#server-theme", "dark").await;
 }
 
 /// A theme set before the visit reaches the server and the page's scripts.
 async fn preset_theme(app: Application, cookie: &str, server: &str, script: &str) {
     app.visit("/")
         .cookie("theme", cookie)
-        .await
         .assert_see_in("#server-theme", server)
         .assert_see_in("#script-theme", script)
         .await;
@@ -77,7 +73,6 @@ cases!(preset_theme {
 /// The language cookie is encrypted; saving it changes the greeting.
 async fn saves_language(app: Application, language: &str, greeting: &str) {
     app.visit("/")
-        .await
         .select("lang", language)
         .press("Save language")
         .assert_see_in("#greeting", greeting)
@@ -94,7 +89,7 @@ cases!(saves_language {
 
 /// `cookie` sends a plain value that the app reads through its cookie encryption.
 async fn preset_language(app: Application, language: &str, greeting: &str) {
-    app.visit("/").cookie("lang", language).await.assert_see_in("#greeting", greeting).await;
+    app.visit("/").cookie("lang", language).assert_see_in("#greeting", greeting).await;
 }
 
 cases!(preset_language {
@@ -110,7 +105,6 @@ async fn several_preset_cookies_at_once(app: Application) {
         .cookie("theme", "contrast")
         .cookie("lang", "fr")
         .cookie("consent", "accepted")
-        .await
         .assert_see_in("#greeting", "Bonjour!")
         .assert_see_in("#server-theme", "contrast")
         .assert_not_present("#consent")
@@ -121,7 +115,6 @@ async fn several_preset_cookies_at_once(app: Application) {
 async fn a_preset_cookie_can_be_replaced_by_the_app(app: Application) {
     app.visit("/")
         .cookie("lang", "pt")
-        .await
         .assert_see_in("#greeting", "Olá!")
         .select("lang", "fr")
         .press("Save language")
@@ -133,9 +126,9 @@ async fn a_preset_cookie_can_be_replaced_by_the_app(app: Application) {
 
 /// The encrypted visit counter counts each load of the home page.
 async fn counts(app: Application, refreshes: usize) {
-    let mut page = app.visit("/").await;
+    let page = app.visit("/");
     for _ in 0..refreshes {
-        page = page.refresh();
+        page.refresh().await;
     }
     page.assert_see_in("#visits", &(refreshes + 1).to_string()).await;
 }
@@ -149,18 +142,17 @@ cases!(counts {
 
 #[laravel::test]
 async fn a_preset_visit_count_carries_on(app: Application) {
-    app.visit("/").cookie("visits", "41").await.assert_see_in("#visits", "42").refresh().assert_see_in("#visits", "43").await;
+    app.visit("/").cookie("visits", "41").assert_see_in("#visits", "42").refresh().assert_see_in("#visits", "43").await;
 }
 
 #[laravel::test]
 async fn a_preset_visit_count_that_isnt_a_number_starts_over(app: Application) {
-    app.visit("/").cookie("visits", "many").await.assert_see_in("#visits", "1").await;
+    app.visit("/").cookie("visits", "many").assert_see_in("#visits", "1").await;
 }
 
 #[laravel::test]
 async fn accepting_cookies_hides_the_banner_for_good(app: Application) {
     app.visit("/")
-        .await
         .press("Accept cookies")
         .assert_not_present("#consent")
         .refresh()
@@ -173,10 +165,9 @@ async fn accepting_cookies_hides_the_banner_for_good(app: Application) {
 
 #[laravel::test]
 async fn a_consent_cookie_forged_by_a_script_is_rejected(app: Application) {
-    let page = app.visit("/").await;
-    page.script("() => { document.cookie = 'consent=accepted; path=/'; }").await;
-
-    page.assert_script("document.cookie.includes('consent=accepted')", true)
+    app.visit("/")
+        .execute("() => { document.cookie = 'consent=accepted; path=/'; }")
+        .assert_script("document.cookie.includes('consent=accepted')", true)
         .refresh()
         .assert_visible("#consent")
         .await;
@@ -185,7 +176,6 @@ async fn a_consent_cookie_forged_by_a_script_is_rejected(app: Application) {
 /// Tabs remember themselves in a cookie that a script writes and the server reads.
 async fn remembers_tab(app: Application, button: &str, tab: &str) {
     app.visit("/")
-        .await
         .assert_see_in("#server-tab", "none")
         .press(button)
         .assert_see_in("#script-cookies", "tab")
@@ -203,7 +193,6 @@ cases!(remembers_tab {
 #[laravel::test]
 async fn the_last_tab_clicked_wins(app: Application) {
     app.visit("/")
-        .await
         .press("News tab")
         .press("Sport tab")
         .press("News tab")
@@ -214,13 +203,12 @@ async fn the_last_tab_clicked_wins(app: Application) {
 
 #[laravel::test]
 async fn a_preset_tab_reaches_the_server(app: Application) {
-    app.visit("/").cookie("tab", "sport").await.assert_see_in("#server-tab", "sport").await;
+    app.visit("/").cookie("tab", "sport").assert_see_in("#server-tab", "sport").await;
 }
 
 #[laravel::test]
 async fn forgetting_deletes_every_preference(app: Application) {
     app.visit("/")
-        .await
         .select("theme", "dark")
         .press("Save theme")
         .select("lang", "pt")
@@ -245,7 +233,6 @@ async fn forgetting_also_deletes_preset_cookies(app: Application) {
     app.visit("/")
         .cookie("theme", "dark")
         .cookie("lang", "fr")
-        .await
         .press("Forget me")
         .assert_see_in("#greeting", "Hello!")
         .assert_see_in("#server-theme", "light")
@@ -255,7 +242,6 @@ async fn forgetting_also_deletes_preset_cookies(app: Application) {
 #[laravel::test]
 async fn a_path_cookie_only_reaches_its_path(app: Application) {
     app.visit("/admin")
-        .await
         .assert_see_in("#pinned", "no")
         .press("Pin the admin")
         .assert_path_is("/admin")
@@ -271,7 +257,6 @@ async fn a_path_cookie_only_reaches_its_path(app: Application) {
 #[laravel::test]
 async fn forgetting_keeps_a_cookie_on_another_path(app: Application) {
     app.visit("/admin")
-        .await
         .press("Pin the admin")
         .click("Back to preferences")
         .press("Forget me")
@@ -282,16 +267,19 @@ async fn forgetting_keeps_a_cookie_on_another_path(app: Application) {
 
 #[laravel::test]
 async fn an_invalid_theme_is_rejected(app: Application) {
-    let page = app.visit("/").await;
-    page.script("() => { document.querySelector('#theme option').value = 'neon'; }").await;
-
-    page.select("theme", "neon").press("Save theme").assert_see_in("#server-theme", "light").assert_see_in("#script-theme", "nothing").await;
+    app.visit("/")
+        .execute("() => { document.querySelector('#theme option').value = 'neon'; }")
+        .select("theme", "neon")
+        .press("Save theme")
+        .assert_see_in("#server-theme", "light")
+        .assert_see_in("#script-theme", "nothing")
+        .await;
 }
 
 /// Values with characters a cookie header can't hold as they are reach the app unchanged, both
 /// for a plain cookie and an encrypted one.
 async fn odd_value(app: Application, name: &str, value: &str, shown_in: &str) {
-    app.visit("/").cookie(name, value).await.assert_see_in(shown_in, value).await;
+    app.visit("/").cookie(name, value).assert_see_in(shown_in, value).await;
 }
 
 cases!(odd_value {

@@ -3,7 +3,6 @@ use crate::support::*;
 /// The first page of items arrives after the server's delay.
 async fn first_page(app: Application, ms: u64) {
     app.visit(&format!("/feed?ms={ms}"))
-        .await
         .assert_count("#items li", 5)
         .assert_see_in("#items li:first-child", "Item 1")
         .assert_see_in("#items li:last-child", "Item 5")
@@ -23,13 +22,12 @@ cases!(first_page {
 
 #[laravel::test]
 async fn the_feed_says_it_is_loading(app: Application) {
-    app.visit("/feed?ms=2500").await.assert_see_in("#loading", "Loading...").assert_button_disabled("Load more").await;
+    app.visit("/feed?ms=2500").assert_see_in("#loading", "Loading...").assert_button_disabled("Load more").await;
 }
 
 #[laravel::test]
 async fn load_more_appends_the_next_page(app: Application) {
     app.visit("/feed")
-        .await
         .press("Load more")
         .assert_count("#items li", 10)
         .assert_see_in("#items li:nth-child(6)", "Item 6")
@@ -41,7 +39,6 @@ async fn load_more_appends_the_next_page(app: Application) {
 #[laravel::test]
 async fn the_button_is_busy_while_loading_more(app: Application) {
     app.visit("/feed?ms=1500")
-        .await
         .assert_count("#items li", 5)
         .press("Load more")
         .assert_attribute("#more", "aria-busy", "true")
@@ -54,7 +51,6 @@ async fn the_button_is_busy_while_loading_more(app: Application) {
 #[laravel::test]
 async fn loading_everything_ends_the_feed(app: Application) {
     app.visit("/feed?ms=100")
-        .await
         .press("Load more")
         .assert_count("#items li", 10)
         .press("Load more")
@@ -68,13 +64,12 @@ async fn loading_everything_ends_the_feed(app: Application) {
 
 #[laravel::test]
 async fn the_end_is_hidden_until_the_last_page(app: Application) {
-    app.visit("/feed").await.assert_count("#items li", 5).assert_missing("#end").await;
+    app.visit("/feed").assert_count("#items li", 5).assert_missing("#end").await;
 }
 
 #[laravel::test]
 async fn a_refresh_starts_the_feed_over(app: Application) {
     app.visit("/feed")
-        .await
         .press("Load more")
         .assert_count("#items li", 10)
         .refresh()
@@ -85,8 +80,7 @@ async fn a_refresh_starts_the_feed_over(app: Application) {
 
 #[laravel::test]
 async fn the_text_getter_waits_for_the_items(app: Application) {
-    let page = app.visit("/feed?ms=1000").await;
-    let first = page.text("#items li").await;
+    let first = app.visit("/feed?ms=1000").text("#items li").await;
 
     assert_eq!(first, "Item 1");
 }

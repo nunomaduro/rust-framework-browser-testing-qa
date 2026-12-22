@@ -3,23 +3,16 @@
 
 use crate::support::*;
 
-async fn register(app: &Application, name: &str, email: &str) -> Page {
-    app.visit("/register")
-        .await
-        .fill("name", name)
-        .fill("email", email)
-        .fill("password", "correct-horse")
-        .fill("password_confirmation", "correct-horse")
-        .press("Create account")
-        .await
-}
-
 #[laravel::test]
 async fn registering_sends_one_link_and_shows_the_notice(app: Application) {
     let mail = mail::fake();
 
-    register(&app, "Ada", "ada@example.com")
-        .await
+    app.visit("/register")
+        .fill("name", "Ada")
+        .fill("email", "ada@example.com")
+        .fill("password", "correct-horse")
+        .fill("password_confirmation", "correct-horse")
+        .press("Create account")
         .assert_path_is("/verify-email")
         .assert_see("Check your inbox to verify your email.")
         .assert_see_in("#sent-to", "We sent a link to ada@example.com.")
@@ -32,8 +25,14 @@ async fn registering_sends_one_link_and_shows_the_notice(app: Application) {
 async fn the_button_in_the_email_verifies_the_address(app: Application) {
     let mail = mail::fake();
 
-    let page = register(&app, "Ada", "ada@example.com").await;
-    open_email(page, &latest_html::<VerificationEmail>(&mail))
+    let page = app.visit("/register");
+    page.fill("name", "Ada")
+        .fill("email", "ada@example.com")
+        .fill("password", "correct-horse")
+        .fill("password_confirmation", "correct-horse")
+        .press("Create account")
+        .await;
+    page.navigate(&email_page(&latest_html::<VerificationEmail>(&mail)))
         .assert_see("Verify your email address")
         .click("Verify email address")
         .assert_path_is("/dashboard")
@@ -47,9 +46,15 @@ async fn the_button_in_the_email_verifies_the_address(app: Application) {
 async fn the_link_in_the_emails_small_print_verifies_too(app: Application) {
     let mail = mail::fake();
 
-    let page = register(&app, "Ada", "ada@example.com").await;
+    let page = app.visit("/register");
+    page.fill("name", "Ada")
+        .fill("email", "ada@example.com")
+        .fill("password", "correct-horse")
+        .fill("password_confirmation", "correct-horse")
+        .press("Create account")
+        .await;
     let link = verification_link(&mail);
-    open_email(page, &latest_html::<VerificationEmail>(&mail))
+    page.navigate(&email_page(&latest_html::<VerificationEmail>(&mail)))
         .assert_see("If the button doesn't work")
         .click(&format!("a[href=\"{link}\"]:not([class])"))
         .assert_see("Your email is verified.")
@@ -60,11 +65,17 @@ async fn the_link_in_the_emails_small_print_verifies_too(app: Application) {
 async fn the_link_starts_with_the_test_servers_origin(app: Application) {
     let mail = mail::fake();
 
-    let page = register(&app, "Ada", "ada@example.com").await;
-    let origin = page.script("location.origin").await;
+    let page = app.visit("/register");
+    page.fill("name", "Ada")
+        .fill("email", "ada@example.com")
+        .fill("password", "correct-horse")
+        .fill("password_confirmation", "correct-horse")
+        .press("Create account")
+        .await;
+    let origin: String = page.script("location.origin").await;
     let link = verification_link(&mail);
 
-    assert!(link.starts_with(origin.as_str().expect("the origin is a string")), "{link}");
+    assert!(link.starts_with(&origin), "{link}");
     assert!(link.contains("signature="), "{link}");
     assert!(link.contains("expires="), "{link}");
 }
@@ -73,7 +84,13 @@ async fn the_link_starts_with_the_test_servers_origin(app: Application) {
 async fn opening_the_link_twice_verifies_once(app: Application) {
     let mail = mail::fake();
 
-    let page = register(&app, "Ada", "ada@example.com").await;
+    let page = app.visit("/register");
+    page.fill("name", "Ada")
+        .fill("email", "ada@example.com")
+        .fill("password", "correct-horse")
+        .fill("password_confirmation", "correct-horse")
+        .press("Create account")
+        .await;
     let link = verification_link(&mail);
     page.navigate(&link)
         .assert_see("Your email is verified.")
@@ -86,10 +103,16 @@ async fn opening_the_link_twice_verifies_once(app: Application) {
 async fn link_at(app: Application, minutes: i64, verified: bool) {
     let mail = mail::fake();
 
-    let page = register(&app, "Ada", "ada@example.com").await;
+    let page = app.visit("/register");
+    page.fill("name", "Ada")
+        .fill("email", "ada@example.com")
+        .fill("password", "correct-horse")
+        .fill("password_confirmation", "correct-horse")
+        .press("Create account")
+        .await;
     let link = verification_link(&mail);
     app.travel(minutes.minutes());
-    let page = page.navigate(&link).await;
+    page.navigate(&link).await;
 
     if verified {
         page.assert_see("Your email is verified.").await;
@@ -110,7 +133,13 @@ cases!(link_at {
 async fn a_day_later_the_session_has_ended_as_well(app: Application) {
     let mail = mail::fake();
 
-    let page = register(&app, "Ada", "ada@example.com").await;
+    let page = app.visit("/register");
+    page.fill("name", "Ada")
+        .fill("email", "ada@example.com")
+        .fill("password", "correct-horse")
+        .fill("password_confirmation", "correct-horse")
+        .press("Create account")
+        .await;
     let link = verification_link(&mail);
     app.travel(1.day());
     page.navigate(&link)
@@ -127,10 +156,16 @@ async fn a_day_later_the_session_has_ended_as_well(app: Application) {
 async fn opening_the_link_seven_times_in_a_minute_is_throttled(app: Application) {
     let mail = mail::fake();
 
-    let mut page = register(&app, "Ada", "ada@example.com").await;
+    let page = app.visit("/register");
+    page.fill("name", "Ada")
+        .fill("email", "ada@example.com")
+        .fill("password", "correct-horse")
+        .fill("password_confirmation", "correct-horse")
+        .press("Create account")
+        .await;
     let link = verification_link(&mail);
     for _ in 0..6 {
-        page = page.navigate(&link).assert_path_is("/dashboard").await;
+        page.navigate(&link).assert_path_is("/dashboard").await;
     }
     page.navigate(&link).assert_see_in("#status", "429").await;
 }
@@ -138,7 +173,13 @@ async fn opening_the_link_seven_times_in_a_minute_is_throttled(app: Application)
 async fn broken(app: Application, tamper: fn(&str) -> String, message: &str) {
     let mail = mail::fake();
 
-    let page = register(&app, "Ada", "ada@example.com").await;
+    let page = app.visit("/register");
+    page.fill("name", "Ada")
+        .fill("email", "ada@example.com")
+        .fill("password", "correct-horse")
+        .fill("password_confirmation", "correct-horse")
+        .press("Create account")
+        .await;
     let link = tamper(&verification_link(&mail));
     page.navigate(&link)
         .assert_path_is("/verify-email")
@@ -160,12 +201,17 @@ async fn another_users_link_is_refused(app: Application) {
     let mail = mail::fake();
     let bob = user("Bob", "bob@example.com", false).await;
 
-    let page = register(&app, "Ada", "ada@example.com").await;
+    let page = app.visit("/register");
+    page.fill("name", "Ada")
+        .fill("email", "ada@example.com")
+        .fill("password", "correct-horse")
+        .fill("password_confirmation", "correct-horse")
+        .press("Create account")
+        .await;
     let adas_link = verification_link(&mail);
     page.press("Send another link").await;
     app.visit("/verify-email")
         .acting_as(&bob)
-        .await
         .navigate(&adas_link)
         .assert_see("That verification link is for another account or an old address.")
         .await;
@@ -175,10 +221,17 @@ async fn another_users_link_is_refused(app: Application) {
 async fn a_guest_signs_in_and_returns_to_the_link(app: Application) {
     let mail = mail::fake();
 
-    let page = register(&app, "Ada", "ada@example.com").await;
+    let page = app.visit("/register");
+    page.fill("name", "Ada")
+        .fill("email", "ada@example.com")
+        .fill("password", "correct-horse")
+        .fill("password_confirmation", "correct-horse")
+        .press("Create account")
+        .await;
     let link = verification_link(&mail);
-    let page = page.navigate("/dashboard").press("Sign out").await;
-    page.navigate(&link)
+    page.navigate("/dashboard")
+        .press("Sign out")
+        .navigate(&link)
         .assert_path_is("/login")
         .fill("email", "ada@example.com")
         .fill("password", "correct-horse")
@@ -192,8 +245,12 @@ async fn a_guest_signs_in_and_returns_to_the_link(app: Application) {
 async fn resending_sends_a_second_link(app: Application) {
     let mail = mail::fake();
 
-    register(&app, "Ada", "ada@example.com")
-        .await
+    app.visit("/register")
+        .fill("name", "Ada")
+        .fill("email", "ada@example.com")
+        .fill("password", "correct-horse")
+        .fill("password_confirmation", "correct-horse")
+        .press("Create account")
         .press("Send another link")
         .assert_path_is("/verify-email")
         .assert_see("We've sent you a new verification link.")
@@ -205,7 +262,13 @@ async fn resending_sends_a_second_link(app: Application) {
 async fn the_first_link_still_works_after_a_resend(app: Application) {
     let mail = mail::fake();
 
-    let page = register(&app, "Ada", "ada@example.com").await;
+    let page = app.visit("/register");
+    page.fill("name", "Ada")
+        .fill("email", "ada@example.com")
+        .fill("password", "correct-horse")
+        .fill("password_confirmation", "correct-horse")
+        .press("Create account")
+        .await;
     let first = verification_link(&mail);
     page.press("Send another link")
         .navigate(&first)
@@ -217,8 +280,12 @@ async fn the_first_link_still_works_after_a_resend(app: Application) {
 async fn a_third_resend_within_a_minute_is_throttled(app: Application) {
     let _mail = mail::fake();
 
-    register(&app, "Ada", "ada@example.com")
-        .await
+    app.visit("/register")
+        .fill("name", "Ada")
+        .fill("email", "ada@example.com")
+        .fill("password", "correct-horse")
+        .fill("password_confirmation", "correct-horse")
+        .press("Create account")
         .press("Send another link")
         .press("Send another link")
         .assert_see("We've sent you a new verification link.")
@@ -232,8 +299,12 @@ async fn a_third_resend_within_a_minute_is_throttled(app: Application) {
 async fn the_throttle_lets_go_after_a_minute(app: Application) {
     let mail = mail::fake();
 
-    let page = register(&app, "Ada", "ada@example.com")
-        .await
+    let page = app.visit("/register");
+    page.fill("name", "Ada")
+        .fill("email", "ada@example.com")
+        .fill("password", "correct-horse")
+        .fill("password_confirmation", "correct-horse")
+        .press("Create account")
         .press("Send another link")
         .press("Send another link")
         .press("Send another link")
@@ -253,7 +324,6 @@ async fn a_verified_user_skips_the_notice(app: Application) {
 
     app.visit("/verify-email")
         .acting_as(&ada)
-        .await
         .assert_path_is("/dashboard")
         .assert_see("Verified")
         .await;
@@ -276,12 +346,16 @@ async fn a_verified_user_who_resends_gets_no_email(app: Application) {
 async fn gated(app: Application, path: &str, heading: &str) {
     let mail = mail::fake();
 
-    let page = register(&app, "Ada", "ada@example.com")
-        .await
-        .navigate(path)
-        .assert_path_is("/verify-email")
+    let page = app.visit("/register");
+    page.fill("name", "Ada")
+        .fill("email", "ada@example.com")
+        .fill("password", "correct-horse")
+        .fill("password_confirmation", "correct-horse")
+        .press("Create account")
         .await;
-    page.navigate(&verification_link(&mail))
+    page.navigate(path)
+        .assert_path_is("/verify-email")
+        .navigate(&verification_link(&mail))
         .assert_path_is(path)
         .assert_see(heading)
         .await;
@@ -295,7 +369,7 @@ cases!(gated {
 async fn open_to_verified(app: Application, path: &str, heading: &str) {
     let ada = user("Ada", "ada@example.com", true).await;
 
-    app.visit(path).acting_as(&ada).await.assert_path_is(path).assert_see(heading).await;
+    app.visit(path).acting_as(&ada).assert_path_is(path).assert_see(heading).await;
 }
 
 cases!(open_to_verified {
@@ -304,7 +378,7 @@ cases!(open_to_verified {
 });
 
 async fn guest_is_sent_to_login(app: Application, path: &str) {
-    app.visit(path).await.assert_path_is("/login").await;
+    app.visit(path).assert_path_is("/login").await;
 }
 
 cases!(guest_is_sent_to_login {
@@ -319,7 +393,6 @@ async fn the_nav_link_to_billing_waits_too(app: Application) {
 
     app.visit("/dashboard")
         .acting_as(&ada)
-        .await
         .click("Billing")
         .assert_path_is("/verify-email")
         .await;
@@ -332,7 +405,6 @@ async fn changing_the_email_needs_a_new_verification(app: Application) {
 
     app.visit("/settings/email")
         .acting_as(&ada)
-        .await
         .assert_value("email", "ada@example.com")
         .fill("email", "Ada@New.Example.com")
         .press("Change email")
@@ -350,11 +422,8 @@ async fn the_new_address_verifies_with_its_own_link(app: Application) {
     let mail = mail::fake();
     let ada = user("Ada", "ada@example.com", true).await;
 
-    let page = app
-        .visit("/settings/email")
-        .acting_as(&ada)
-        .await
-        .fill("email", "ada@new.example.com")
+    let page = app.visit("/settings/email").acting_as(&ada);
+    page.fill("email", "ada@new.example.com")
         .press("Change email")
         .await;
     page.navigate(&verification_link(&mail))
@@ -367,7 +436,13 @@ async fn the_new_address_verifies_with_its_own_link(app: Application) {
 async fn a_link_to_the_old_address_stops_working(app: Application) {
     let mail = mail::fake();
 
-    let page = register(&app, "Ada", "ada@example.com").await;
+    let page = app.visit("/register");
+    page.fill("name", "Ada")
+        .fill("email", "ada@example.com")
+        .fill("password", "correct-horse")
+        .fill("password_confirmation", "correct-horse")
+        .press("Create account")
+        .await;
     let old = verification_link(&mail);
     page.navigate("/settings/email")
         .fill("email", "ada@new.example.com")
@@ -384,7 +459,6 @@ async fn an_address_someone_else_has_is_refused(app: Application) {
 
     app.visit("/settings/email")
         .acting_as(&ada)
-        .await
         .fill("email", "bob@example.com")
         .press("Change email")
         .assert_path_is("/settings/email")
@@ -397,9 +471,7 @@ async fn registration_rejects(app: Application, field: &str, value: &str, error:
     user("Taken", "taken@example.com", true).await;
     let mail = mail::fake();
 
-    let page = app
-        .visit("/register")
-        .await
+    app.visit("/register")
         .fill("name", "Ada")
         .fill("email", "ada@example.com")
         .fill("password", "correct-horse")
@@ -407,8 +479,7 @@ async fn registration_rejects(app: Application, field: &str, value: &str, error:
         .fill(field, value)
         .press("Create account")
         .assert_path_is("/register")
-        .await;
-    page.assert_see_in(&format!("#{}-error", field.trim_end_matches("_confirmation")), error)
+        .assert_see_in(&format!("#{}-error", field.trim_end_matches("_confirmation")), error)
         .await;
     mail.assert_nothing_sent();
 }

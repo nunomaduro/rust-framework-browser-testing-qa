@@ -6,20 +6,19 @@ use crate::support::*;
 #[laravel::test]
 async fn the_whole_form_by_keyboard(app: Application) {
     app.visit("/booking")
-        .await
-        .type_slowly("name", "Ada Lovelace\tada@example.com\t")
+        .type_in_slowly("name", "Ada Lovelace\tada@example.com\t")
         .assert_focused("#contact-email")
-        .press_keys("ArrowDown")
+        .keys(":focus", "ArrowDown")
         .assert_radio_selected("contact", "phone")
         .assert_visible("phone")
-        .press_keys("Tab")
+        .keys(":focus", "Tab")
         .assert_focused("phone")
-        .type_slowly("phone", "555 0100\t")
+        .type_in_slowly("phone", "555 0100\t")
         .assert_focused("terms")
-        .press_keys([" ", "Tab"])
+        .keys(":focus", [" ", "Tab"])
         .assert_checked("terms")
         .assert_focused("Book")
-        .press_keys("Enter")
+        .keys(":focus", "Enter")
         .assert_see_in("#thanks", "Thanks, Ada Lovelace. We'll be in touch by phone.")
         .await;
 }
@@ -27,7 +26,6 @@ async fn the_whole_form_by_keyboard(app: Application) {
 #[laravel::test]
 async fn enter_in_a_field_submits(app: Application) {
     app.visit("/booking")
-        .await
         .fill("name", "Ada")
         .fill("email", "ada@example.com")
         .radio("contact", "email")
@@ -40,7 +38,6 @@ async fn enter_in_a_field_submits(app: Application) {
 #[laravel::test]
 async fn an_empty_form_gets_a_focused_summary(app: Application) {
     app.visit("/booking")
-        .await
         .press("Book")
         .assert_focused("#error-summary")
         .assert_attribute("#error-summary", "role", "alert")
@@ -51,7 +48,6 @@ async fn an_empty_form_gets_a_focused_summary(app: Application) {
 
 async fn summary_link(app: Application, text: &str, field: &str) {
     app.visit("/booking")
-        .await
         .press("Book")
         .click(&format!("#error-summary a[href='#{field}']"))
         .assert_focused(&format!("#{field}"))
@@ -68,7 +64,6 @@ cases!(summary_link {
 
 async fn described(app: Application, field: &str) {
     app.visit("/booking")
-        .await
         .press("Book")
         .assert_aria_attribute(field, "invalid", "true")
         .assert_aria_attribute(field, "describedby", &format!("{field}-error"))
@@ -85,7 +80,6 @@ cases!(described {
 #[laravel::test]
 async fn a_valid_field_has_no_error_state(app: Application) {
     app.visit("/booking")
-        .await
         .fill("name", "Ada")
         .press("Book")
         .assert_attribute_missing("name", "aria-invalid")
@@ -98,7 +92,6 @@ async fn a_valid_field_has_no_error_state(app: Application) {
 #[laravel::test]
 async fn phone_contact_needs_a_number(app: Application) {
     app.visit("/booking")
-        .await
         .fill("name", "Ada")
         .fill("email", "ada@example.com")
         .radio("contact", "phone")
@@ -117,7 +110,6 @@ async fn phone_contact_needs_a_number(app: Application) {
 #[laravel::test]
 async fn the_phone_field_hides_for_email_contact(app: Application) {
     app.visit("/booking")
-        .await
         .assert_missing("phone")
         .radio("contact", "phone")
         .assert_visible("phone")
@@ -129,7 +121,6 @@ async fn the_phone_field_hides_for_email_contact(app: Application) {
 #[laravel::test]
 async fn the_radios_share_a_legend(app: Application) {
     app.visit("/booking")
-        .await
         .assert_see_in(":is(legend)", "How should we contact you?")
         .assert_attribute("name", "autocomplete", "name")
         .assert_attribute("email", "autocomplete", "email")
@@ -139,7 +130,6 @@ async fn the_radios_share_a_legend(app: Application) {
 #[laravel::test]
 async fn fixing_every_error_books_the_room(app: Application) {
     app.visit("/booking")
-        .await
         .press("Book")
         .fill("name", "Grace")
         .fill("email", "grace@example.com")

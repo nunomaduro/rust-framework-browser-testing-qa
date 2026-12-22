@@ -3,7 +3,6 @@ use crate::support::*;
 /// The query string decides what the search shows: the summary, how many rows, and the first.
 async fn shows(app: Application, url: &str, summary: &str, count: usize, first: &str) {
     app.visit(url)
-        .await
         .assert_see_in("#summary", summary)
         .assert_count("#results li:not(.empty)", count)
         .assert_see_in("#results li:first-child", first)
@@ -37,7 +36,6 @@ cases!(shows {
 #[laravel::test]
 async fn searching_puts_the_form_in_the_query_string(app: Application) {
     app.visit("/search")
-        .await
         .fill("q", "berry")
         .press("Find")
         .assert_path_is("/search")
@@ -52,7 +50,6 @@ async fn searching_puts_the_form_in_the_query_string(app: Application) {
 #[laravel::test]
 async fn every_filter_goes_in_the_query_string_and_stays_in_the_form(app: Application) {
     app.visit("/search")
-        .await
         .fill("q", "berry")
         .select("sort", "reverse")
         .check("stock")
@@ -69,7 +66,6 @@ async fn every_filter_goes_in_the_query_string_and_stays_in_the_form(app: Applic
 #[laravel::test]
 async fn a_search_with_a_space_is_encoded(app: Application) {
     app.visit("/search")
-        .await
         .fill("q", "a b")
         .press("Find")
         .assert_query_string_has("q", "a b")
@@ -80,7 +76,6 @@ async fn a_search_with_a_space_is_encoded(app: Application) {
 #[laravel::test]
 async fn paging_keeps_the_search_and_order(app: Application) {
     app.visit("/search?q=e&sort=reverse")
-        .await
         .assert_see_in("#summary", "14 found, page 1 of 3")
         .click("Older")
         .assert_query_string_has("q", "e")
@@ -97,7 +92,6 @@ async fn paging_keeps_the_search_and_order(app: Application) {
 #[laravel::test]
 async fn paging_keeps_the_stock_filter(app: Application) {
     app.visit("/search?stock=1")
-        .await
         .click("Older")
         .assert_query_string_has("stock", "1")
         .assert_query_string_has("page", "2")
@@ -107,13 +101,12 @@ async fn paging_keeps_the_stock_filter(app: Application) {
 
 #[laravel::test]
 async fn the_first_page_has_no_newer_link(app: Application) {
-    app.visit("/search").await.assert_not_present("#pages a[rel=prev]").assert_see_link("Older").await;
+    app.visit("/search").assert_not_present("#pages a[rel=prev]").assert_see_link("Older").await;
 }
 
 #[laravel::test]
 async fn back_returns_to_the_previous_search(app: Application) {
     app.visit("/search")
-        .await
         .fill("q", "berry")
         .press("Find")
         .assert_see_in("#summary", "3 found")
@@ -129,7 +122,6 @@ async fn back_returns_to_the_previous_search(app: Application) {
 #[laravel::test]
 async fn a_shortcut_opens_a_search(app: Application) {
     app.visit("/")
-        .await
         .assert_see_in("#shortcuts a[href^='/search']", "Berries, last first")
         .click("#shortcuts a[href^='/search']")
         .assert_query_string_has("sort", "reverse")

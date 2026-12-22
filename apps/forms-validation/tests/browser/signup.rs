@@ -3,7 +3,6 @@ use crate::support::*;
 #[laravel::test]
 async fn the_form_starts_with_its_defaults(app: Application) {
     app.visit("/signup")
-        .await
         .assert_title("Sign up")
         .assert_value("name", "")
         .assert_value("color", "#336699")
@@ -19,13 +18,12 @@ async fn the_form_starts_with_its_defaults(app: Application) {
 
 #[laravel::test]
 async fn the_home_page_redirects_to_the_form(app: Application) {
-    app.visit("/").await.assert_path_is("/signup").await;
+    app.visit("/").assert_path_is("/signup").await;
 }
 
 #[laravel::test]
 async fn checking_the_terms_enables_the_button(app: Application) {
     app.visit("/signup")
-        .await
         .assert_button_disabled("Create my account")
         .check("terms")
         .assert_checked("terms")
@@ -39,7 +37,6 @@ async fn checking_the_terms_enables_the_button(app: Application) {
 #[laravel::test]
 async fn clicking_the_terms_label_checks_the_box(app: Application) {
     app.visit("/signup")
-        .await
         .click("I accept the terms")
         .assert_checked("terms")
         .assert_button_enabled("Create my account")
@@ -49,7 +46,6 @@ async fn clicking_the_terms_label_checks_the_box(app: Application) {
 #[laravel::test]
 async fn choosing_phone_shows_the_phone_field(app: Application) {
     app.visit("/signup")
-        .await
         .assert_missing("#phone")
         .radio("contact", "phone")
         .assert_radio_selected("contact", "phone")
@@ -62,8 +58,7 @@ async fn choosing_phone_shows_the_phone_field(app: Application) {
 #[laravel::test]
 async fn the_bio_counter_follows_typing(app: Application) {
     app.visit("/signup")
-        .await
-        .type_slowly("bio", "Hi!")
+        .type_in_slowly("bio", "Hi!")
         .assert_see_in("#bio-length", "3")
         .append("bio", " There")
         .assert_see_in("#bio-length", "9")
@@ -76,7 +71,6 @@ async fn the_bio_counter_follows_typing(app: Application) {
 #[laravel::test]
 async fn filling_the_bio_updates_the_counter(app: Application) {
     app.visit("/signup")
-        .await
         .fill("bio", "Twelve chars")
         .assert_see_in("#bio-length", "12")
         .await;
@@ -84,8 +78,13 @@ async fn filling_the_bio_updates_the_counter(app: Application) {
 
 #[laravel::test]
 async fn start_over_resets_every_field(app: Application) {
-    valid_signup(&app)
-        .await
+    app.visit("/signup")
+        .fill("name", "Taylor")
+        .fill("email", "taylor@example.com")
+        .fill("age", "30")
+        .select("plan", "pro")
+        .check(r#"input[name="interests[]"][value=rust]"#)
+        .check("terms")
         .fill("bio", "Something")
         .press("Start over")
         .assert_value("name", "")
@@ -99,8 +98,13 @@ async fn start_over_resets_every_field(app: Application) {
 
 #[laravel::test]
 async fn a_valid_signup_shows_what_the_server_received(app: Application) {
-    valid_signup(&app)
-        .await
+    app.visit("/signup")
+        .fill("name", "Taylor")
+        .fill("email", "taylor@example.com")
+        .fill("age", "30")
+        .select("plan", "pro")
+        .check(r#"input[name="interests[]"][value=rust]"#)
+        .check("terms")
         .press("Create my account")
         .assert_path_is("/signup")
         .assert_title("Welcome")
@@ -122,8 +126,13 @@ async fn a_valid_signup_shows_what_the_server_received(app: Application) {
 
 /// One field set to a valid value reaches the server as `shown`.
 async fn accepts(app: Application, field: &str, value: &str, shown: &str) {
-    valid_signup(&app)
-        .await
+    app.visit("/signup")
+        .fill("name", "Taylor")
+        .fill("email", "taylor@example.com")
+        .fill("age", "30")
+        .select("plan", "pro")
+        .check(r#"input[name="interests[]"][value=rust]"#)
+        .check("terms")
         .fill(field, value)
         .press("Create my account")
         .assert_title("Welcome")
@@ -155,8 +164,13 @@ cases!(accepts {
 
 #[laravel::test]
 async fn a_birthday_in_the_past_is_accepted(app: Application) {
-    valid_signup(&app)
-        .await
+    app.visit("/signup")
+        .fill("name", "Taylor")
+        .fill("email", "taylor@example.com")
+        .fill("age", "30")
+        .select("plan", "pro")
+        .check(r#"input[name="interests[]"][value=rust]"#)
+        .check("terms")
         .fill("birthday", "1990-05-17")
         .assert_value("birthday", "1990-05-17")
         .press("Create my account")
@@ -166,8 +180,13 @@ async fn a_birthday_in_the_past_is_accepted(app: Application) {
 
 /// Each plan the select box offers, chosen by value or by label.
 async fn chooses_plan(app: Application, option: &str, value: &str) {
-    valid_signup(&app)
-        .await
+    app.visit("/signup")
+        .fill("name", "Taylor")
+        .fill("email", "taylor@example.com")
+        .fill("age", "30")
+        .select("plan", "pro")
+        .check(r#"input[name="interests[]"][value=rust]"#)
+        .check("terms")
         .select("plan", option)
         .assert_selected("plan", value)
         .press("Create my account")
@@ -184,8 +203,13 @@ cases!(chooses_plan {
 
 /// A multiple select sends every option chosen.
 async fn chooses_roles(app: Application, roles: &[&str], shown: &str) {
-    valid_signup(&app)
-        .await
+    app.visit("/signup")
+        .fill("name", "Taylor")
+        .fill("email", "taylor@example.com")
+        .fill("age", "30")
+        .select("plan", "pro")
+        .check(r#"input[name="interests[]"][value=rust]"#)
+        .check("terms")
         .select("roles", roles)
         .press("Create my account")
         .assert_title("Welcome")
@@ -201,9 +225,17 @@ cases!(chooses_roles {
 
 /// Checking several boxes sends them all, in the page's order.
 async fn checks_interests(app: Application, interests: &[&str], shown: &str) {
-    let mut page = valid_signup(&app).await.uncheck(r#"input[name="interests[]"][value=rust]"#);
+    let page = app.visit("/signup");
+    page.fill("name", "Taylor")
+        .fill("email", "taylor@example.com")
+        .fill("age", "30")
+        .select("plan", "pro")
+        .check(r#"input[name="interests[]"][value=rust]"#)
+        .check("terms")
+        .uncheck(r#"input[name="interests[]"][value=rust]"#)
+        .await;
     for interest in interests {
-        page = page.check(&format!(r#"input[name="interests[]"][value={interest}]"#));
+        page.check(&format!(r#"input[name="interests[]"][value={interest}]"#)).await;
     }
 
     page.press("Create my account").assert_see_in("#received #interests", shown).await;
@@ -217,8 +249,13 @@ cases!(checks_interests {
 
 #[laravel::test]
 async fn contact_by_phone_with_a_number_is_accepted(app: Application) {
-    valid_signup(&app)
-        .await
+    app.visit("/signup")
+        .fill("name", "Taylor")
+        .fill("email", "taylor@example.com")
+        .fill("age", "30")
+        .select("plan", "pro")
+        .check(r#"input[name="interests[]"][value=rust]"#)
+        .check("terms")
         .radio("contact", "phone")
         .fill("phone", "5551234567")
         .press("Create my account")
@@ -229,8 +266,13 @@ async fn contact_by_phone_with_a_number_is_accepted(app: Application) {
 
 #[laravel::test]
 async fn pressing_enter_in_a_text_field_submits(app: Application) {
-    valid_signup(&app)
-        .await
+    app.visit("/signup")
+        .fill("name", "Taylor")
+        .fill("email", "taylor@example.com")
+        .fill("age", "30")
+        .select("plan", "pro")
+        .check(r#"input[name="interests[]"][value=rust]"#)
+        .check("terms")
         .keys("#name", "Enter")
         .assert_title("Welcome")
         .await;
@@ -239,8 +281,7 @@ async fn pressing_enter_in_a_text_field_submits(app: Application) {
 #[laravel::test]
 async fn tab_moves_from_name_to_email(app: Application) {
     app.visit("/signup")
-        .await
-        .type_slowly("name", "Ty\t")
+        .type_in_slowly("name", "Ty\t")
         .assert_focused("#email")
         .assert_not_focused("#name")
         .assert_value("name", "Ty")
@@ -248,11 +289,10 @@ async fn tab_moves_from_name_to_email(app: Application) {
 }
 
 #[laravel::test]
-async fn type_text_replaces_the_value(app: Application) {
+async fn type_in_replaces_the_value(app: Application) {
     app.visit("/signup")
-        .await
         .fill("name", "First")
-        .type_text("name", "Second")
+        .type_in("name", "Second")
         .assert_value("name", "Second")
         .assert_value_is_not("name", "First")
         .await;
@@ -260,5 +300,14 @@ async fn type_text_replaces_the_value(app: Application) {
 
 #[laravel::test]
 async fn submit_presses_the_first_submit_button(app: Application) {
-    valid_signup(&app).await.submit().assert_title("Welcome").await;
+    app.visit("/signup")
+        .fill("name", "Taylor")
+        .fill("email", "taylor@example.com")
+        .fill("age", "30")
+        .select("plan", "pro")
+        .check(r#"input[name="interests[]"][value=rust]"#)
+        .check("terms")
+        .submit()
+        .assert_title("Welcome")
+        .await;
 }

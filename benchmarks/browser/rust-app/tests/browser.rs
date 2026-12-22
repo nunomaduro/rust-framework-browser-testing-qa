@@ -5,13 +5,12 @@ use laravel::testing::prelude::*;
 
 /// A visit plus one assertion: the cost of a test.
 async fn overhead(app: Application) {
-    app.visit("/").await.assert_see("Welcome").await;
+    app.visit("/").assert_see("Welcome").await;
 }
 
 /// Fill every kind of field, submit, and check what the server received.
 async fn form(app: Application) {
     app.visit("/form")
-        .await
         .fill("name", "Taylor Otwell")
         .select("color", "blue")
         .check("terms")
@@ -27,9 +26,7 @@ async fn form(app: Application) {
 
 /// Click links, then go back, forward, and refresh.
 async fn navigation(app: Application) {
-    let page = app
-        .visit("/nav/1")
-        .await
+    app.visit("/nav/1")
         .click("Next")
         .assert_path_is("/nav/2")
         .click("Next")
@@ -40,11 +37,8 @@ async fn navigation(app: Application) {
         .assert_see("Page 2")
         .forward()
         .assert_path_is("/nav/3")
-        .await;
-
-    page.script("window.marker = 1").await;
-
-    page.refresh()
+        .execute("window.marker = 1")
+        .refresh()
         .assert_path_is("/nav/3")
         .assert_see("Page 3")
         .assert_script("typeof window.marker", json!("undefined"))
@@ -53,21 +47,17 @@ async fn navigation(app: Application) {
 
 /// Content a script adds after 300 ms: how quickly an assertion retries.
 async fn delayed(app: Application) {
-    app.visit("/delayed").await.assert_see_in("#target", "Loaded late").await;
+    app.visit("/delayed").assert_see_in("#target", "Loaded late").await;
 }
 
 /// Start with no cookies, console messages or JavaScript errors, then leave all three behind.
 async fn isolation(app: Application) {
-    let page = app
-        .visit("/clean")
-        .await
+    app.visit("/clean")
         .assert_see("Leftover cookie: none")
         .assert_script("document.cookie.includes('leftover')", false)
         .assert_no_console_logs()
         .assert_no_javascript_errors()
-        .await;
-
-    page.navigate("/dirty")
+        .navigate("/dirty")
         .assert_see("Dirty")
         .assert_script("document.cookie.includes('leftover')", true)
         .await;

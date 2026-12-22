@@ -5,8 +5,8 @@ use crate::support::*;
 
 #[laravel::test]
 async fn the_menu_opens_and_closes(app: Application) {
-    orders(&app, "/orders")
-        .await
+    app::seed(37).await.expect("the orders should be seeded");
+    app.visit("/orders")
         .assert_missing("#column-menu")
         .assert_aria_attribute("#columns-button", "expanded", "false")
         .press("Columns")
@@ -19,8 +19,8 @@ async fn the_menu_opens_and_closes(app: Application) {
 
 #[laravel::test]
 async fn every_column_starts_shown(app: Application) {
-    orders(&app, "/orders")
-        .await
+    app::seed(37).await.expect("the orders should be seeded");
+    app.visit("/orders")
         .press("Columns")
         .assert_checked("col-customer")
         .assert_checked("col-email")
@@ -32,8 +32,8 @@ async fn every_column_starts_shown(app: Application) {
 }
 
 async fn hides(app: Application, key: &str, sample: &str) {
-    orders(&app, "/orders")
-        .await
+    app::seed(37).await.expect("the orders should be seeded");
+    app.visit("/orders")
         .assert_see(sample)
         .press("Columns")
         .uncheck(&format!("col-{key}"))
@@ -53,8 +53,8 @@ cases!(hides {
 
 #[laravel::test]
 async fn a_hidden_column_stays_hidden_on_the_next_page(app: Application) {
-    orders(&app, "/orders")
-        .await
+    app::seed(37).await.expect("the orders should be seeded");
+    app.visit("/orders")
         .press("Columns")
         .uncheck("col-email")
         .click("Next")
@@ -66,8 +66,8 @@ async fn a_hidden_column_stays_hidden_on_the_next_page(app: Application) {
 
 #[laravel::test]
 async fn a_hidden_column_stays_hidden_after_a_reload(app: Application) {
-    orders(&app, "/orders")
-        .await
+    app::seed(37).await.expect("the orders should be seeded");
+    app.visit("/orders")
         .press("Columns")
         .uncheck("col-status")
         .refresh()
@@ -79,8 +79,8 @@ async fn a_hidden_column_stays_hidden_after_a_reload(app: Application) {
 
 #[laravel::test]
 async fn showing_every_column_again(app: Application) {
-    orders(&app, "/orders")
-        .await
+    app::seed(37).await.expect("the orders should be seeded");
+    app.visit("/orders")
         .press("Columns")
         .uncheck("col-email")
         .uncheck("col-total")
@@ -94,9 +94,11 @@ async fn showing_every_column_again(app: Application) {
 
 #[laravel::test]
 async fn hiding_every_optional_column_leaves_the_number(app: Application) {
-    let mut page = orders(&app, "/orders").await.press("Columns").await;
+    app::seed(37).await.expect("the orders should be seeded");
+    let page = app.visit("/orders");
+    page.press("Columns").await;
     for key in ["customer", "email", "status", "total", "placed_on"] {
-        page = page.uncheck(&format!("col-{key}")).await;
+        page.uncheck(&format!("col-{key}")).await;
     }
     page.assert_count("#orders th:not(.col-hidden)", 2)
         .assert_see("A-1001")
@@ -105,8 +107,8 @@ async fn hiding_every_optional_column_leaves_the_number(app: Application) {
 
 #[laravel::test]
 async fn a_new_test_starts_with_every_column(app: Application) {
-    orders(&app, "/orders")
-        .await
+    app::seed(37).await.expect("the orders should be seeded");
+    app.visit("/orders")
         .assert_script("localStorage.getItem('orders.hidden')", serde_json::Value::Null)
         .assert_visible("#orders th[data-col=email]")
         .await;

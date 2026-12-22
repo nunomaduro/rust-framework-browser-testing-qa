@@ -3,14 +3,15 @@
 
 use crate::support::*;
 
-async fn book(page: Page, name: &str, seats: &str, email: &str) -> Page {
-    page.fill("name", name).fill("seats", seats).fill("email", email).click("#submit").await
-}
-
 async fn required(app: Application, lang: &str, name: &str, seats: &str, email: &str) {
-    let page = open_in(&app, lang, "/book").await;
-    book(page, "", "", "")
-        .await
+    app.visit(&format!("/book?lang={lang}"))
+        .assert_attribute(":is(html)", "lang", lang)
+        .assert_path_is("/book")
+        .assert_query_string_missing("lang")
+        .fill("name", "")
+        .fill("seats", "")
+        .fill("email", "")
+        .click("#submit")
         .assert_path_is("/book")
         .assert_see_in("#name-error", name)
         .assert_see_in("#seats-error", seats)
@@ -27,8 +28,17 @@ cases!(required {
 });
 
 async fn between(app: Application, lang: &str, seats: &str, message: &str) {
-    let page = open_in(&app, lang, "/book").await;
-    book(page, "Ada", seats, "ada@example.com").await.assert_see_in("#seats-error", message).assert_value("seats", seats).await;
+    app.visit(&format!("/book?lang={lang}"))
+        .assert_attribute(":is(html)", "lang", lang)
+        .assert_path_is("/book")
+        .assert_query_string_missing("lang")
+        .fill("name", "Ada")
+        .fill("seats", seats)
+        .fill("email", "ada@example.com")
+        .click("#submit")
+        .assert_see_in("#seats-error", message)
+        .assert_value("seats", seats)
+        .await;
 }
 
 cases!(between {
@@ -41,9 +51,14 @@ cases!(between {
 });
 
 async fn email(app: Application, lang: &str, message: &str) {
-    let page = open_in(&app, lang, "/book").await;
-    book(page, "Ada", "2", "not-an-email")
-        .await
+    app.visit(&format!("/book?lang={lang}"))
+        .assert_attribute(":is(html)", "lang", lang)
+        .assert_path_is("/book")
+        .assert_query_string_missing("lang")
+        .fill("name", "Ada")
+        .fill("seats", "2")
+        .fill("email", "not-an-email")
+        .click("#submit")
         .assert_see_in("#email-error", message)
         .assert_value("email", "not-an-email")
         .assert_value("name", "Ada")
@@ -61,8 +76,17 @@ cases!(email {
 
 async fn booked(app: Application, lang: &str, seats: &str, flash: &str) {
     let hall = hall(&app);
-    let page = open_in(&app, lang, "/book").await;
-    book(page, "Ada", seats, "ada@example.com").await.assert_path_is("/").assert_see_in("#status", flash).await;
+    app.visit(&format!("/book?lang={lang}"))
+        .assert_attribute(":is(html)", "lang", lang)
+        .assert_path_is("/book")
+        .assert_query_string_missing("lang")
+        .fill("name", "Ada")
+        .fill("seats", seats)
+        .fill("email", "ada@example.com")
+        .click("#submit")
+        .assert_path_is("/")
+        .assert_see_in("#status", flash)
+        .await;
 
     assert_eq!(hall.seats_left(), 12 - seats.parse::<u64>().unwrap());
 }
@@ -85,14 +109,31 @@ cases!(booked {
 
 #[laravel::test]
 async fn booking_lowers_the_seats_left(app: Application) {
-    let page = open_in(&app, "pl", "/").await.assert_see_in("#seats-left", "12 miejsc wolnych").click("#nav-book").await;
-
-    book(page, "Ada", "9", "ada@example.com").await.assert_see_in("#seats-left", "3 miejsca wolne").await;
+    app.visit("/?lang=pl")
+        .assert_attribute(":is(html)", "lang", "pl")
+        .assert_path_is("/")
+        .assert_query_string_missing("lang")
+        .assert_see_in("#seats-left", "12 miejsc wolnych")
+        .click("#nav-book")
+        .fill("name", "Ada")
+        .fill("seats", "9")
+        .fill("email", "ada@example.com")
+        .click("#submit")
+        .assert_see_in("#seats-left", "3 miejsca wolne")
+        .await;
 }
 
 async fn greets(app: Application, lang: &str, greeting: &str) {
-    let page = open_in(&app, lang, "/book").await;
-    book(page, "Ada", "1", "ada@example.com").await.assert_see_in("#greeting", greeting).await;
+    app.visit(&format!("/book?lang={lang}"))
+        .assert_attribute(":is(html)", "lang", lang)
+        .assert_path_is("/book")
+        .assert_query_string_missing("lang")
+        .fill("name", "Ada")
+        .fill("seats", "1")
+        .fill("email", "ada@example.com")
+        .click("#submit")
+        .assert_see_in("#greeting", greeting)
+        .await;
 }
 
 cases!(greets {
@@ -104,9 +145,14 @@ cases!(greets {
 
 #[laravel::test]
 async fn the_greeting_follows_a_later_switch(app: Application) {
-    let page = open_in(&app, "en", "/book").await;
-    book(page, "Ada", "1", "ada@example.com")
-        .await
+    app.visit("/book?lang=en")
+        .assert_attribute(":is(html)", "lang", "en")
+        .assert_path_is("/book")
+        .assert_query_string_missing("lang")
+        .fill("name", "Ada")
+        .fill("seats", "1")
+        .fill("email", "ada@example.com")
+        .click("#submit")
         .assert_see_in("#greeting", "Welcome back, Ada!")
         .select("locale", "de")
         .click("#switch")
@@ -116,9 +162,14 @@ async fn the_greeting_follows_a_later_switch(app: Application) {
 
 #[laravel::test]
 async fn errors_stay_in_the_language_they_were_made_in(app: Application) {
-    let page = open_in(&app, "fr", "/book").await;
-    book(page, "", "2", "ada@example.com")
-        .await
+    app.visit("/book?lang=fr")
+        .assert_attribute(":is(html)", "lang", "fr")
+        .assert_path_is("/book")
+        .assert_query_string_missing("lang")
+        .fill("name", "")
+        .fill("seats", "2")
+        .fill("email", "ada@example.com")
+        .click("#submit")
         .assert_see_in("#name-error", "Le champ nom est obligatoire.")
         .navigate("/book?lang=de")
         .assert_path_is("/book")

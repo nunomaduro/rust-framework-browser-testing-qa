@@ -3,7 +3,6 @@ use crate::support::*;
 #[laravel::test]
 async fn back_and_forward_between_pages(app: Application) {
     app.visit("/")
-        .await
         .click("Introduction")
         .click("#pager a[rel=next]")
         .click("#pager a[rel=next]")
@@ -23,18 +22,17 @@ async fn back_and_forward_between_pages(app: Application) {
 
 #[laravel::test]
 async fn back_on_the_first_page_stays_there(app: Application) {
-    app.visit("/docs/intro").await.back().assert_path_is("/docs/intro").assert_title("Introduction - Docs").await;
+    app.visit("/docs/intro").back().assert_path_is("/docs/intro").assert_title("Introduction - Docs").await;
 }
 
 #[laravel::test]
 async fn forward_on_the_last_page_stays_there(app: Application) {
-    app.visit("/").await.click("Usage").forward().assert_path_is("/docs/usage").await;
+    app.visit("/").click("Usage").forward().assert_path_is("/docs/usage").await;
 }
 
 #[laravel::test]
 async fn navigate_adds_to_the_history(app: Application) {
     app.visit("/docs/intro")
-        .await
         .navigate("/search")
         .navigate("/notes")
         .back()
@@ -47,7 +45,6 @@ async fn navigate_adds_to_the_history(app: Application) {
 #[laravel::test]
 async fn a_new_link_drops_the_forward_history(app: Application) {
     app.visit("/")
-        .await
         .click("Usage")
         .back()
         .click("Installation")
@@ -61,7 +58,6 @@ async fn a_new_link_drops_the_forward_history(app: Application) {
 #[laravel::test]
 async fn refresh_keeps_the_page(app: Application) {
     app.visit("/search?q=berry")
-        .await
         .refresh()
         .assert_path_is("/search")
         .assert_query_string_has("q", "berry")
@@ -72,7 +68,6 @@ async fn refresh_keeps_the_page(app: Application) {
 #[laravel::test]
 async fn back_from_a_missing_page(app: Application) {
     app.visit("/docs/intro")
-        .await
         .navigate("/docs/missing")
         .assert_title_contains("404")
         .back()
@@ -84,7 +79,6 @@ async fn back_from_a_missing_page(app: Application) {
 #[laravel::test]
 async fn back_from_another_origin(app: Application) {
     app.visit("/docs/intro")
-        .await
         .navigate("data:text/html,<title>Away</title><h1 id=away>Elsewhere</h1>")
         .assert_title("Away")
         .assert_see_in("#away", "Elsewhere")
@@ -97,10 +91,9 @@ async fn back_from_another_origin(app: Application) {
 
 #[laravel::test]
 async fn many_steps_back_and_forth(app: Application) {
-    let mut page = app.visit("/docs/intro").await;
+    let page = app.visit("/docs/intro");
     for _ in 0..3 {
-        page = page
-            .click("#pager a[rel=next]")
+        page.click("#pager a[rel=next]")
             .assert_path_is("/docs/install")
             .back()
             .assert_path_is("/docs/intro")

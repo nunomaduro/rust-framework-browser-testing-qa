@@ -4,8 +4,10 @@
 use crate::support::*;
 
 async fn price(app: Application, lang: &str, text: &str) {
-    open_in(&app, lang, "/")
-        .await
+    app.visit(&format!("/?lang={lang}"))
+        .assert_attribute(":is(html)", "lang", lang)
+        .assert_path_is("/")
+        .assert_query_string_missing("lang")
         .assert_script("document.getElementById('price').textContent", text)
         .assert_script(&format!("new Intl.NumberFormat('{lang}', {{ style: 'currency', currency: 'EUR' }}).format(1234.5)"), text)
         .await;
@@ -20,8 +22,10 @@ cases!(price {
 });
 
 async fn capacity(app: Application, lang: &str, text: &str) {
-    open_in(&app, lang, "/")
-        .await
+    app.visit(&format!("/?lang={lang}"))
+        .assert_attribute(":is(html)", "lang", lang)
+        .assert_path_is("/")
+        .assert_query_string_missing("lang")
         .assert_script("document.getElementById('capacity').textContent", text)
         .assert_script(&format!("new Intl.NumberFormat('{lang}').format(12345)"), text)
         .await;
@@ -37,13 +41,18 @@ cases!(capacity {
 
 /// Each concert's date as the server wrote it, and as `Intl` writes its `datetime`.
 async fn dates(app: Application, lang: &str, first: &str) {
-    let page = open_in(&app, lang, "/").await;
     let script = format!(
         "[...document.querySelectorAll('#concerts time')].every((time) => time.textContent === \
          new Intl.DateTimeFormat('{lang}', {{ dateStyle: 'long', timeZone: 'UTC' }}).format(new Date(time.dateTime + 'T00:00:00Z')))"
     );
 
-    page.assert_see_in("#concerts li:first-child time", first).assert_script(&script, true).await;
+    app.visit(&format!("/?lang={lang}"))
+        .assert_attribute(":is(html)", "lang", lang)
+        .assert_path_is("/")
+        .assert_query_string_missing("lang")
+        .assert_see_in("#concerts li:first-child time", first)
+        .assert_script(&script, true)
+        .await;
 }
 
 cases!(dates {
@@ -56,13 +65,13 @@ cases!(dates {
 
 #[laravel::test]
 async fn every_month_matches_intl_in_every_language(app: Application) {
-    let mut page = app.visit("/").await;
+    let page = app.visit("/");
     for lang in ["en", "fr", "de", "pl", "ar"] {
-        page = page.navigate(&format!("/?lang={lang}")).assert_attribute(":is(html)", "lang", lang).await;
-        let dates = page
+        page.navigate(format!("/?lang={lang}")).assert_attribute(":is(html)", "lang", lang).await;
+        let dates: Vec<String> = page
             .script("[...document.querySelectorAll('#concerts time')].map((time) => time.textContent)")
             .await;
-        let expected = page
+        let expected: Vec<String> = page
             .script(&format!(
                 "['2027-03-05', '2027-07-14', '2027-12-31'].map((day) => new Intl.DateTimeFormat('{lang}', {{ dateStyle: 'long', timeZone: 'UTC' }}).format(new Date(day + 'T00:00:00Z')))"
             ))

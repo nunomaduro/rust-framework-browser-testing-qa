@@ -3,7 +3,6 @@ pub use app::{MagicLink, Newsletter};
 pub use laravel::auth::{ResetPasswordEmail, VerificationEmail};
 pub use laravel::mail::{self, MailFake};
 pub use laravel::model::{create, update};
-pub use laravel::testing::Page;
 pub use laravel::testing::prelude::*;
 
 /// A user whose password is `password`, verified or not.
@@ -53,9 +52,9 @@ pub fn latest_html<M: laravel::mail::Mailable>(mail: &MailFake) -> String {
     emails.last().expect("an email should be queued").html().expect("the email has HTML").to_owned()
 }
 
-/// Open an email's HTML in the browser as a `data:` page, as a mail client would show it, so
-/// its links are clicked rather than visited.
-pub fn open_email(page: Page, html: &str) -> Page {
+/// An email's HTML as a `data:` address. Navigating to it shows the email as a mail client would,
+/// so its links are clicked rather than visited.
+pub fn email_page(html: &str) -> String {
     let encoded: String = html
         .bytes()
         .map(|byte| {
@@ -66,7 +65,7 @@ pub fn open_email(page: Page, html: &str) -> Page {
             }
         })
         .collect();
-    page.navigate(&format!("data:text/html;charset=utf-8,{encoded}"))
+    format!("data:text/html;charset=utf-8,{encoded}")
 }
 
 /// The link with one query parameter replaced, or added.
@@ -85,14 +84,6 @@ pub fn with_query(link: &str, name: &str, value: &str) -> String {
 pub fn path_of(link: &str) -> String {
     let without_scheme = link.split_once("://").map_or(link, |(_, rest)| rest);
     without_scheme.find('/').map_or("/".to_owned(), |slash| without_scheme[slash..].to_owned())
-}
-
-/// Sign in through the form.
-pub fn sign_in(page: Page, email: &str, password: &str) -> Page {
-    page.navigate("/login")
-        .fill("email", email)
-        .fill("password", password)
-        .press("Sign in")
 }
 
 /// Generate one test per row, each calling `$check` with the row's arguments.

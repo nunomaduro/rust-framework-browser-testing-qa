@@ -3,7 +3,6 @@ use crate::support::*;
 #[laravel::test]
 async fn the_first_visit_renders_the_page(app: Application) {
     app.visit("/")
-        .await
         .assert_title("Home - Tasks")
         .assert_see("Task board")
         .assert_see_in("#app-name", "Task board")
@@ -16,13 +15,13 @@ async fn the_first_visit_renders_the_page(app: Application) {
 
 /// A link loads the next page's JSON, not a new document.
 async fn link_stays_in_the_document(app: Application, link: &str, path: &str, title: &str) {
-    let page = mark(app.visit("/").await).await;
-
-    page.click(link)
+    app.visit("/")
+        .execute("window.marker = 'kept'")
+        .click(link)
         .assert_path_is(path)
         .assert_title(title)
-        .assert_same_document()
-        .assert_visits(2)
+        .assert_script("window.marker", "kept")
+        .assert_script("window.inertiaVisits", 2)
         .await;
 }
 
@@ -34,53 +33,56 @@ cases!(link_stays_in_the_document {
 
 #[laravel::test]
 async fn a_task_link_is_a_client_side_visit(app: Application) {
-    let page = mark(app.visit("/tasks").await).await;
-
-    page.click("Review the pull request")
+    app.visit("/tasks")
+        .execute("window.marker = 'kept'")
+        .click("Review the pull request")
         .assert_path_is("/tasks/2")
         .assert_see_in("#title", "Review the pull request")
-        .assert_same_document()
+        .assert_script("window.marker", "kept")
         .await;
 }
 
 #[laravel::test]
 async fn a_plain_link_loads_a_new_document(app: Application) {
-    let page = mark(app.visit("/").await).await;
-
-    page.click("Hard reload")
+    app.visit("/")
+        .execute("window.marker = 'kept'")
+        .click("Hard reload")
         .assert_path_is("/about")
         .assert_see("A task board built with Inertia and React.")
-        .assert_new_document()
+        .assert_script("typeof window.marker", "undefined")
         .await;
 }
 
 #[laravel::test]
 async fn an_inertia_location_response_reloads_the_document(app: Application) {
-    let page = mark(app.visit("/tasks").await).await;
-
-    page.navigate("/hard").assert_path_is("/about").assert_new_document().await;
+    app.visit("/tasks")
+        .execute("window.marker = 'kept'")
+        .navigate("/hard")
+        .assert_path_is("/about")
+        .assert_script("typeof window.marker", "undefined")
+        .await;
 }
 
 #[laravel::test]
 async fn many_visits_keep_one_document(app: Application) {
-    let page = mark(app.visit("/").await).await;
-
-    page.click("Tasks")
+    app.visit("/")
+        .execute("window.marker = 'kept'")
+        .click("Tasks")
         .click("About")
         .click("New task")
         .click("Home")
         .click("Tasks")
         .assert_path_is("/tasks")
-        .assert_same_document()
-        .assert_visits(6)
+        .assert_script("window.marker", "kept")
+        .assert_script("window.inertiaVisits", 6)
         .await;
 }
 
 #[laravel::test]
 async fn back_returns_to_the_previous_page(app: Application) {
-    let page = mark(app.visit("/").await).await;
-
-    page.click("Tasks")
+    app.visit("/")
+        .execute("window.marker = 'kept'")
+        .click("Tasks")
         .assert_path_is("/tasks")
         .click("About")
         .assert_path_is("/about")
@@ -90,15 +92,15 @@ async fn back_returns_to_the_previous_page(app: Application) {
         .back()
         .assert_path_is("/")
         .assert_see("2 open, 1 done")
-        .assert_same_document()
+        .assert_script("window.marker", "kept")
         .await;
 }
 
 #[laravel::test]
 async fn forward_returns_to_the_next_page(app: Application) {
-    let page = mark(app.visit("/").await).await;
-
-    page.click("Tasks")
+    app.visit("/")
+        .execute("window.marker = 'kept'")
+        .click("Tasks")
         .click("About")
         .back()
         .back()
@@ -108,22 +110,20 @@ async fn forward_returns_to_the_next_page(app: Application) {
         .forward()
         .assert_path_is("/about")
         .assert_see("A task board built with Inertia and React.")
-        .assert_same_document()
+        .assert_script("window.marker", "kept")
         .await;
 }
 
 /// Going back `steps` pages lands on the page visited that many links earlier.
 async fn goes_back(app: Application, steps: usize, path: &str) {
-    let mut page = app
-        .visit("/")
-        .await
-        .click("Tasks")
+    let page = app.visit("/");
+    page.click("Tasks")
         .click("New task")
         .click("About")
         .assert_path_is("/about")
         .await;
     for _ in 0..steps {
-        page = page.back().await;
+        page.back().await;
     }
 
     page.assert_path_is(path).await;
@@ -138,7 +138,6 @@ cases!(goes_back {
 #[laravel::test]
 async fn back_from_a_new_document_returns_to_the_spa(app: Application) {
     app.visit("/tasks")
-        .await
         .click("Hard reload")
         .assert_path_is("/about")
         .back()
@@ -149,29 +148,31 @@ async fn back_from_a_new_document_returns_to_the_spa(app: Application) {
 
 #[laravel::test]
 async fn refreshing_a_client_side_url_loads_it_fresh(app: Application) {
-    let page = mark(app.visit("/").await).await;
-
-    page.click("About")
-        .assert_same_document()
+    app.visit("/")
+        .execute("window.marker = 'kept'")
+        .click("About")
+        .assert_script("window.marker", "kept")
         .refresh()
         .assert_path_is("/about")
         .assert_see("A task board built with Inertia and React.")
-        .assert_new_document()
-        .assert_visits(1)
+        .assert_script("typeof window.marker", "undefined")
+        .assert_script("window.inertiaVisits", 1)
         .await;
 }
 
 #[laravel::test]
 async fn navigate_loads_a_new_document(app: Application) {
-    let page = mark(app.visit("/").await).await;
-
-    page.navigate("/tasks").assert_see_in("#count", "3 tasks").assert_new_document().await;
+    app.visit("/")
+        .execute("window.marker = 'kept'")
+        .navigate("/tasks")
+        .assert_see_in("#count", "3 tasks")
+        .assert_script("typeof window.marker", "undefined")
+        .await;
 }
 
 #[laravel::test]
 async fn hovering_a_prefetch_link_then_clicking_it(app: Application) {
     app.visit("/")
-        .await
         .hover("About")
         .click("About")
         .assert_path_is("/about")
@@ -181,8 +182,8 @@ async fn hovering_a_prefetch_link_then_clicking_it(app: Application) {
 
 #[laravel::test]
 async fn the_page_object_names_the_component(app: Application) {
-    let page = app.visit("/tasks").await;
-    let component = page.script("JSON.parse(document.querySelector('script[data-page]').textContent).component").await;
+    let page = app.visit("/tasks");
+    let component: String = page.script("JSON.parse(document.querySelector('script[data-page]').textContent).component").await;
 
-    assert_eq!(component, json!("Tasks/Index"));
+    assert_eq!(component, "Tasks/Index");
 }

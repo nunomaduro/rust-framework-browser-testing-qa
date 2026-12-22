@@ -5,7 +5,12 @@ use crate::support::*;
 
 async fn badge(app: Application, count: usize) {
     let hub = hub(&app);
-    let page = join(&app, "Ada").await;
+    let page = app.visit("/");
+    page.fill("name", "Ada")
+        .press("Join")
+        .assert_path_is("/chat")
+        .assert_data_attribute("#connection", "state", "live")
+        .await;
     for n in 1..=count {
         hub.notify("Ada", &format!("Notice {n}"));
     }
@@ -28,7 +33,12 @@ cases!(badge {
 #[laravel::test]
 async fn a_notice_for_someone_else_doesnt_count(app: Application) {
     let hub = hub(&app);
-    let page = join(&app, "Ada").await;
+    let page = app.visit("/");
+    page.fill("name", "Ada")
+        .press("Join")
+        .assert_path_is("/chat")
+        .assert_data_attribute("#connection", "state", "live")
+        .await;
     hub.notify("Grace", "Not for Ada");
     // Ada's own notice comes later on the same stream, so Grace's would have arrived first...
     hub.notify("Ada", "For Ada");
@@ -42,7 +52,12 @@ async fn a_notice_for_someone_else_doesnt_count(app: Application) {
 #[laravel::test]
 async fn a_mention_notifies_the_person_mentioned(app: Application) {
     let hub = hub(&app);
-    let page = join(&app, "Ada").await;
+    let page = app.visit("/");
+    page.fill("name", "Ada")
+        .press("Join")
+        .assert_path_is("/chat")
+        .assert_data_attribute("#connection", "state", "live")
+        .await;
     hub.post("Grace", "@Ada can you review?");
 
     page.assert_see_in("#badge", "1")
@@ -52,7 +67,15 @@ async fn a_mention_notifies_the_person_mentioned(app: Application) {
 
 async fn mentions(app: Application, body: &str, notified: &[&str]) {
     let hub = hub(&app);
-    join(&app, "Ada").await.fill("body", body).press("Send").assert_see_in("#messages", body).await;
+    app.visit("/")
+        .fill("name", "Ada")
+        .press("Join")
+        .assert_path_is("/chat")
+        .assert_data_attribute("#connection", "state", "live")
+        .fill("body", body)
+        .press("Send")
+        .assert_see_in("#messages", body)
+        .await;
 
     for name in ["Ada", "Bob", "Grace"] {
         assert_eq!(hub.unread(name), usize::from(notified.contains(&name)), "{name}'s notifications");
@@ -75,7 +98,12 @@ cases!(mentions {
 
 async fn toast(app: Application, text: &str) {
     let hub = hub(&app);
-    let page = join(&app, "Ada").await;
+    let page = app.visit("/");
+    page.fill("name", "Ada")
+        .press("Join")
+        .assert_path_is("/chat")
+        .assert_data_attribute("#connection", "state", "live")
+        .await;
     hub.notify("Ada", text);
 
     page.assert_see_in("#toast", text).assert_not_present("#toast b").await;
@@ -92,9 +120,15 @@ async fn reading_on_the_server_lowers_the_chat_badge(app: Application) {
     let hub = hub(&app);
     let first = hub.notify("Ada", "First");
     hub.notify("Ada", "Second");
-    let page = join(&app, "Ada").await.assert_see_in("#badge", "2").await;
+    let page = app.visit("/");
+    page.fill("name", "Ada")
+        .press("Join")
+        .assert_path_is("/chat")
+        .assert_data_attribute("#connection", "state", "live")
+        .assert_see_in("#badge", "2")
+        .await;
     hub.mark_read("Ada", Some(first.id));
-    let page = page.assert_see_in("#badge", "1").await;
+    page.assert_see_in("#badge", "1").await;
     hub.mark_read("Ada", None);
 
     page.assert_missing("#badge").assert_data_attribute("#badge", "count", "0").await;
@@ -107,16 +141,22 @@ async fn marking_one_read_answers_with_the_unread_count(app: Application) {
     hub.notify("Ada", "Second");
     hub.notify("Ada", "Third");
 
-    join(&app, "Ada")
-        .await
+    app.visit("/")
+        .fill("name", "Ada")
+        .press("Join")
+        .assert_path_is("/chat")
+        .assert_data_attribute("#connection", "state", "live")
         .assert_script(&format!("post('/notifications/{}/read').then((response) => response.json()).then((data) => data.unread)", first.id), 2)
         .await;
 }
 
 #[laravel::test]
 async fn marking_all_read_with_nothing_unread_answers_zero(app: Application) {
-    join(&app, "Ada")
-        .await
+    app.visit("/")
+        .fill("name", "Ada")
+        .press("Join")
+        .assert_path_is("/chat")
+        .assert_data_attribute("#connection", "state", "live")
         .assert_script("post('/notifications/read').then((response) => response.json()).then((data) => data.unread)", 0)
         .await;
 }
@@ -127,8 +167,11 @@ async fn marking_an_already_read_notice_again_succeeds(app: Application) {
     let notice = hub.notify("Ada", "Once");
     hub.mark_read("Ada", Some(notice.id));
 
-    join(&app, "Ada")
-        .await
+    app.visit("/")
+        .fill("name", "Ada")
+        .press("Join")
+        .assert_path_is("/chat")
+        .assert_data_attribute("#connection", "state", "live")
         .assert_script(&format!("post('/notifications/{}/read').then((response) => response.status)", notice.id), 200)
         .await;
 }
@@ -136,7 +179,12 @@ async fn marking_an_already_read_notice_again_succeeds(app: Application) {
 #[laravel::test]
 async fn the_badge_survives_a_reload(app: Application) {
     let hub = hub(&app);
-    let page = join(&app, "Ada").await;
+    let page = app.visit("/");
+    page.fill("name", "Ada")
+        .press("Join")
+        .assert_path_is("/chat")
+        .assert_data_attribute("#connection", "state", "live")
+        .await;
     hub.notify("Ada", "Persistent");
 
     page.assert_see_in("#badge", "1").refresh().assert_see_in("#badge", "1").await;
@@ -148,8 +196,11 @@ async fn the_list_shows_the_newest_first(app: Application) {
     hub.notify("Ada", "Older");
     hub.notify("Ada", "Newer");
 
-    join(&app, "Ada")
-        .await
+    app.visit("/")
+        .fill("name", "Ada")
+        .press("Join")
+        .assert_path_is("/chat")
+        .assert_data_attribute("#connection", "state", "live")
         .click("#bell")
         .assert_path_is("/notifications")
         .assert_see_in("#list li:first-child", "Newer")
@@ -160,8 +211,11 @@ async fn the_list_shows_the_newest_first(app: Application) {
 
 #[laravel::test]
 async fn an_empty_list_says_so(app: Application) {
-    join(&app, "Ada")
-        .await
+    app.visit("/")
+        .fill("name", "Ada")
+        .press("Join")
+        .assert_path_is("/chat")
+        .assert_data_attribute("#connection", "state", "live")
         .click("#bell")
         .assert_see_in("#none", "You have no notifications.")
         .assert_count("#list li", 0)
@@ -174,8 +228,11 @@ async fn marking_one_read_lowers_the_badge(app: Application) {
     hub.notify("Ada", "First");
     hub.notify("Ada", "Second");
 
-    join(&app, "Ada")
-        .await
+    app.visit("/")
+        .fill("name", "Ada")
+        .press("Join")
+        .assert_path_is("/chat")
+        .assert_data_attribute("#connection", "state", "live")
         .click("#bell")
         .click("#list li:first-child .mark")
         .assert_see_in("#badge", "1")
@@ -194,8 +251,11 @@ async fn marking_all_read_clears_the_badge(app: Application) {
         hub.notify("Ada", &format!("Notice {n}"));
     }
 
-    join(&app, "Ada")
-        .await
+    app.visit("/")
+        .fill("name", "Ada")
+        .press("Join")
+        .assert_path_is("/chat")
+        .assert_data_attribute("#connection", "state", "live")
         .click("#bell")
         .press("Mark all as read")
         .assert_missing("#badge")
@@ -210,7 +270,14 @@ async fn marking_all_read_clears_the_badge(app: Application) {
 async fn a_notice_arriving_on_the_list_goes_on_top(app: Application) {
     let hub = hub(&app);
     hub.notify("Ada", "Already here");
-    let page = join(&app, "Ada").await.click("#bell").assert_data_attribute("#connection", "state", "live").await;
+    let page = app.visit("/");
+    page.fill("name", "Ada")
+        .press("Join")
+        .assert_path_is("/chat")
+        .assert_data_attribute("#connection", "state", "live")
+        .click("#bell")
+        .assert_data_attribute("#connection", "state", "live")
+        .await;
     hub.notify("Ada", "Just arrived");
 
     page.assert_see_in("#list li:first-child", "Just arrived")
@@ -224,7 +291,14 @@ async fn a_notice_arriving_on_the_list_goes_on_top(app: Application) {
 #[laravel::test]
 async fn the_first_notice_on_an_empty_list_hides_the_empty_note(app: Application) {
     let hub = hub(&app);
-    let page = join(&app, "Ada").await.click("#bell").assert_data_attribute("#connection", "state", "live").await;
+    let page = app.visit("/");
+    page.fill("name", "Ada")
+        .press("Join")
+        .assert_path_is("/chat")
+        .assert_data_attribute("#connection", "state", "live")
+        .click("#bell")
+        .assert_data_attribute("#connection", "state", "live")
+        .await;
     hub.notify("Ada", "Hello");
 
     page.assert_missing("#none").assert_see_in("#list", "Hello").await;
@@ -235,7 +309,14 @@ async fn marking_read_from_the_server_updates_the_page(app: Application) {
     let hub = hub(&app);
     let first = hub.notify("Ada", "First");
     hub.notify("Ada", "Second");
-    let page = join(&app, "Ada").await.click("#bell").assert_data_attribute("#connection", "state", "live").await;
+    let page = app.visit("/");
+    page.fill("name", "Ada")
+        .press("Join")
+        .assert_path_is("/chat")
+        .assert_data_attribute("#connection", "state", "live")
+        .click("#bell")
+        .assert_data_attribute("#connection", "state", "live")
+        .await;
     hub.mark_read("Ada", Some(first.id));
 
     page.assert_see_in("#badge", "1")
@@ -245,26 +326,36 @@ async fn marking_read_from_the_server_updates_the_page(app: Application) {
 
 #[laravel::test]
 async fn marking_a_missing_notice_is_not_found(app: Application) {
-    let page = join(&app, "Ada").await;
-
-    page.assert_script("post('/notifications/999/read').then((response) => response.status)", 404).await;
+    app.visit("/")
+        .fill("name", "Ada")
+        .press("Join")
+        .assert_path_is("/chat")
+        .assert_data_attribute("#connection", "state", "live")
+        .assert_script("post('/notifications/999/read').then((response) => response.status)", 404)
+        .await;
 }
 
 #[laravel::test]
 async fn marking_someone_elses_notice_is_not_found(app: Application) {
     let hub = hub(&app);
     let graces = hub.notify("Grace", "For Grace");
-    let page = join(&app, "Ada").await;
-
-    page.assert_script(&format!("post('/notifications/{}/read').then((response) => response.status)", graces.id), 404)
+    app.visit("/")
+        .fill("name", "Ada")
+        .press("Join")
+        .assert_path_is("/chat")
+        .assert_data_attribute("#connection", "state", "live")
+        .assert_script(&format!("post('/notifications/{}/read').then((response) => response.status)", graces.id), 404)
         .await;
     assert_eq!(hub.unread("Grace"), 1);
 }
 
 #[laravel::test]
 async fn the_chat_link_returns_to_the_chat(app: Application) {
-    join(&app, "Ada")
-        .await
+    app.visit("/")
+        .fill("name", "Ada")
+        .press("Join")
+        .assert_path_is("/chat")
+        .assert_data_attribute("#connection", "state", "live")
         .click("#bell")
         .click("Chat")
         .assert_path_is("/chat")

@@ -10,7 +10,6 @@ fn item(label: &str) -> String {
 #[laravel::test]
 async fn the_menu_starts_closed(app: Application) {
     app.visit("/menu")
-        .await
         .assert_missing("#actions-menu")
         .assert_aria_attribute("#actions", "expanded", "false")
         .assert_aria_attribute("#actions", "haspopup", "menu")
@@ -19,7 +18,6 @@ async fn the_menu_starts_closed(app: Application) {
 
 async fn opens_with(app: Application, key: &str, focused: &str) {
     app.visit("/menu")
-        .await
         .keys("#actions", key)
         .assert_visible("#actions-menu")
         .assert_aria_attribute("#actions", "expanded", "true")
@@ -36,9 +34,8 @@ cases!(opens_with {
 
 async fn moves(app: Application, keys: &[&str], focused: &str) {
     app.visit("/menu")
-        .await
         .keys("#actions", "ArrowDown")
-        .press_keys(keys.to_vec())
+        .keys(":focus", keys.to_vec())
         .assert_focused(&item(focused))
         .await;
 }
@@ -54,9 +51,8 @@ cases!(moves {
 
 async fn runs(app: Application, keys: &[&str], action: &str) {
     app.visit("/menu")
-        .await
         .keys("#actions", "ArrowDown")
-        .press_keys(keys.to_vec())
+        .keys(":focus", keys.to_vec())
         .assert_see_in("#last-action", action)
         .assert_missing("#actions-menu")
         .assert_focused("#actions")
@@ -72,9 +68,8 @@ cases!(runs {
 #[laravel::test]
 async fn escape_closes_and_returns_the_focus(app: Application) {
     app.visit("/menu")
-        .await
         .keys("#actions", ["ArrowDown", "ArrowDown"])
-        .press_keys("Escape")
+        .keys(":focus", "Escape")
         .assert_missing("#actions-menu")
         .assert_focused("#actions")
         .assert_aria_attribute("#actions", "expanded", "false")
@@ -85,9 +80,8 @@ async fn escape_closes_and_returns_the_focus(app: Application) {
 #[laravel::test]
 async fn tab_closes_and_moves_on(app: Application) {
     app.visit("/menu")
-        .await
         .keys("#actions", "ArrowDown")
-        .press_keys("Tab")
+        .keys(":focus", "Tab")
         .assert_missing("#actions-menu")
         .assert_focused("#elsewhere")
         .await;
@@ -96,7 +90,6 @@ async fn tab_closes_and_moves_on(app: Application) {
 #[laravel::test]
 async fn clicking_an_item_runs_it(app: Application) {
     app.visit("/menu")
-        .await
         .click("#actions")
         .click(&item("Renamed"))
         .assert_see_in("#last-action", "Renamed")
@@ -109,7 +102,6 @@ async fn clicking_an_item_runs_it(app: Application) {
 #[laravel::test]
 async fn the_move_item_reads_as_disabled(app: Application) {
     app.visit("/menu")
-        .await
         .click("#actions")
         .assert_disabled(&item("Moved"))
         .assert_enabled(&item("Renamed"))
@@ -119,7 +111,6 @@ async fn the_move_item_reads_as_disabled(app: Application) {
 #[laravel::test]
 async fn clicking_elsewhere_closes_the_menu(app: Application) {
     app.visit("/menu")
-        .await
         .click("#actions")
         .click("#elsewhere")
         .assert_missing("#actions-menu")
@@ -130,7 +121,6 @@ async fn clicking_elsewhere_closes_the_menu(app: Application) {
 #[laravel::test]
 async fn clicking_the_button_again_closes_the_menu(app: Application) {
     app.visit("/menu")
-        .await
         .click("#actions")
         .assert_visible("#actions-menu")
         .click("#actions")

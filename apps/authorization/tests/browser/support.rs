@@ -1,6 +1,5 @@
 pub use app::models::{Doc, Team, User};
 pub use laravel::model::{create, update};
-pub use laravel::testing::Page;
 pub use laravel::testing::prelude::*;
 
 /// Two teams, their members, and their documents. Every password is `password`.
@@ -98,27 +97,10 @@ pub async fn world() -> World {
     World { acme, ada, eddie, erin, vic, sam, gus, docs }
 }
 
-/// Visit `path` as `who`, or as a guest.
-pub async fn visit_as(app: &Application, world: &World, who: &str, path: &str) -> Page {
-    match world.user(who) {
-        Some(user) => app.visit(path).acting_as(user).await,
-        None => app.visit(path).await,
-    }
-}
-
-/// Sign in through the login form.
-pub async fn log_in(page: Page, email: &str) -> Page {
-    page.navigate("/login")
-        .fill("email", email)
-        .fill("password", "password")
-        .press("Sign in")
-        .await
-}
-
-/// Send a form from the page that the page doesn't offer, as someone tampering with it would,
-/// with the page's CSRF token.
-pub async fn forge(page: Page, method: &str, action: &str) -> Page {
-    page.script(&format!(
+/// The script that sends a form the page doesn't offer, as someone tampering with it would, with
+/// the page's CSRF token.
+pub fn forged_form(method: &str, action: &str) -> String {
+    format!(
         "() => {{
             const form = document.createElement('form');
             form.method = 'post';
@@ -133,9 +115,7 @@ pub async fn forge(page: Page, method: &str, action: &str) -> Page {
             document.body.append(form);
             form.submit();
         }}"
-    ))
-    .await;
-    page
+    )
 }
 
 /// Generate one test per row, each calling `$check` with the row's arguments.

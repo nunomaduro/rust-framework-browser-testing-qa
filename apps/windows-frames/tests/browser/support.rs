@@ -1,4 +1,3 @@
-pub use laravel::testing::Page;
 pub use laravel::testing::prelude::*;
 
 /// Generate one test per row, each calling `$check` with the row's arguments.
@@ -13,17 +12,3 @@ macro_rules! cases {
     };
 }
 pub(crate) use cases;
-
-/// Wait, so that a later negative assertion shows something never happened.
-pub async fn pause(page: Page, milliseconds: u32) -> Page {
-    page.script(&format!(
-        "new Promise((resolve) => setTimeout(resolve, {milliseconds}))"
-    ))
-    .await;
-    page
-}
-
-/// Close the helper popup with its own "Close me" button, and return to the tab that opened it.
-pub async fn close_helper(page: Page) -> Page {
-    page.click("Close me").assert_path_is("/").await
-}

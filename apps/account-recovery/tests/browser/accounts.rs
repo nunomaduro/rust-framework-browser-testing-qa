@@ -5,7 +5,11 @@ use crate::support::*;
 async fn sign_in_fails(app: Application, email: &str, password: &str, error: &str) {
     user("Ada", "ada@example.com", true).await;
 
-    sign_in(app.visit("/").await, email, password)
+    app.visit("/")
+        .navigate("/login")
+        .fill("email", email)
+        .fill("password", password)
+        .press("Sign in")
         .assert_path_is("/login")
         .assert_see_in("#email-error", error)
         .assert_value("email", email)
@@ -23,7 +27,11 @@ cases!(sign_in_fails {
 async fn an_unverified_user_may_sign_in(app: Application) {
     user("Ada", "ada@example.com", false).await;
 
-    sign_in(app.visit("/").await, "ada@example.com", "password")
+    app.visit("/")
+        .navigate("/login")
+        .fill("email", "ada@example.com")
+        .fill("password", "password")
+        .press("Sign in")
         .assert_path_is("/dashboard")
         .assert_see_in("#badge", "Unverified.")
         .assert_data_attribute("#badge", "verified", "no")
@@ -39,7 +47,6 @@ async fn a_verified_user_has_no_verify_link(app: Application) {
 
     app.visit("/dashboard")
         .acting_as(&ada)
-        .await
         .assert_see_in("#badge", "Verified")
         .assert_dont_see_link("Verify your email")
         .await;
@@ -51,7 +58,6 @@ async fn signing_out_returns_home(app: Application) {
 
     app.visit("/dashboard")
         .acting_as(&ada)
-        .await
         .press("Sign out")
         .assert_path_is("/")
         .assert_see("You're signed out.")
@@ -60,7 +66,7 @@ async fn signing_out_returns_home(app: Application) {
 }
 
 async fn home_links(app: Application, link: &str, path: &str) {
-    app.visit("/").await.click(link).assert_path_is(path).await;
+    app.visit("/").click(link).assert_path_is(path).await;
 }
 
 cases!(home_links {
@@ -75,7 +81,6 @@ async fn home_names_a_signed_in_user(app: Application) {
 
     app.visit("/")
         .acting_as(&ada)
-        .await
         .assert_see_in("#who", "Signed in as ada@example.com.")
         .assert_dont_see_link("Create an account")
         .await;
@@ -84,7 +89,7 @@ async fn home_names_a_signed_in_user(app: Application) {
 async fn guest_only(app: Application, path: &str) {
     let ada = user("Ada", "ada@example.com", true).await;
 
-    app.visit(path).acting_as(&ada).await.assert_path_is("/dashboard").await;
+    app.visit(path).acting_as(&ada).assert_path_is("/dashboard").await;
 }
 
 cases!(guest_only {
@@ -99,7 +104,6 @@ async fn registering_signs_the_new_user_in(app: Application) {
     let _mail = mail::fake();
 
     app.visit("/register")
-        .await
         .fill("name", "Ada")
         .fill("email", "ADA@Example.com")
         .fill("password", "correct-horse")

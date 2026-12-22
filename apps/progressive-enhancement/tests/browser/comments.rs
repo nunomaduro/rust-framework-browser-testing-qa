@@ -6,8 +6,12 @@ use crate::support::*;
 
 async fn posts(app: Application, mode: Mode) {
     let kitchen = kitchen(&app);
-    let page = mark(open(&app, mode, "/recipes/1").await).await;
-    let page = page
+    let page = match mode {
+        Script => app.visit("/recipes/1"),
+        Plain => app.visit("/recipes/1").cookie("js", "off"),
+    };
+    page.assert_attribute(":is(html)", "data-enhanced", if mode == Script { "yes" } else { "no" })
+        .execute("window.marker = 'kept'")
         .assert_see_in("#no-comments", "No comments yet.")
         .fill("author", "Ada")
         .fill("body", "Lovely soup")
@@ -19,8 +23,8 @@ async fn posts(app: Application, mode: Mode) {
         .assert_see_in("#status", "Thanks for your comment.")
         .assert_value("author", "")
         .assert_value("body", "")
+        .assert_script("window.marker ?? 'gone'", if mode == Script { "kept" } else { "gone" })
         .await;
-    assert_reloaded(page, mode).await;
 
     let comments = kitchen.comments(1);
     assert_eq!((comments[0].author.as_str(), comments[0].body.as_str()), ("Ada", "Lovely soup"));
@@ -35,18 +39,21 @@ cases!(posts {
 /// nothing was added.
 async fn rejects(app: Application, mode: Mode, author: &str, body: &str, errors: &[(&str, &str)]) {
     let kitchen = kitchen(&app);
-    let mut page = open(&app, mode, "/recipes/1")
-        .await
+    let page = match mode {
+        Script => app.visit("/recipes/1"),
+        Plain => app.visit("/recipes/1").cookie("js", "off"),
+    };
+    page.assert_attribute(":is(html)", "data-enhanced", if mode == Script { "yes" } else { "no" })
         .fill("author", author)
         .fill("body", body)
         .press("Post comment")
         .await;
     for (field, message) in errors {
-        page = page.assert_see_in(&format!("#{field}-error"), message).await;
+        page.assert_see_in(&format!("#{field}-error"), message).await;
     }
     for field in ["author", "body"] {
         if !errors.iter().any(|(failed, _)| *failed == field) {
-            page = page.assert_see_nothing_in(&format!("#{field}-error")).await;
+            page.assert_see_nothing_in(&format!("#{field}-error")).await;
         }
     }
     page.assert_value("author", author).assert_value("body", body).assert_count("#comment-list li", 0).await;
@@ -72,8 +79,11 @@ cases!(rejects {
 async fn accepts_the_limits(app: Application, mode: Mode) {
     let author = "n".repeat(30);
     let body = "b".repeat(500);
-    open(&app, mode, "/recipes/1")
-        .await
+    let page = match mode {
+        Script => app.visit("/recipes/1"),
+        Plain => app.visit("/recipes/1").cookie("js", "off"),
+    };
+    page.assert_attribute(":is(html)", "data-enhanced", if mode == Script { "yes" } else { "no" })
         .fill("author", &author)
         .fill("body", &body)
         .press("Post comment")
@@ -88,8 +98,11 @@ cases!(accepts_the_limits {
 });
 
 async fn errors_clear(app: Application, mode: Mode) {
-    open(&app, mode, "/recipes/1")
-        .await
+    let page = match mode {
+        Script => app.visit("/recipes/1"),
+        Plain => app.visit("/recipes/1").cookie("js", "off"),
+    };
+    page.assert_attribute(":is(html)", "data-enhanced", if mode == Script { "yes" } else { "no" })
         .fill("author", "Ada")
         .press("Post comment")
         .assert_see_in("#body-error", "required")
@@ -106,8 +119,11 @@ cases!(errors_clear {
 });
 
 async fn markup(app: Application, mode: Mode) {
-    open(&app, mode, "/recipes/1")
-        .await
+    let page = match mode {
+        Script => app.visit("/recipes/1"),
+        Plain => app.visit("/recipes/1").cookie("js", "off"),
+    };
+    page.assert_attribute(":is(html)", "data-enhanced", if mode == Script { "yes" } else { "no" })
         .fill("author", "<i>Mallory</i>")
         .fill("body", "<script>alert(1)</script>")
         .press("Post comment")
@@ -125,8 +141,11 @@ cases!(markup {
 
 async fn trims(app: Application, mode: Mode) {
     let kitchen = kitchen(&app);
-    open(&app, mode, "/recipes/1")
-        .await
+    let page = match mode {
+        Script => app.visit("/recipes/1"),
+        Plain => app.visit("/recipes/1").cookie("js", "off"),
+    };
+    page.assert_attribute(":is(html)", "data-enhanced", if mode == Script { "yes" } else { "no" })
         .fill("author", "   Ada   ")
         .fill("body", "  Spaced  ")
         .press("Post comment")
@@ -143,10 +162,13 @@ cases!(trims {
 });
 
 async fn keeps_the_order(app: Application, mode: Mode) {
-    let mut page = open(&app, mode, "/recipes/1").await;
+    let page = match mode {
+        Script => app.visit("/recipes/1"),
+        Plain => app.visit("/recipes/1").cookie("js", "off"),
+    };
+    page.assert_attribute(":is(html)", "data-enhanced", if mode == Script { "yes" } else { "no" }).await;
     for n in 1..=3 {
-        page = page
-            .fill("author", "Ada")
+        page.fill("author", "Ada")
             .fill("body", &format!("Comment {n}"))
             .press("Post comment")
             .assert_see_in("#comment-count", &n.to_string())
@@ -168,8 +190,11 @@ cases!(keeps_the_order {
 
 async fn a_reload_doesnt_post_again(app: Application, mode: Mode) {
     let kitchen = kitchen(&app);
-    open(&app, mode, "/recipes/1")
-        .await
+    let page = match mode {
+        Script => app.visit("/recipes/1"),
+        Plain => app.visit("/recipes/1").cookie("js", "off"),
+    };
+    page.assert_attribute(":is(html)", "data-enhanced", if mode == Script { "yes" } else { "no" })
         .fill("author", "Ada")
         .fill("body", "Only once")
         .press("Post comment")
@@ -189,8 +214,11 @@ cases!(a_reload_doesnt_post_again {
 async fn a_failing_post(app: Application, mode: Mode) {
     let kitchen = kitchen(&app);
     kitchen.fail(true);
-    open(&app, mode, "/recipes/1")
-        .await
+    let page = match mode {
+        Script => app.visit("/recipes/1"),
+        Plain => app.visit("/recipes/1").cookie("js", "off"),
+    };
+    page.assert_attribute(":is(html)", "data-enhanced", if mode == Script { "yes" } else { "no" })
         .fill("author", "Ada")
         .fill("body", "Will it stick?")
         .press("Post comment")
@@ -214,8 +242,8 @@ async fn posting_shows_that_its_on_the_way(app: Application) {
     let kitchen = kitchen(&app);
     kitchen.slow_down(1000);
 
-    open(&app, Script, "/recipes/1")
-        .await
+    app.visit("/recipes/1")
+        .assert_attribute(":is(html)", "data-enhanced", "yes")
         .fill("author", "Ada")
         .fill("body", "Patience")
         .press("Post comment")
@@ -229,18 +257,13 @@ async fn posting_shows_that_its_on_the_way(app: Application) {
 
 #[laravel::test]
 async fn a_posted_comment_matches_the_servers_markup(app: Application) {
-    let page = open(&app, Script, "/recipes/1")
-        .await
-        .fill("author", "Ada")
-        .fill("body", "Same either way")
-        .press("Post comment")
-        .assert_see_in("#comment-count", "1")
-        .await;
+    let page = app.visit("/recipes/1");
+    page.assert_attribute(":is(html)", "data-enhanced", "yes").fill("author", "Ada").fill("body", "Same either way").press("Post comment").assert_see_in("#comment-count", "1").await;
     let markup = "document.getElementById('comment-1').outerHTML";
-    let added = page.script(markup).await;
-    let page = page.refresh().assert_see_in("#comment-count", "1").await;
+    let added: String = page.script(markup).await;
+    page.refresh().assert_see_in("#comment-count", "1").await;
 
-    assert_eq!(page.script(markup).await, added);
+    assert_eq!(page.script::<String>(markup).await, added);
 }
 
 fn seed(kitchen: &Kitchen) {
@@ -252,17 +275,21 @@ fn seed(kitchen: &Kitchen) {
 async fn deletes(app: Application, mode: Mode, id: u64, left: &[&str]) {
     let kitchen = kitchen(&app);
     seed(&kitchen);
-    let page = mark(open(&app, mode, "/recipes/1").await).await;
-    let mut page = page
+    let page = match mode {
+        Script => app.visit("/recipes/1"),
+        Plain => app.visit("/recipes/1").cookie("js", "off"),
+    };
+    page.assert_attribute(":is(html)", "data-enhanced", if mode == Script { "yes" } else { "no" })
+        .execute("window.marker = 'kept'")
         .click(&format!("#comment-{id} button"))
         .assert_not_present(&format!("#comment-{id}"))
         .assert_see_in("#comment-count", "2")
         .assert_see_in("#status", "Comment deleted.")
         .await;
     for (index, body) in left.iter().enumerate() {
-        page = page.assert_see_in(&format!("#comment-list li:nth-child({})", index + 1), body).await;
+        page.assert_see_in(&format!("#comment-list li:nth-child({})", index + 1), body).await;
     }
-    assert_reloaded(page, mode).await;
+    page.assert_script("window.marker ?? 'gone'", if mode == Script { "kept" } else { "gone" }).await;
 
     assert_eq!(kitchen.comments(1).len(), 2);
 }
@@ -280,8 +307,11 @@ async fn deletes_the_only_one(app: Application, mode: Mode) {
     let kitchen = kitchen(&app);
     kitchen.comment(1, "Ada", "Lonely").unwrap();
 
-    open(&app, mode, "/recipes/1")
-        .await
+    let page = match mode {
+        Script => app.visit("/recipes/1"),
+        Plain => app.visit("/recipes/1").cookie("js", "off"),
+    };
+    page.assert_attribute(":is(html)", "data-enhanced", if mode == Script { "yes" } else { "no" })
         .press("Delete")
         .assert_count("#comment-list li", 0)
         .assert_see_in("#no-comments", "No comments yet.")
@@ -299,8 +329,11 @@ async fn a_failing_delete(app: Application, mode: Mode) {
     seed(&kitchen);
     kitchen.fail(true);
 
-    open(&app, mode, "/recipes/1")
-        .await
+    let page = match mode {
+        Script => app.visit("/recipes/1"),
+        Plain => app.visit("/recipes/1").cookie("js", "off"),
+    };
+    page.assert_attribute(":is(html)", "data-enhanced", if mode == Script { "yes" } else { "no" })
         .click("#comment-2 button")
         .assert_see_in("#error", BUSY)
         .assert_count("#comment-list li", 3)
@@ -323,8 +356,8 @@ async fn a_refused_delete_puts_the_comment_back_where_it_was(app: Application) {
     kitchen.slow_down(1000);
     kitchen.fail(true);
 
-    open(&app, Script, "/recipes/1")
-        .await
+    app.visit("/recipes/1")
+        .assert_attribute(":is(html)", "data-enhanced", "yes")
         .click("#comment-2 button")
         .assert_not_present("#comment-2")
         .assert_see_in("#comment-count", "2")
@@ -339,7 +372,8 @@ async fn a_put_back_comment_can_be_deleted_later(app: Application) {
     let kitchen = kitchen(&app);
     seed(&kitchen);
     kitchen.fail(true);
-    let page = open(&app, Script, "/recipes/1").await.click("#comment-2 button").assert_see_in("#error", BUSY).await;
+    let page = app.visit("/recipes/1");
+    page.assert_attribute(":is(html)", "data-enhanced", "yes").click("#comment-2 button").assert_see_in("#error", BUSY).await;
     kitchen.fail(false);
 
     page.click("#comment-2 button")
@@ -353,8 +387,8 @@ async fn a_put_back_comment_can_be_deleted_later(app: Application) {
 #[laravel::test]
 async fn a_comment_posted_with_a_script_can_be_deleted_at_once(app: Application) {
     let kitchen = kitchen(&app);
-    open(&app, Script, "/recipes/1")
-        .await
+    app.visit("/recipes/1")
+        .assert_attribute(":is(html)", "data-enhanced", "yes")
         .fill("author", "Ada")
         .fill("body", "Oops, wrong recipe")
         .press("Post comment")
@@ -372,8 +406,8 @@ async fn a_comment_on_another_recipe_cant_be_deleted_from_here(app: Application)
     let kitchen = kitchen(&app);
     let other = kitchen.comment(2, "Ada", "On the curry").unwrap();
 
-    open(&app, Script, "/recipes/1")
-        .await
+    app.visit("/recipes/1")
+        .assert_attribute(":is(html)", "data-enhanced", "yes")
         .assert_script(&format!("send('/recipes/1/comments/{}/delete').then((response) => response.status)", other.id), 404)
         .await;
     assert_eq!(kitchen.comments(2).len(), 1);
@@ -384,8 +418,9 @@ async fn comments_stay_with_their_recipe(app: Application) {
     let kitchen = kitchen(&app);
     kitchen.comment(2, "Ada", "On the curry").unwrap();
 
-    open(&app, Plain, "/recipes/1")
-        .await
+    app.visit("/recipes/1")
+        .cookie("js", "off")
+        .assert_attribute(":is(html)", "data-enhanced", "no")
         .assert_count("#comment-list li", 0)
         .navigate("/recipes/2")
         .assert_see_in("#comment-list", "Ada: On the curry")
@@ -394,9 +429,9 @@ async fn comments_stay_with_their_recipe(app: Application) {
 
 #[laravel::test]
 async fn a_whole_visit_with_a_script_logs_nothing(app: Application) {
-    open(&app, Script, "/")
-        .await
-        .type_slowly("q", "soup")
+    app.visit("/")
+        .assert_attribute(":is(html)", "data-enhanced", "yes")
+        .type_in_slowly("q", "soup")
         .assert_see_in("#summary", "1 recipe")
         .click("Tomato soup")
         .click("#like")

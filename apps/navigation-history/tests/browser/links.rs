@@ -3,7 +3,6 @@ use crate::support::*;
 #[laravel::test]
 async fn the_home_page_lists_the_sections(app: Application) {
     app.visit("/")
-        .await
         .assert_title("Home")
         .assert_count("#contents a", 3)
         .assert_see_link("Introduction")
@@ -15,7 +14,6 @@ async fn the_home_page_lists_the_sections(app: Application) {
 /// Each contents link opens its section.
 async fn opens(app: Application, link: &str, path: &str, title: &str) {
     app.visit("/")
-        .await
         .click(link)
         .assert_path_is(path)
         .assert_title(title)
@@ -33,7 +31,7 @@ cases!(opens {
 /// tests find the links by `rel` and check their text.
 async fn pages(app: Application, from: &str, rel: &str, label: &str, to: &str) {
     let link = format!("#pager a[rel={rel}]");
-    app.visit(from).await.assert_see_in(&link, label).click(&link).assert_path_is(to).await;
+    app.visit(from).assert_see_in(&link, label).click(&link).assert_path_is(to).await;
 }
 
 cases!(pages {
@@ -46,7 +44,6 @@ cases!(pages {
 #[laravel::test]
 async fn the_first_section_has_no_previous_link(app: Application) {
     app.visit("/docs/intro")
-        .await
         .assert_not_present("#pager a[rel=prev]")
         .assert_present("#pager a[rel=next]")
         .await;
@@ -55,7 +52,6 @@ async fn the_first_section_has_no_previous_link(app: Application) {
 #[laravel::test]
 async fn the_last_section_has_no_next_link(app: Application) {
     app.visit("/docs/usage")
-        .await
         .assert_not_present("#pager a[rel=next]")
         .assert_present("#pager a[rel=prev]")
         .await;
@@ -64,7 +60,6 @@ async fn the_last_section_has_no_next_link(app: Application) {
 #[laravel::test]
 async fn reading_every_section_by_the_pager(app: Application) {
     app.visit("/docs/intro")
-        .await
         .click("#pager a[rel=next]")
         .assert_path_is("/docs/install")
         .click("#pager a[rel=next]")
@@ -78,7 +73,6 @@ async fn reading_every_section_by_the_pager(app: Application) {
 #[laravel::test]
 async fn the_breadcrumb_returns_home(app: Application) {
     app.visit("/docs/usage")
-        .await
         .click("#breadcrumbs a")
         .assert_path_is("/")
         .assert_title("Home")
@@ -88,7 +82,6 @@ async fn the_breadcrumb_returns_home(app: Application) {
 /// Every link in the site's navigation reaches its page.
 async fn navigates(app: Application, link: &str, path: &str) {
     app.visit("/docs/intro")
-        .await
         .click(&format!("#site a[href='{path}']"))
         .assert_path_is(path)
         .assert_see_link(link)
@@ -106,5 +99,5 @@ cases!(navigates {
 
 #[laravel::test]
 async fn an_unknown_section_is_not_found(app: Application) {
-    app.visit("/docs/nope").await.assert_title_contains("404").await;
+    app.visit("/docs/nope").assert_title_contains("404").await;
 }

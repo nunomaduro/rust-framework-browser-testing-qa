@@ -7,7 +7,6 @@ use crate::support::*;
 #[laravel::test]
 async fn assertions_dont_see_into_frames(app: Application) {
     app.visit("/frames")
-        .await
         .assert_see("Text in the parent page.")
         .assert_see_in("#messages", "same (127.0.0.1): ready")
         .assert_dont_see("Widget same")
@@ -18,7 +17,6 @@ async fn assertions_dont_see_into_frames(app: Application) {
 
 async fn ready(app: Application, line: &str) {
     app.visit("/frames")
-        .await
         .assert_see_in("#messages", line)
         .await;
 }
@@ -32,7 +30,6 @@ cases!(ready {
 /// would already be in the list once the frame has loaded.
 async fn silent(app: Application, name: &str) {
     app.visit("/frames")
-        .await
         .assert_data_attribute(&format!("#{name}"), "loaded", "yes")
         .assert_dont_see_in("#messages", name)
         .await;
@@ -46,7 +43,6 @@ cases!(silent {
 #[laravel::test]
 async fn ping_gets_a_pong_from_both_origins(app: Application) {
     app.visit("/frames")
-        .await
         .assert_see_in("#messages", "other (localhost): ready")
         .click("Ping the widgets")
         .assert_see_in("#messages", "same (127.0.0.1): pong")
@@ -58,7 +54,6 @@ async fn ping_gets_a_pong_from_both_origins(app: Application) {
 #[laravel::test]
 async fn two_pings_get_two_pongs_each(app: Application) {
     app.visit("/frames")
-        .await
         .assert_see_in("#messages", "other (localhost): ready")
         .click("Ping the widgets")
         .click("Ping the widgets")
@@ -69,7 +64,6 @@ async fn two_pings_get_two_pongs_each(app: Application) {
 #[laravel::test]
 async fn a_same_origin_frame_reads_through_its_document(app: Application) {
     app.visit("/frames")
-        .await
         .assert_see_in("#messages", "same (127.0.0.1): ready")
         .assert_script("document.getElementById('same').contentDocument.getElementById('widget-name').textContent", "Widget same")
         .await;
@@ -78,7 +72,6 @@ async fn a_same_origin_frame_reads_through_its_document(app: Application) {
 #[laravel::test]
 async fn another_origins_frame_has_no_document_to_read(app: Application) {
     app.visit("/frames")
-        .await
         .assert_see_in("#messages", "other (localhost): ready")
         .assert_script("document.getElementById('other').contentDocument", serde_json::Value::Null)
         .assert_script("(() => { try { return document.getElementById('other').contentWindow.document; } catch (error) { return error.name; } })()", "SecurityError")
@@ -87,7 +80,6 @@ async fn another_origins_frame_has_no_document_to_read(app: Application) {
 
 async fn note(app: Application, text: &str) {
     app.visit("/frames")
-        .await
         .within_frame("#same", |frame| {
             frame.fill("note", text).click("Send the note")
         })
@@ -107,7 +99,6 @@ cases!(note {
 #[laravel::test]
 async fn markup_from_a_frame_doesnt_become_elements(app: Application) {
     app.visit("/frames")
-        .await
         .within_frame("#same", |frame| {
             frame.fill("note", "<i>hi</i>").click("Send the note")
         })
@@ -119,7 +110,6 @@ async fn markup_from_a_frame_doesnt_become_elements(app: Application) {
 #[laravel::test]
 async fn a_frame_that_grows_is_resized_by_the_parent(app: Application) {
     app.visit("/frames")
-        .await
         .within_frame("#same", |frame| {
             frame
                 .assert_missing("#extra")
@@ -141,7 +131,6 @@ async fn a_frame_that_grows_is_resized_by_the_parent(app: Application) {
 #[laravel::test]
 async fn an_inline_frame_shares_the_parents_origin(app: Application) {
     app.visit("/frames")
-        .await
         .within_frame("#inline", |frame| {
             frame
                 .assert_see_in("#inline-text", "Text inside the inline frame.")
@@ -156,7 +145,6 @@ async fn an_inline_frame_shares_the_parents_origin(app: Application) {
 #[laravel::test]
 async fn a_sandboxed_frame_is_an_opaque_origin(app: Application) {
     app.visit("/frames")
-        .await
         .assert_attribute("#sandboxed", "sandbox", "")
         .assert_script(
             "document.getElementById('sandboxed').contentDocument",
@@ -167,7 +155,6 @@ async fn a_sandboxed_frame_is_an_opaque_origin(app: Application) {
 
 async fn frame_attribute(app: Application, frame: &str, title: &str) {
     app.visit("/frames")
-        .await
         .assert_attribute(frame, "title", title)
         .assert_visible(frame)
         .await;
@@ -183,7 +170,6 @@ cases!(frame_attribute {
 
 async fn frame_header(app: Application, path: &str, expected: serde_json::Value) {
     app.visit("/frames")
-        .await
         .assert_script(
             &format!("fetch({path:?}).then((response) => response.headers.get('x-frame-options'))"),
             expected,
@@ -201,7 +187,6 @@ cases!(frame_header {
 #[laravel::test]
 async fn the_widget_on_its_own_is_fully_reachable(app: Application) {
     app.visit("/widget?name=top")
-        .await
         .assert_see("Widget top")
         .fill("note", "typed by the test")
         .assert_value("note", "typed by the test")
@@ -212,7 +197,7 @@ async fn the_widget_on_its_own_is_fully_reachable(app: Application) {
 
 #[laravel::test]
 async fn the_other_origin_is_the_same_server(app: Application) {
-    let page = app.visit("/frames").await;
+    let page = app.visit("/frames");
     let other = page
         .attribute("#other", "src")
         .await
@@ -226,7 +211,6 @@ async fn the_other_origin_is_the_same_server(app: Application) {
 #[laravel::test]
 async fn the_frames_page_links_from_home(app: Application) {
     app.visit("/")
-        .await
         .click("Frames")
         .assert_path_is("/frames")
         .assert_title("Frames")
@@ -234,7 +218,7 @@ async fn the_frames_page_links_from_home(app: Application) {
 }
 
 async fn frame_source(app: Application, frame: &str, path: &str) {
-    let page = app.visit("/frames").await;
+    let page = app.visit("/frames");
     let src = page
         .attribute(frame, "src")
         .await
@@ -253,7 +237,6 @@ cases!(frame_source {
 #[laravel::test]
 async fn the_other_frame_points_at_localhost(app: Application) {
     app.visit("/frames")
-        .await
         .assert_attribute_contains("#other", "src", "http://localhost:")
         .assert_attribute_contains("#locked", "src", "http://localhost:")
         .await;
@@ -262,10 +245,9 @@ async fn the_other_frame_points_at_localhost(app: Application) {
 #[laravel::test]
 async fn a_frames_input_holds_what_the_test_types(app: Application) {
     app.visit("/frames")
-        .await
         .within_frame("#same", |frame| {
             frame
-                .type_slowly("note", "typed")
+                .type_in_slowly("note", "typed")
                 .assert_value("note", "typed")
         })
         .assert_script(
@@ -279,7 +261,6 @@ async fn a_frames_input_holds_what_the_test_types(app: Application) {
 #[laravel::test]
 async fn steps_inside_a_frame_see_its_page_only(app: Application) {
     app.visit("/frames")
-        .await
         .within_frame("#same", |frame| {
             frame
                 .assert_see("Widget same")
@@ -296,7 +277,6 @@ async fn steps_inside_a_frame_see_its_page_only(app: Application) {
 #[laravel::test]
 async fn the_test_goes_from_one_frame_to_another(app: Application) {
     app.visit("/frames")
-        .await
         .within_frame("#same", |frame| {
             frame.fill("note", "first").click("Send the note")
         })
@@ -312,7 +292,6 @@ async fn the_test_goes_from_one_frame_to_another(app: Application) {
 #[should_panic(expected = "the frame `#other` shows a page of another origin")]
 async fn another_origins_frame_is_out_of_reach(app: Application) {
     app.visit("/frames")
-        .await
         .within_frame("#other", |frame| frame.assert_see("Widget other"))
         .await;
 }
@@ -321,7 +300,6 @@ async fn another_origins_frame_is_out_of_reach(app: Application) {
 #[should_panic(expected = "the frame `#sandboxed` shows a page of another origin, or is sandboxed")]
 async fn a_sandboxed_frame_is_out_of_reach(app: Application) {
     app.visit("/frames")
-        .await
         .within_frame("#sandboxed", |frame| frame.assert_see("Widget sandboxed"))
         .await;
 }
@@ -329,7 +307,6 @@ async fn a_sandboxed_frame_is_out_of_reach(app: Application) {
 #[laravel::test]
 async fn a_frame_knows_its_parent(app: Application) {
     app.visit("/frames")
-        .await
         .assert_see_in("#messages", "same (127.0.0.1): ready")
         .assert_script(
             "document.getElementById('same').contentWindow.parent === window",
@@ -346,7 +323,6 @@ async fn a_frame_knows_its_parent(app: Application) {
 #[laravel::test]
 async fn notes_arrive_in_the_order_sent(app: Application) {
     app.visit("/frames")
-        .await
         .assert_see_in("#messages", "other (localhost): ready")
         .within_frame("#same", |frame| {
             frame
@@ -365,7 +341,6 @@ async fn notes_arrive_in_the_order_sent(app: Application) {
 #[laravel::test]
 async fn the_parent_page_works_beside_its_frames(app: Application) {
     app.visit("/frames")
-        .await
         .assert_see_in("#parent-text", "Text in the parent page.")
         .assert_button_enabled("Ping the widgets")
         .assert_title("Frames")
@@ -376,7 +351,6 @@ async fn the_parent_page_works_beside_its_frames(app: Application) {
 #[laravel::test]
 async fn the_locked_widget_shows_on_its_own_origin(app: Application) {
     app.visit("/widget/locked?name=alone")
-        .await
         .assert_see("Widget alone")
         .await;
 }

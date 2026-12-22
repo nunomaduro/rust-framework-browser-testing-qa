@@ -3,7 +3,6 @@ use crate::support::*;
 /// The debounced search shows the fruit that start with the query.
 async fn finds(app: Application, query: &str, count: usize, first: &str) {
     app.visit("/search")
-        .await
         .fill("q", query)
         .assert_see_in("#for", &format!("Results for \"{}\"", query.to_lowercase()))
         .assert_count("#results li", count)
@@ -30,8 +29,7 @@ cases!(finds {
 #[laravel::test]
 async fn typing_slowly_sends_one_search(app: Application) {
     app.visit("/search")
-        .await
-        .type_slowly("q", "mel")
+        .type_in_slowly("q", "mel")
         .assert_see_in("#for", "Results for \"mel\"")
         .assert_see_in("#requests", "1")
         .await;
@@ -39,13 +37,12 @@ async fn typing_slowly_sends_one_search(app: Application) {
 
 #[laravel::test]
 async fn the_search_says_it_is_searching(app: Application) {
-    app.visit("/search").await.fill("q", "a").assert_visible("#searching").assert_missing("#searching").await;
+    app.visit("/search").fill("q", "a").assert_visible("#searching").assert_missing("#searching").await;
 }
 
 #[laravel::test]
 async fn a_late_answer_to_an_older_search_is_ignored(app: Application) {
     app.visit("/search")
-        .await
         .fill("q", "b")
         .assert_see_in("#requests", "1")
         .append("q", "l")
@@ -61,7 +58,6 @@ async fn a_late_answer_to_an_older_search_is_ignored(app: Application) {
 #[laravel::test]
 async fn clearing_the_search_shows_everything(app: Application) {
     app.visit("/search")
-        .await
         .fill("q", "kiwi")
         .assert_count("#results li", 1)
         .fill("q", "")

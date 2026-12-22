@@ -4,7 +4,6 @@ use crate::support::*;
 async fn confirming_deletes_the_book(app: Application) {
     let books = catalogue().await;
     app.visit(&format!("/books/{}", books[2].id))
-        .await
         .press("Delete")
         .assert_dialog_opened("Delete this book?")
         .accept_dialog()
@@ -21,7 +20,6 @@ async fn confirming_deletes_the_book(app: Application) {
 async fn cancelling_keeps_the_book(app: Application) {
     let books = catalogue().await;
     app.visit(&format!("/books/{}", books[2].id))
-        .await
         .press("Delete")
         .assert_dialog_opened("Delete this book?")
         .dismiss_dialog()
@@ -36,7 +34,6 @@ async fn cancelling_keeps_the_book(app: Application) {
 async fn a_deleted_book_is_not_found(app: Application) {
     let books = catalogue().await;
     app.visit(&format!("/books/{}", books[0].id))
-        .await
         .click("@delete")
         .accept_dialog()
         .assert_path_is("/books")
@@ -49,7 +46,6 @@ async fn a_deleted_book_is_not_found(app: Application) {
 async fn deletes_one(app: Application, index: usize, remaining: usize) {
     let books = catalogue().await;
     app.visit(&format!("/books/{}", books[index].id))
-        .await
         .press("Delete")
         .accept_dialog()
         .assert_see(&format!("“{}” was deleted.", books[index].title))
@@ -69,7 +65,6 @@ async fn deleting_every_book_empties_the_catalogue(app: Application) {
     let writer = author("Solo").await;
     let only = book(&writer, "Only One", Genre::Poetry, 2000, 50).await;
     app.visit(&format!("/books/{}", only.id))
-        .await
         .press("Delete")
         .accept_dialog()
         .assert_see("No books match.")
@@ -81,7 +76,6 @@ async fn deleting_every_book_empties_the_catalogue(app: Application) {
 async fn going_back_to_a_deleted_book_and_reloading_shows_not_found(app: Application) {
     let books = catalogue().await;
     app.visit(&format!("/books/{}", books[1].id))
-        .await
         .press("Delete")
         .accept_dialog()
         .assert_path_is("/books")
@@ -95,7 +89,6 @@ async fn going_back_to_a_deleted_book_and_reloading_shows_not_found(app: Applica
 async fn a_deleted_author_count_drops(app: Application) {
     let books = catalogue().await;
     app.visit(&format!("/books/{}", books[2].id))
-        .await
         .press("Delete")
         .accept_dialog()
         .click("Authors")

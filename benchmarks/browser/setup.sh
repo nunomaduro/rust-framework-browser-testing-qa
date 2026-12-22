@@ -9,7 +9,7 @@ command -v php >/dev/null || sudo apt-get install -y -q php8.4-cli php8.4-xml ph
     php8.4-curl php8.4-sqlite3 php8.4-zip php8.4-intl php8.4-bcmath unzip composer bc jq
 
 # The Rust app's browser tests, and its versions of agent-browser and the shell.
-command -v agent-browser >/dev/null || npm i -g agent-browser@0.38.1
+command -v agent-browser >/dev/null || npm i -g agent-browser@0.45.1
 agent-browser install --with-deps
 npx --yes @puppeteer/browsers@3.3.3 install chrome-headless-shell@159.0.8154.112 --path ~/.agent-browser/browsers
 

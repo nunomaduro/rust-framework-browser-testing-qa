@@ -6,9 +6,9 @@ use crate::support::*;
 #[laravel::test]
 async fn saving_a_title_alone_makes_an_entry(app: Application) {
     let journal = journal(&app);
-    let page = mark(app.visit("/entries/create").await).await;
-
-    page.fill("title", "Quiet morning")
+    app.visit("/entries/create")
+        .execute("window.marker = 'kept'")
+        .fill("title", "Quiet morning")
         .press("Save entry")
         .assert_path_is("/entries/46")
         .assert_see_in("#toast", "Saved “Quiet morning”.")
@@ -17,7 +17,7 @@ async fn saving_a_title_alone_makes_an_entry(app: Application) {
         .assert_see_in("#tags", "none")
         .assert_see_in("#rating", "3 of 5")
         .assert_see_in("#attachment", "none")
-        .assert_same_document()
+        .assert_script("window.marker", "kept")
         .await;
     assert_eq!(journal.state().entries.len(), 46);
 }
@@ -25,7 +25,6 @@ async fn saving_a_title_alone_makes_an_entry(app: Application) {
 #[laravel::test]
 async fn a_saved_entry_counts_on_the_list(app: Application) {
     app.visit("/entries/create")
-        .await
         .fill("title", "One more")
         .press("Save entry")
         .assert_path_is("/entries/46")
@@ -36,7 +35,6 @@ async fn a_saved_entry_counts_on_the_list(app: Application) {
 
 async fn moods(app: Application, mood: &str) {
     app.visit("/entries/create")
-        .await
         .fill("title", "Feeling it")
         .select("mood", mood)
         .press("Save entry")
@@ -54,7 +52,6 @@ cases!(moods {
 #[laravel::test]
 async fn a_mood_the_server_doesnt_know_is_rejected(app: Application) {
     app.visit("/entries/create")
-        .await
         .fill("title", "Bad mood")
         .select("mood", "grumpy")
         .press("Save entry")
@@ -65,9 +62,10 @@ async fn a_mood_the_server_doesnt_know_is_rejected(app: Application) {
 }
 
 async fn tags(app: Application, checks: &[&str], shown: &str) {
-    let mut page = app.visit("/entries/create").await.fill("title", "Tagged").await;
+    let page = app.visit("/entries/create");
+    page.fill("title", "Tagged").await;
     for tag in checks {
-        page = page.check(tag).await;
+        page.check(tag).await;
     }
 
     page.assert_see_in("#tag-count", &format!("{} tags", checks.len()))
@@ -86,7 +84,6 @@ cases!(tags {
 #[laravel::test]
 async fn unchecking_a_tag_leaves_it_out(app: Application) {
     app.visit("/entries/create")
-        .await
         .fill("title", "Changed my mind")
         .check("Morning")
         .check("People")
@@ -98,9 +95,12 @@ async fn unchecking_a_tag_leaves_it_out(app: Application) {
 }
 
 async fn ratings(app: Application, rating: &str, outcome: Result<&str, &str>) {
-    let page = app.visit("/entries/create").await.fill("title", "Rated").fill("rating", rating).await;
-    let page = if rating.is_empty() { page } else { page.assert_see_in("#rating-type", "number").await };
-    let page = page.press("Save entry").await;
+    let page = app.visit("/entries/create");
+    page.fill("title", "Rated").fill("rating", rating).await;
+    if !rating.is_empty() {
+        page.assert_see_in("#rating-type", "number").await;
+    }
+    page.press("Save entry").await;
 
     match outcome {
         Ok(shown) => page.assert_see_in("#rating", shown).await,
@@ -118,14 +118,14 @@ cases!(ratings {
 
 async fn titles(app: Application, title: &str, error: &str) {
     let journal = journal(&app);
-    let page = mark(app.visit("/entries/create").await).await;
-
-    page.fill("title", title)
+    app.visit("/entries/create")
+        .execute("window.marker = 'kept'")
+        .fill("title", title)
         .press("Save entry")
         .assert_see_in("#title-error", error)
         .assert_path_is("/entries/create")
         .assert_value("title", title)
-        .assert_same_document()
+        .assert_script("window.marker", "kept")
         .await;
     assert_eq!(journal.state().entries.len(), 45);
 }
@@ -139,10 +139,9 @@ cases!(titles {
 #[laravel::test]
 async fn typing_clears_the_title_error(app: Application) {
     app.visit("/entries/create")
-        .await
         .press("Save entry")
         .assert_see_in("#title-error", "required")
-        .type_slowly("title", "a")
+        .type_in_slowly("title", "a")
         .assert_not_present("#title-error")
         .await;
 }
@@ -150,7 +149,6 @@ async fn typing_clears_the_title_error(app: Application) {
 #[laravel::test]
 async fn long_notes_are_rejected(app: Application) {
     app.visit("/entries/create")
-        .await
         .fill("title", "Wordy")
         .fill("body", &"n".repeat(501))
         .press("Save entry")
@@ -161,7 +159,6 @@ async fn long_notes_are_rejected(app: Application) {
 #[laravel::test]
 async fn notes_are_saved(app: Application) {
     app.visit("/entries/create")
-        .await
         .fill("title", "Notes")
         .fill("body", "Saw a heron by the river.")
         .press("Save entry")
@@ -171,7 +168,8 @@ async fn notes_are_saved(app: Application) {
 
 async fn attaches(app: Application, test: &str, name: &str, size: usize, outcome: Result<(), &str>) {
     let file = fixture(test, name, size);
-    let page = app.visit("/entries/create").await.fill("title", "With a file").attach("attachment", file).press("Save entry").await;
+    let page = app.visit("/entries/create");
+    page.fill("title", "With a file").attach("attachment", file).press("Save entry").await;
 
     match outcome {
         Ok(()) => page.assert_see_in("#attachment", &format!("{name} ({size} bytes)")).await,
@@ -195,7 +193,6 @@ async fn an_upload_shows_its_progress_while_the_server_works(app: Application) {
     let file = fixture("progress", "field.txt", 60 * 1024);
 
     app.visit("/entries/create")
-        .await
         .fill("title", "Uploading")
         .attach("attachment", file)
         .press("Save entry")
@@ -213,7 +210,6 @@ async fn saving_shows_that_its_busy(app: Application) {
     journal.state().save_delay = 1000;
 
     app.visit("/entries/create")
-        .await
         .fill("title", "Patience")
         .press("Save entry")
         .assert_see_in("#save", "Saving…")
@@ -225,7 +221,6 @@ async fn saving_shows_that_its_busy(app: Application) {
 #[laravel::test]
 async fn the_form_knows_when_its_changed(app: Application) {
     app.visit("/entries/create")
-        .await
         .assert_not_present("#dirty")
         .fill("title", "Changed")
         .assert_see_in("#dirty", "Unsaved changes")
@@ -237,7 +232,6 @@ async fn the_form_knows_when_its_changed(app: Application) {
 #[laravel::test]
 async fn discarding_resets_the_draft_and_its_errors(app: Application) {
     app.visit("/entries/create")
-        .await
         .fill("title", "ab")
         .select("mood", "happy")
         .check("People")
@@ -255,7 +249,6 @@ async fn discarding_resets_the_draft_and_its_errors(app: Application) {
 #[laravel::test]
 async fn the_draft_comes_back_after_going_back(app: Application) {
     app.visit("/entries/create")
-        .await
         .fill("title", "Half written")
         .select("mood", "curious")
         .check("Outdoors")
@@ -272,7 +265,6 @@ async fn the_draft_comes_back_after_going_back(app: Application) {
 #[laravel::test]
 async fn a_new_visit_to_the_form_starts_empty(app: Application) {
     app.visit("/entries/create")
-        .await
         .fill("title", "Abandoned")
         .click("Settings")
         .click("New entry")
@@ -283,7 +275,6 @@ async fn a_new_visit_to_the_form_starts_empty(app: Application) {
 #[laravel::test]
 async fn errors_come_back_with_the_draft(app: Application) {
     app.visit("/entries/create")
-        .await
         .fill("title", "ab")
         .press("Save entry")
         .assert_see_in("#title-error", "at least 3")
@@ -295,8 +286,8 @@ async fn errors_come_back_with_the_draft(app: Application) {
 }
 
 async fn neighbours(app: Application, id: u32, previous: bool, next: bool) {
-    let page = app.visit(&format!("/entries/{id}")).await;
-    let page = if previous { page.assert_present("#previous").await } else { page.assert_not_present("#previous").await };
+    let page = app.visit(&format!("/entries/{id}"));
+    if previous { page.assert_present("#previous").await } else { page.assert_not_present("#previous").await };
     if next { page.assert_present("#next").await } else { page.assert_not_present("#next").await };
 }
 
@@ -308,20 +299,20 @@ cases!(neighbours {
 
 #[laravel::test]
 async fn next_and_previous_walk_the_entries(app: Application) {
-    let page = mark(app.visit("/entries/1").await).await;
-
-    page.click("Next entry")
+    app.visit("/entries/1")
+        .execute("window.marker = 'kept'")
+        .click("Next entry")
         .assert_path_is("/entries/2")
         .click("Next entry")
         .assert_path_is("/entries/3")
         .click("Previous entry")
         .assert_path_is("/entries/2")
         .assert_see_in(":is(h1)", "Entry 2")
-        .assert_same_document()
+        .assert_script("window.marker", "kept")
         .await;
 }
 
 #[laravel::test]
 async fn a_missing_entry_is_not_found(app: Application) {
-    app.visit("/entries/99").await.assert_see("404").await;
+    app.visit("/entries/99").assert_see("404").await;
 }

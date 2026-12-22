@@ -9,8 +9,8 @@ async fn status_of(id: i64) -> String {
 
 #[laravel::test]
 async fn shipping_two_orders(app: Application) {
-    orders(&app, "/orders")
-        .await
+    app::seed(37).await.expect("the orders should be seeded");
+    app.visit("/orders")
         .check(&select_box("A-1001"))
         .check(&select_box("A-1004"))
         .press("Mark as shipped")
@@ -24,8 +24,8 @@ async fn shipping_two_orders(app: Application) {
 
 #[laravel::test]
 async fn shipping_one_order_uses_the_singular(app: Application) {
-    orders(&app, "/orders")
-        .await
+    app::seed(37).await.expect("the orders should be seeded");
+    app.visit("/orders")
         .check(&select_box("A-1001"))
         .press("Mark as shipped")
         .assert_see_in("#flash", "Marked 1 order as shipped.")
@@ -34,8 +34,8 @@ async fn shipping_one_order_uses_the_singular(app: Application) {
 
 #[laravel::test]
 async fn shipping_skips_cancelled_orders(app: Application) {
-    orders(&app, "/orders")
-        .await
+    app::seed(37).await.expect("the orders should be seeded");
+    app.visit("/orders")
         .check(&select_box("A-1001"))
         .check(&select_box("A-1003"))
         .check(&select_box("A-1007"))
@@ -49,8 +49,8 @@ async fn shipping_skips_cancelled_orders(app: Application) {
 
 #[laravel::test]
 async fn cancelling_skips_shipped_orders(app: Application) {
-    orders(&app, "/orders")
-        .await
+    app::seed(37).await.expect("the orders should be seeded");
+    app.visit("/orders")
         .check(&select_box("A-1002"))
         .check(&select_box("A-1004"))
         .press("Cancel orders")
@@ -63,8 +63,8 @@ async fn cancelling_skips_shipped_orders(app: Application) {
 
 #[laravel::test]
 async fn shipping_the_whole_page(app: Application) {
-    orders(&app, "/orders")
-        .await
+    app::seed(37).await.expect("the orders should be seeded");
+    app.visit("/orders")
         .check("#select-all")
         .press("Mark as shipped")
         .assert_see_in("#flash", "Marked 8 orders as shipped. Skipped 2 orders already cancelled.")
@@ -75,8 +75,8 @@ async fn shipping_the_whole_page(app: Application) {
 
 #[laravel::test]
 async fn bulk_actions_keep_the_filters_and_sort(app: Application) {
-    orders(&app, "/orders?status=paid&sort=total&dir=desc")
-        .await
+    app::seed(37).await.expect("the orders should be seeded");
+    app.visit("/orders?status=paid&sort=total&dir=desc")
         .check("#select-all")
         .press("Mark as shipped")
         .assert_query_string_has("status", "paid")
@@ -87,9 +87,11 @@ async fn bulk_actions_keep_the_filters_and_sort(app: Application) {
 
 #[laravel::test]
 async fn a_forged_empty_selection_is_refused(app: Application) {
-    let page = orders(&app, "/orders").await.check(&select_box("A-1001")).await;
-    page.script("document.querySelectorAll('.row-select').forEach((box) => box.removeAttribute('name'))").await;
-    page.press("Mark as shipped")
+    app::seed(37).await.expect("the orders should be seeded");
+    app.visit("/orders")
+        .check(&select_box("A-1001"))
+        .execute("document.querySelectorAll('.row-select').forEach((box) => box.removeAttribute('name'))")
+        .press("Mark as shipped")
         .assert_see_in("#bulk-error", "required")
         .await;
 
@@ -98,7 +100,9 @@ async fn a_forged_empty_selection_is_refused(app: Application) {
 
 #[laravel::test]
 async fn a_deleted_order_in_the_selection_is_ignored(app: Application) {
-    let page = orders(&app, "/orders").await.check(&select_box("A-1001")).check(&select_box("A-1002")).await;
+    app::seed(37).await.expect("the orders should be seeded");
+    let page = app.visit("/orders");
+    page.check(&select_box("A-1001")).check(&select_box("A-1002")).await;
     Order::find(1).await.expect("the order should load").expect("it exists").delete().await.expect("the order should delete");
     page.press("Cancel orders")
         .assert_see_in("#flash", "Marked 0 orders as cancelled. Skipped 1 order already shipped.")

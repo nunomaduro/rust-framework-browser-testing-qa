@@ -3,12 +3,6 @@
 
 use crate::support::*;
 
-fn forgot(page: Page, email: &str) -> Page {
-    page.navigate("/forgot-password")
-        .fill("email", email)
-        .press("Email me a reset link")
-}
-
 const SENT: &str = "If that email has an account, we've sent it a reset link.";
 
 #[laravel::test]
@@ -16,7 +10,10 @@ async fn a_known_email_gets_a_link(app: Application) {
     let mail = mail::fake();
     user("Ada", "ada@example.com", true).await;
 
-    forgot(app.visit("/").await, "ada@example.com")
+    app.visit("/")
+        .navigate("/forgot-password")
+        .fill("email", "ada@example.com")
+        .press("Email me a reset link")
         .assert_path_is("/forgot-password")
         .assert_see(SENT)
         .await;
@@ -28,7 +25,7 @@ async fn a_known_email_gets_a_link(app: Application) {
 async fn an_unknown_email_gets_the_same_answer_and_no_link(app: Application) {
     let mail = mail::fake();
 
-    forgot(app.visit("/").await, "nobody@example.com").assert_see(SENT).await;
+    app.visit("/").navigate("/forgot-password").fill("email", "nobody@example.com").press("Email me a reset link").assert_see(SENT).await;
     mail.assert_nothing_sent();
 }
 
@@ -37,7 +34,7 @@ async fn the_email_is_matched_without_regard_to_case(app: Application) {
     let mail = mail::fake();
     user("Ada", "ada@example.com", true).await;
 
-    forgot(app.visit("/").await, "ADA@Example.com").assert_see(SENT).await;
+    app.visit("/").navigate("/forgot-password").fill("email", "ADA@Example.com").press("Email me a reset link").assert_see(SENT).await;
     mail.assert_queued_times::<ResetPasswordEmail>(1);
 }
 
@@ -46,8 +43,15 @@ async fn a_second_request_within_a_minute_sends_nothing_more(app: Application) {
     let mail = mail::fake();
     user("Ada", "ada@example.com", true).await;
 
-    let page = forgot(app.visit("/").await, "ada@example.com").await;
-    forgot(page, "ada@example.com").assert_see(SENT).await;
+    app.visit("/")
+        .navigate("/forgot-password")
+        .fill("email", "ada@example.com")
+        .press("Email me a reset link")
+        .navigate("/forgot-password")
+        .fill("email", "ada@example.com")
+        .press("Email me a reset link")
+        .assert_see(SENT)
+        .await;
     mail.assert_queued_times::<ResetPasswordEmail>(1);
 }
 
@@ -56,9 +60,10 @@ async fn a_request_after_a_minute_sends_a_new_link(app: Application) {
     let mail = mail::fake();
     user("Ada", "ada@example.com", true).await;
 
-    let page = forgot(app.visit("/").await, "ada@example.com").await;
+    let page = app.visit("/");
+    page.navigate("/forgot-password").fill("email", "ada@example.com").press("Email me a reset link").await;
     app.travel(61.seconds());
-    forgot(page, "ada@example.com").await;
+    page.navigate("/forgot-password").fill("email", "ada@example.com").press("Email me a reset link").await;
     mail.assert_queued_times::<ResetPasswordEmail>(2);
 }
 
@@ -66,15 +71,18 @@ async fn a_request_after_a_minute_sends_a_new_link(app: Application) {
 async fn the_forgot_form_is_throttled_after_five_tries(app: Application) {
     let _mail = mail::fake();
 
-    let mut page = app.visit("/").await;
+    let page = app.visit("/");
     for _ in 0..5 {
-        page = forgot(page, "nobody@example.com").assert_see(SENT).await;
+        page.navigate("/forgot-password").fill("email", "nobody@example.com").press("Email me a reset link").assert_see(SENT).await;
     }
-    forgot(page, "nobody@example.com").assert_see_in("#status", "429").await;
+    page.navigate("/forgot-password").fill("email", "nobody@example.com").press("Email me a reset link").assert_see_in("#status", "429").await;
 }
 
 async fn forgot_rejects(app: Application, email: &str, error: &str) {
-    forgot(app.visit("/").await, email)
+    app.visit("/")
+        .navigate("/forgot-password")
+        .fill("email", email)
+        .press("Email me a reset link")
         .assert_see_in("#email-error", error)
         .assert_value("email", email)
         .await;
@@ -86,21 +94,15 @@ cases!(forgot_rejects {
     an_email_without_a_domain: ("ada@", "valid email"),
 });
 
-/// Ask for a link for Ada and open it from the email.
-async fn open_reset(app: &Application, mail: &MailFake) -> Page {
-    let page = forgot(app.visit("/").await, "ada@example.com").await;
-    open_email(page, &latest_html::<ResetPasswordEmail>(mail))
-        .click("Reset password")
-        .await
-}
-
 #[laravel::test]
 async fn the_button_in_the_email_opens_the_reset_form(app: Application) {
     let mail = mail::fake();
     user("Ada", "ada@example.com", true).await;
 
-    open_reset(&app, &mail)
-        .await
+    let page = app.visit("/");
+    page.navigate("/forgot-password").fill("email", "ada@example.com").press("Email me a reset link").await;
+    page.navigate(&email_page(&latest_html::<ResetPasswordEmail>(&mail)))
+        .click("Reset password")
         .assert_path_begins_with("/reset-password/")
         .assert_query_string_has("email", "ada@example.com")
         .assert_value("email", "ada@example.com")
@@ -114,19 +116,25 @@ async fn a_reset_password_signs_in_and_the_old_one_doesnt(app: Application) {
     let mail = mail::fake();
     user("Ada", "ada@example.com", true).await;
 
-    let page = open_reset(&app, &mail)
-        .await
+    let page = app.visit("/");
+    page.navigate("/forgot-password").fill("email", "ada@example.com").press("Email me a reset link").await;
+    page.navigate(&email_page(&latest_html::<ResetPasswordEmail>(&mail)))
+        .click("Reset password")
         .fill("password", "brand-new-secret")
         .fill("password_confirmation", "brand-new-secret")
         .press("Reset password")
         .assert_path_is("/login")
         .assert_see("Your password has been reset.")
-        .await;
-    let page = sign_in(page, "ada@example.com", "password")
+        .navigate("/login")
+        .fill("email", "ada@example.com")
+        .fill("password", "password")
+        .press("Sign in")
         .assert_path_is("/login")
         .assert_see_in("#email-error", "do not match")
-        .await;
-    sign_in(page, "ada@example.com", "brand-new-secret")
+        .navigate("/login")
+        .fill("email", "ada@example.com")
+        .fill("password", "brand-new-secret")
+        .press("Sign in")
         .assert_path_is("/dashboard")
         .await;
 }
@@ -136,13 +144,14 @@ async fn a_used_link_shows_that_it_expired(app: Application) {
     let mail = mail::fake();
     user("Ada", "ada@example.com", true).await;
 
-    let page = open_reset(&app, &mail)
-        .await
+    let page = app.visit("/");
+    page.navigate("/forgot-password").fill("email", "ada@example.com").press("Email me a reset link").await;
+    page.navigate(&email_page(&latest_html::<ResetPasswordEmail>(&mail)))
+        .click("Reset password")
         .fill("password", "brand-new-secret")
         .fill("password_confirmation", "brand-new-secret")
         .press("Reset password")
-        .await;
-    page.navigate(&reset_link(&mail))
+        .navigate(&reset_link(&mail))
         .assert_title("Link expired")
         .assert_see("This reset link has expired or was already used")
         .click("Ask for a new link")
@@ -155,31 +164,38 @@ async fn a_used_token_submitted_again_shows_that_it_expired(app: Application) {
     let mail = mail::fake();
     user("Ada", "ada@example.com", true).await;
 
-    let page = open_reset(&app, &mail).await;
-    page.script("window.form = document.querySelector('form').outerHTML").await;
-    let page = page
+    let page = app.visit("/");
+    page.navigate("/forgot-password").fill("email", "ada@example.com").press("Email me a reset link").await;
+    page.navigate(&email_page(&latest_html::<ResetPasswordEmail>(&mail)))
+        .click("Reset password")
+        .execute("window.form = document.querySelector('form').outerHTML")
         .fill("password", "brand-new-secret")
         .fill("password_confirmation", "brand-new-secret")
         .press("Reset password")
         .back()
-        .await;
-    page.assert_path_begins_with("/reset-password/")
+        .assert_path_begins_with("/reset-password/")
         .fill("password", "another-secret")
         .fill("password_confirmation", "another-secret")
         .press("Reset password")
         .assert_title("Link expired")
         .await;
-    let page = app.visit("/login").await;
-    sign_in(page, "ada@example.com", "another-secret").assert_path_is("/login").await;
+    app.visit("/login")
+        .navigate("/login")
+        .fill("email", "ada@example.com")
+        .fill("password", "another-secret")
+        .press("Sign in")
+        .assert_path_is("/login")
+        .await;
 }
 
 async fn reset_at(app: Application, minutes: i64, works: bool) {
     let mail = mail::fake();
     user("Ada", "ada@example.com", true).await;
 
-    let page = forgot(app.visit("/").await, "ada@example.com").await;
+    let page = app.visit("/");
+    page.navigate("/forgot-password").fill("email", "ada@example.com").press("Email me a reset link").await;
     app.travel(minutes.minutes());
-    let page = page.navigate(&reset_link(&mail)).await;
+    page.navigate(&reset_link(&mail)).await;
     if works {
         page.assert_title("Choose a new password").await;
     } else {
@@ -198,7 +214,11 @@ async fn a_link_that_expires_while_the_form_is_open_shows_that_it_expired(app: A
     let mail = mail::fake();
     user("Ada", "ada@example.com", true).await;
 
-    let page = open_reset(&app, &mail).await;
+    let page = app.visit("/");
+    page.navigate("/forgot-password").fill("email", "ada@example.com").press("Email me a reset link").await;
+    page.navigate(&email_page(&latest_html::<ResetPasswordEmail>(&mail)))
+        .click("Reset password")
+        .await;
     app.travel(61.minutes());
     page.fill("password", "brand-new-secret")
         .fill("password_confirmation", "brand-new-secret")
@@ -206,8 +226,13 @@ async fn a_link_that_expires_while_the_form_is_open_shows_that_it_expired(app: A
         .assert_path_begins_with("/reset-password/")
         .assert_title("Link expired")
         .await;
-    let page = app.visit("/login").await;
-    sign_in(page, "ada@example.com", "password").assert_path_is("/dashboard").await;
+    app.visit("/login")
+        .navigate("/login")
+        .fill("email", "ada@example.com")
+        .fill("password", "password")
+        .press("Sign in")
+        .assert_path_is("/dashboard")
+        .await;
 }
 
 async fn tampered(app: Application, tamper: fn(&str) -> String) {
@@ -215,7 +240,8 @@ async fn tampered(app: Application, tamper: fn(&str) -> String) {
     user("Ada", "ada@example.com", true).await;
     user("Bob", "bob@example.com", true).await;
 
-    let page = forgot(app.visit("/").await, "ada@example.com").await;
+    let page = app.visit("/");
+    page.navigate("/forgot-password").fill("email", "ada@example.com").press("Email me a reset link").await;
     page.navigate(&tamper(&reset_link(&mail)))
         .assert_title("Link expired")
         .await;
@@ -232,10 +258,11 @@ async fn a_newer_link_replaces_the_older_one(app: Application) {
     let mail = mail::fake();
     user("Ada", "ada@example.com", true).await;
 
-    let page = forgot(app.visit("/").await, "ada@example.com").await;
+    let page = app.visit("/");
+    page.navigate("/forgot-password").fill("email", "ada@example.com").press("Email me a reset link").await;
     let older = reset_link(&mail);
     app.travel(61.seconds());
-    let page = forgot(page, "ada@example.com").await;
+    page.navigate("/forgot-password").fill("email", "ada@example.com").press("Email me a reset link").await;
     let newer = reset_link(&mail);
     assert_ne!(older, newer);
     page.navigate(&older)
@@ -249,8 +276,10 @@ async fn reset_rejects(app: Application, password: &str, confirmation: &str, err
     let mail = mail::fake();
     user("Ada", "ada@example.com", true).await;
 
-    open_reset(&app, &mail)
-        .await
+    let page = app.visit("/");
+    page.navigate("/forgot-password").fill("email", "ada@example.com").press("Email me a reset link").await;
+    page.navigate(&email_page(&latest_html::<ResetPasswordEmail>(&mail)))
+        .click("Reset password")
         .fill("password", password)
         .fill("password_confirmation", confirmation)
         .press("Reset password")
@@ -271,8 +300,10 @@ async fn a_rejected_reset_keeps_the_token(app: Application) {
     let mail = mail::fake();
     user("Ada", "ada@example.com", true).await;
 
-    open_reset(&app, &mail)
-        .await
+    let page = app.visit("/");
+    page.navigate("/forgot-password").fill("email", "ada@example.com").press("Email me a reset link").await;
+    page.navigate(&email_page(&latest_html::<ResetPasswordEmail>(&mail)))
+        .click("Reset password")
         .fill("password", "short")
         .fill("password_confirmation", "short")
         .press("Reset password")
@@ -288,12 +319,12 @@ async fn a_signed_in_user_skips_the_reset_form(app: Application) {
     let mail = mail::fake();
     let ada = user("Ada", "ada@example.com", true).await;
 
-    let page = forgot(app.visit("/").await, "ada@example.com").await;
+    let page = app.visit("/");
+    page.navigate("/forgot-password").fill("email", "ada@example.com").press("Email me a reset link").await;
     let link = reset_link(&mail);
     drop(page);
     app.visit("/dashboard")
         .acting_as(&ada)
-        .await
         .navigate(&link)
         .assert_path_is("/dashboard")
         .await;
@@ -302,7 +333,6 @@ async fn a_signed_in_user_skips_the_reset_form(app: Application) {
 #[laravel::test]
 async fn the_login_page_links_to_the_forgot_form(app: Application) {
     app.visit("/login")
-        .await
         .click("Forgot your password?")
         .assert_path_is("/forgot-password")
         .assert_see("Forgot your password")

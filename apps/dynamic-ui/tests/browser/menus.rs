@@ -3,7 +3,6 @@ use crate::support::*;
 #[laravel::test]
 async fn the_menu_items_are_hidden_until_hover(app: Application) {
     app.visit("/menus")
-        .await
         .assert_missing("#menu-new")
         .hover("#file")
         .assert_visible("#menu-new")
@@ -14,7 +13,6 @@ async fn the_menu_items_are_hidden_until_hover(app: Application) {
 /// A CSS hover menu stays open while the mouse moves onto its item.
 async fn picks_menu_item(app: Application, item: &str, fragment: &str) {
     app.visit("/menus")
-        .await
         .hover("#file")
         .click(item)
         .assert_see_in("#action", item)
@@ -30,7 +28,6 @@ cases!(picks_menu_item {
 #[laravel::test]
 async fn hovering_away_closes_the_menu(app: Application) {
     app.visit("/menus")
-        .await
         .hover("#file")
         .assert_visible("#menu-new")
         .hover(":is(h1)")
@@ -41,7 +38,6 @@ async fn hovering_away_closes_the_menu(app: Application) {
 #[laravel::test]
 async fn hover_shows_a_tip(app: Application) {
     app.visit("/menus")
-        .await
         .assert_missing("#tip")
         .hover("#tooltip-target")
         .assert_visible("#tip")
@@ -53,7 +49,6 @@ async fn hover_shows_a_tip(app: Application) {
 #[laravel::test]
 async fn moving_away_hides_the_tip(app: Application) {
     app.visit("/menus")
-        .await
         .hover("#tooltip-target")
         .assert_visible("#tip")
         .hover("#canvas")
@@ -65,7 +60,6 @@ async fn moving_away_hides_the_tip(app: Application) {
 #[laravel::test]
 async fn a_right_click_opens_the_context_menu(app: Application) {
     app.visit("/menus")
-        .await
         .assert_missing("#context")
         .right_click("#canvas")
         .assert_visible("#context")
@@ -76,7 +70,6 @@ async fn a_right_click_opens_the_context_menu(app: Application) {
 /// Each context menu action is chosen after a right click.
 async fn chooses_action(app: Application, action: &str) {
     app.visit("/menus")
-        .await
         .right_click("#canvas")
         .press(action)
         .assert_see_in("#action", &format!("Chose {}", action.to_lowercase()))
@@ -91,19 +84,20 @@ cases!(chooses_action {
 
 #[laravel::test]
 async fn the_context_menu_opens_where_the_mouse_is(app: Application) {
-    let page = app.visit("/menus").await.right_click("#canvas").assert_visible("#context").await;
-    let inside = page
+    let page = app.visit("/menus");
+    page.right_click("#canvas").assert_visible("#context").await;
+    let inside: bool = page
         .script("() => { const c = document.getElementById('canvas').getBoundingClientRect(); const m = document.getElementById('context').getBoundingClientRect(); return m.left >= c.left && m.left <= c.right && m.top >= c.top && m.top <= c.bottom; }")
         .await;
 
-    assert_eq!(inside, json!(true));
+    assert!(inside);
 }
 
 /// Left clicks count, and close the context menu.
 async fn counts_clicks(app: Application, clicks: usize) {
-    let mut page = app.visit("/menus").await;
+    let page = app.visit("/menus");
     for _ in 0..clicks {
-        page = page.click("#canvas").await;
+        page.click("#canvas").await;
     }
 
     page.assert_see_in("#clicks", &format!("{clicks} left clicks")).await;
@@ -117,7 +111,6 @@ cases!(counts_clicks {
 #[laravel::test]
 async fn a_left_click_closes_the_context_menu(app: Application) {
     app.visit("/menus")
-        .await
         .right_click("#canvas")
         .assert_visible("#context")
         .click("#canvas")

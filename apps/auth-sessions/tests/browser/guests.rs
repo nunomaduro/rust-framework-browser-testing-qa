@@ -3,7 +3,6 @@ use crate::support::*;
 #[laravel::test]
 async fn the_home_page_greets_a_guest(app: Application) {
     app.visit("/")
-        .await
         .assert_title("Home")
         .assert_see_in("#greeting", "You're browsing as a guest.")
         .assert_see_link("Log in")
@@ -16,7 +15,6 @@ async fn the_home_page_greets_a_guest(app: Application) {
 #[laravel::test]
 async fn a_guest_follows_the_sign_in_link(app: Application) {
     app.visit("/")
-        .await
         .click("Log in")
         .assert_path_is("/login")
         .assert_title("Sign in")
@@ -27,7 +25,6 @@ async fn a_guest_follows_the_sign_in_link(app: Application) {
 #[laravel::test]
 async fn a_guest_follows_the_create_account_link(app: Application) {
     app.visit("/")
-        .await
         .click("Register")
         .assert_path_is("/register")
         .assert_see("Confirm password")
@@ -36,7 +33,6 @@ async fn a_guest_follows_the_create_account_link(app: Application) {
 
 async fn is_sent_to_login(app: Application, path: &str) {
     app.visit(path)
-        .await
         .assert_path_is("/login")
         .assert_title("Sign in")
         .assert_see("Sign in")
@@ -56,7 +52,6 @@ async fn returns_to_the_intended_page(app: Application, path: &str, heading: &st
     admin("Ada", "ada@example.com").await;
 
     app.visit(path)
-        .await
         .assert_path_is("/login")
         .fill("email", "ada@example.com")
         .fill("password", "password")
@@ -78,7 +73,6 @@ async fn login_keeps_the_intended_query_string(app: Application) {
     user("Grace", "grace@example.com").await;
 
     app.visit("/dashboard?tab=activity")
-        .await
         .fill("email", "grace@example.com")
         .fill("password", "password")
         .press("Sign in")
@@ -91,8 +85,10 @@ async fn login_keeps_the_intended_query_string(app: Application) {
 async fn login_without_an_intended_page_lands_on_the_dashboard(app: Application) {
     user("Grace", "grace@example.com").await;
 
-    sign_in_from(&app, "/login", "grace@example.com", "password")
-        .await
+    app.visit("/login")
+        .fill("email", "grace@example.com")
+        .fill("password", "password")
+        .press("Sign in")
         .assert_path_is("/dashboard")
         .assert_see("You're signed in.")
         .await;
@@ -103,7 +99,6 @@ async fn signed_in_user_skips_guest_page(app: Application, path: &str) {
 
     app.visit(path)
         .acting_as(&grace)
-        .await
         .assert_path_is("/dashboard")
         .assert_see("Hello, Grace")
         .await;

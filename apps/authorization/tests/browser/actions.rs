@@ -7,8 +7,8 @@ use crate::support::*;
 async fn an_author_publishes_a_draft(app: Application) {
     let world = world().await;
 
-    visit_as(&app, &world, "eddie", "/docs")
-        .await
+    app.visit("/docs")
+        .acting_as(&world.eddie)
         .click("@publish-3")
         .assert_path_is("/docs")
         .assert_see("Published “Draft plan”.")
@@ -22,22 +22,23 @@ async fn an_author_publishes_a_draft(app: Application) {
 async fn a_published_draft_shows_to_a_viewer(app: Application) {
     let world = world().await;
 
-    visit_as(&app, &world, "eddie", "/docs/3").await.click("@publish-3").await;
-    log_in(
-        app.visit("/docs").await.press("Sign out").await,
-        "vic@example.com",
-    )
-    .await
-    .assert_see_in("#docs", "Draft plan")
-    .await;
+    app.visit("/docs/3").acting_as(&world.eddie).click("@publish-3").await;
+    app.visit("/docs")
+        .press("Sign out")
+        .navigate("/login")
+        .fill("email", "vic@example.com")
+        .fill("password", "password")
+        .press("Sign in")
+        .assert_see_in("#docs", "Draft plan")
+        .await;
 }
 
 #[laravel::test]
 async fn an_author_deletes_her_draft(app: Application) {
     let world = world().await;
 
-    visit_as(&app, &world, "erin", "/docs")
-        .await
+    app.visit("/docs")
+        .acting_as(&world.erin)
         .click("@delete-4")
         .assert_see("Deleted “Erin's notes”.")
         .assert_dont_see_in("#docs", "Erin's notes")
@@ -49,8 +50,8 @@ async fn an_author_deletes_her_draft(app: Application) {
 async fn an_admin_locks_and_unlocks_a_document(app: Application) {
     let world = world().await;
 
-    visit_as(&app, &world, "ada", "/docs")
-        .await
+    app.visit("/docs")
+        .acting_as(&world.ada)
         .click("@lock-2")
         .assert_see("Document locked.")
         .assert_see_in("@doc-2", "(locked)")
@@ -66,7 +67,8 @@ async fn a_lock_takes_the_edit_button_from_the_author(app: Application) {
     let world = world().await;
     let mut doc = world.doc(2);
 
-    let page = visit_as(&app, &world, "eddie", "/docs").await.assert_visible("@edit-2").await;
+    let page = app.visit("/docs").acting_as(&world.eddie);
+    page.assert_visible("@edit-2").await;
     update!(doc { locked: true }).await.expect("the document should lock");
     page.refresh().assert_not_present("@edit-2").assert_see_in("@doc-2", "(locked)").await;
 }
@@ -75,8 +77,8 @@ async fn a_lock_takes_the_edit_button_from_the_author(app: Application) {
 async fn an_admin_purges_a_draft(app: Application) {
     let world = world().await;
 
-    visit_as(&app, &world, "ada", "/docs")
-        .await
+    app.visit("/docs")
+        .acting_as(&world.ada)
         .click("@purge-3")
         .assert_see("Purged “Draft plan”.")
         .assert_not_present("@doc-3")
@@ -87,8 +89,8 @@ async fn an_admin_purges_a_draft(app: Application) {
 async fn an_author_edits_their_document(app: Application) {
     let world = world().await;
 
-    visit_as(&app, &world, "eddie", "/docs")
-        .await
+    app.visit("/docs")
+        .acting_as(&world.eddie)
         .click("@edit-2")
         .assert_path_is("/docs/2/edit")
         .assert_value("title", "Roadmap")
@@ -106,8 +108,8 @@ async fn an_author_edits_their_document(app: Application) {
 async fn an_editor_edits_a_colleagues_published_document(app: Application) {
     let world = world().await;
 
-    visit_as(&app, &world, "erin", "/docs/1/edit")
-        .await
+    app.visit("/docs/1/edit")
+        .acting_as(&world.erin)
         .fill("body", "Erin rewrote this.")
         .press("Save")
         .assert_see("Document saved.")
@@ -120,8 +122,8 @@ async fn an_editor_edits_a_colleagues_published_document(app: Application) {
 async fn an_invalid_edit_keeps_the_input(app: Application) {
     let world = world().await;
 
-    visit_as(&app, &world, "eddie", "/docs/2/edit")
-        .await
+    app.visit("/docs/2/edit")
+        .acting_as(&world.eddie)
         .fill("title", "R")
         .fill("body", "Kept body")
         .press("Save")
@@ -136,8 +138,8 @@ async fn an_invalid_edit_keeps_the_input(app: Application) {
 async fn an_editor_writes_a_draft_that_another_team_cant_find(app: Application) {
     let world = world().await;
 
-    let page = visit_as(&app, &world, "eddie", "/docs")
-        .await
+    app.visit("/docs")
+        .acting_as(&world.eddie)
         .click("New document")
         .fill("title", "Hiring plan")
         .fill("body", "Two engineers.")
@@ -145,9 +147,11 @@ async fn an_editor_writes_a_draft_that_another_team_cant_find(app: Application) 
         .assert_path_is("/docs/8")
         .assert_see("Draft saved.")
         .assert_see_in("#meta", "By Eddie, draft, team")
-        .await;
-    log_in(page.press("Sign out").await, "gus@example.com")
-        .await
+        .press("Sign out")
+        .navigate("/login")
+        .fill("email", "gus@example.com")
+        .fill("password", "password")
+        .press("Sign in")
         .navigate("/docs/8")
         .assert_see_in("#status", "404")
         .await;
@@ -159,8 +163,8 @@ async fn a_full_team_may_not_add_a_document(app: Application) {
     let mut acme = Team::find(world.acme.id).await.expect("the team should load").expect("the team exists");
     update!(acme { doc_limit: 5 }).await.expect("the limit should change");
 
-    visit_as(&app, &world, "eddie", "/docs")
-        .await
+    app.visit("/docs")
+        .acting_as(&world.eddie)
         .assert_see_link("New document")
         .click("New document")
         .assert_see_in("#status", "403")
@@ -172,7 +176,8 @@ async fn a_full_team_may_not_add_a_document(app: Application) {
 async fn a_team_that_fills_up_while_the_form_is_open_is_refused(app: Application) {
     let world = world().await;
 
-    let page = visit_as(&app, &world, "eddie", "/docs/create").await.fill("title", "One too many").fill("body", "...").await;
+    let page = app.visit("/docs/create").acting_as(&world.eddie);
+    page.fill("title", "One too many").fill("body", "...").await;
     let mut acme = Team::find(world.acme.id).await.expect("the team should load").expect("the team exists");
     update!(acme { doc_limit: 5 }).await.expect("the limit should change");
     page.press("Save")
@@ -185,7 +190,8 @@ async fn a_lock_while_the_form_is_open_refuses_the_save(app: Application) {
     let world = world().await;
     let mut doc = world.doc(2);
 
-    let page = visit_as(&app, &world, "eddie", "/docs/2/edit").await.fill("title", "Too late").await;
+    let page = app.visit("/docs/2/edit").acting_as(&world.eddie);
+    page.fill("title", "Too late").await;
     update!(doc { locked: true }).await.expect("the document should lock");
     page.press("Save")
         .assert_see_in("#status", "403")
@@ -200,9 +206,8 @@ async fn a_demotion_while_the_form_is_open_refuses_the_draft(app: Application) {
     let world = world().await;
     let mut eddie = world.eddie.clone();
 
-    let page = visit_as(&app, &world, "eddie", "/docs/create")
-        .await
-        .fill("title", "Sneaky")
+    let page = app.visit("/docs/create").acting_as(&world.eddie);
+    page.fill("title", "Sneaky")
         .fill("body", "...")
         .await;
     update!(eddie { role: "viewer" }).await.expect("the role should change");
@@ -215,10 +220,12 @@ async fn a_demotion_while_the_form_is_open_refuses_the_draft(app: Application) {
 
 async fn forged(app: Application, who: &str, method: &str, action: &str, status: &str, reason: &str) {
     let world = world().await;
-    let page = visit_as(&app, &world, who, "/docs").await;
+    let page = match world.user(who) {
+        Some(user) => app.visit("/docs").acting_as(user),
+        None => app.visit("/docs"),
+    };
 
-    forge(page, method, action)
-        .await
+    page.execute(&forged_form(method, action))
         .assert_path_is(action)
         .assert_see_in("#status", status)
         .assert_see_in("#reason", reason)
@@ -239,10 +246,9 @@ cases!(forged {
 #[laravel::test]
 async fn a_forged_delete_leaves_the_document(app: Application) {
     let world = world().await;
-    let page = visit_as(&app, &world, "vic", "/docs").await;
-
-    forge(page, "DELETE", "/docs/2")
-        .await
+    app.visit("/docs")
+        .acting_as(&world.vic)
+        .execute(&forged_form("DELETE", "/docs/2"))
         .assert_see_in("#status", "403")
         .navigate("/docs")
         .assert_see_in("#docs", "Roadmap")
@@ -253,8 +259,8 @@ async fn a_forged_delete_leaves_the_document(app: Application) {
 async fn quick_publish_reports_success_from_json(app: Application) {
     let world = world().await;
 
-    visit_as(&app, &world, "eddie", "/docs/3")
-        .await
+    app.visit("/docs/3")
+        .acting_as(&world.eddie)
         .click("Quick publish")
         .assert_see_in("#quick-result", "200: Published “Draft plan”.")
         .refresh()
@@ -267,8 +273,8 @@ async fn quick_publish_reports_success_from_json(app: Application) {
 async fn quick_publish_reports_a_refusal_from_json(app: Application) {
     let world = world().await;
 
-    visit_as(&app, &world, "ada", "/docs/4")
-        .await
+    app.visit("/docs/4")
+        .acting_as(&world.ada)
         .click("Quick publish")
         .assert_see_in("#quick-result", "403: This action is unauthorized.")
         .assert_data_attribute("#quick-result", "status", "403")
@@ -282,7 +288,8 @@ async fn quick_publish_after_a_suspension_is_refused(app: Application) {
     let world = world().await;
     let mut eddie = world.eddie.clone();
 
-    let page = visit_as(&app, &world, "eddie", "/docs/3").await.assert_visible("#quick-publish").await;
+    let page = app.visit("/docs/3").acting_as(&world.eddie);
+    page.assert_visible("#quick-publish").await;
     update!(eddie { suspended: true }).await.expect("the user should be suspended");
     page.click("Quick publish")
         .assert_see_in("#quick-result", "403: This action is unauthorized.")

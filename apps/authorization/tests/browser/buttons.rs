@@ -5,7 +5,11 @@ use crate::support::*;
 
 async fn button(app: Application, who: &str, button: &str, shown: bool) {
     let world = world().await;
-    let page = visit_as(&app, &world, who, "/docs").await.assert_see("Documents");
+    let page = match world.user(who) {
+        Some(user) => app.visit("/docs").acting_as(user),
+        None => app.visit("/docs"),
+    };
+    page.assert_see("Documents").await;
 
     if shown {
         page.assert_visible(button).await;
@@ -51,8 +55,8 @@ cases!(button {
 async fn a_locked_document_offers_an_admin_to_unlock_it(app: Application) {
     let world = world().await;
 
-    visit_as(&app, &world, "ada", "/docs")
-        .await
+    app.visit("/docs")
+        .acting_as(&world.ada)
         .assert_see_in("@lock-5", "Unlock")
         .assert_see_in("@lock-1", "Lock")
         .await;
@@ -60,7 +64,11 @@ async fn a_locked_document_offers_an_admin_to_unlock_it(app: Application) {
 
 async fn nav(app: Application, who: &str, link: &str, shown: bool) {
     let world = world().await;
-    let page = visit_as(&app, &world, who, "/").await.assert_see("Team wiki");
+    let page = match world.user(who) {
+        Some(user) => app.visit("/").acting_as(user),
+        None => app.visit("/"),
+    };
+    page.assert_see("Team wiki").await;
 
     if shown {
         page.assert_see_link(link).await;
@@ -84,7 +92,10 @@ cases!(nav {
 
 async fn show_page(app: Application, who: &str, doc: usize, button: &str, shown: bool) {
     let world = world().await;
-    let page = visit_as(&app, &world, who, &format!("/docs/{doc}")).await;
+    let page = match world.user(who) {
+        Some(user) => app.visit(&format!("/docs/{doc}")).acting_as(user),
+        None => app.visit(&format!("/docs/{doc}")),
+    };
 
     if shown {
         page.assert_visible(button).await;
@@ -104,10 +115,9 @@ cases!(show_page {
 
 #[laravel::test]
 async fn a_guest_gets_no_quick_publish_button(app: Application) {
-    let world = world().await;
+    world().await;
 
-    visit_as(&app, &world, "guest", "/docs/1")
-        .await
+    app.visit("/docs/1")
         .assert_see_in("#title", "Handbook")
         .assert_not_present("#quick-publish")
         .await;

@@ -8,8 +8,8 @@ A table of 37 orders for an admin: columns sorted by their headings, a search an
 - a "select all" checkbox that turns indeterminate, a selection total, and Shift with an arrow key extending the selection
 - cells edited in place with `fetch`: Enter saves, Escape cancels, and a 422 keeps the field open with its error
 - a form whose checkboxes sit in the table through the `form` attribute, and bulk actions that skip rows they can't change
-- hidden columns kept in `localStorage`, and a CSV export that follows the sort, filters, columns, and selection, which the tests download with `download`
-- a "Download this page" button that builds a CSV of the rows and columns the page shows, as a `Blob` the browser saves under the page's number
+- hidden columns kept in `localStorage`, and a CSV export that follows the sort, filters, columns, and selection, read with `fetch`
+- a "Download this page" button that builds a CSV of the rows and columns the page shows, as a `Blob` the browser saves under the page's number, which the tests read from the link the button makes
 
 ## Running
 

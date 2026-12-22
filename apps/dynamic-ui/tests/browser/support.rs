@@ -1,4 +1,3 @@
-pub use laravel::testing::Page;
 pub use laravel::testing::prelude::*;
 
 /// Generate one test per row, each calling `$check` with the row's arguments.

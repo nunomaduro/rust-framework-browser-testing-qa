@@ -3,13 +3,9 @@
 
 use crate::support::*;
 
-async fn typed(app: &Application, text: &str) -> Page {
-    app.visit("/combobox").await.type_slowly("city", text).await
-}
-
 async fn suggests(app: Application, text: &str, count: usize, announced: &str) {
-    typed(&app, text)
-        .await
+    app.visit("/combobox")
+        .type_in_slowly("city", text)
         .assert_count("#city-options [role=option]", count)
         .assert_see_in("#city-count", announced)
         .await;
@@ -26,8 +22,8 @@ cases!(suggests {
 
 #[laravel::test]
 async fn the_list_opens_with_matches(app: Application) {
-    typed(&app, "Be")
-        .await
+    app.visit("/combobox")
+        .type_in_slowly("city", "Be")
         .assert_visible("#city-options")
         .assert_aria_attribute("city", "expanded", "true")
         .assert_see_in("#city-options", "Berlin")
@@ -38,8 +34,8 @@ async fn the_list_opens_with_matches(app: Application) {
 
 #[laravel::test]
 async fn no_matches_close_the_list(app: Application) {
-    typed(&app, "Bx")
-        .await
+    app.visit("/combobox")
+        .type_in_slowly("city", "Bx")
         .assert_missing("#city-options")
         .assert_aria_attribute("city", "expanded", "false")
         .await;
@@ -47,22 +43,22 @@ async fn no_matches_close_the_list(app: Application) {
 
 #[laravel::test]
 async fn down_highlights_without_moving_the_focus(app: Application) {
-    typed(&app, "B")
-        .await
-        .press_keys("ArrowDown")
+    app.visit("/combobox")
+        .type_in_slowly("city", "B")
+        .keys(":focus", "ArrowDown")
         .assert_focused("city")
         .assert_aria_attribute("city", "activedescendant", "city-0")
         .assert_aria_attribute("#city-0", "selected", "true")
-        .press_keys("ArrowDown")
+        .keys(":focus", "ArrowDown")
         .assert_aria_attribute("city", "activedescendant", "city-1")
         .assert_aria_attribute("#city-0", "selected", "false")
         .await;
 }
 
 async fn picks(app: Application, text: &str, keys: &[&str], city: &str) {
-    typed(&app, text)
-        .await
-        .press_keys(keys.to_vec())
+    app.visit("/combobox")
+        .type_in_slowly("city", text)
+        .keys(":focus", keys.to_vec())
         .assert_value("city", city)
         .assert_see_in("#city-chosen", &format!("Chosen: {city}"))
         .assert_missing("#city-options")
@@ -80,9 +76,9 @@ cases!(picks {
 
 #[laravel::test]
 async fn enter_without_a_highlight_picks_nothing(app: Application) {
-    typed(&app, "B")
-        .await
-        .press_keys("Enter")
+    app.visit("/combobox")
+        .type_in_slowly("city", "B")
+        .keys(":focus", "Enter")
         .assert_value("city", "B")
         .assert_see_in("#city-chosen", "No city chosen.")
         .await;
@@ -90,20 +86,20 @@ async fn enter_without_a_highlight_picks_nothing(app: Application) {
 
 #[laravel::test]
 async fn escape_closes_then_clears(app: Application) {
-    typed(&app, "B")
-        .await
-        .press_keys("Escape")
+    app.visit("/combobox")
+        .type_in_slowly("city", "B")
+        .keys(":focus", "Escape")
         .assert_missing("#city-options")
         .assert_value("city", "B")
-        .press_keys("Escape")
+        .keys(":focus", "Escape")
         .assert_value("city", "")
         .await;
 }
 
 #[laravel::test]
 async fn clicking_an_option_picks_it(app: Application) {
-    typed(&app, "Ly")
-        .await
+    app.visit("/combobox")
+        .type_in_slowly("city", "Ly")
         .click("Lyon")
         .assert_value("city", "Lyon")
         .assert_see_in("#city-chosen", "Chosen: Lyon")
@@ -113,10 +109,10 @@ async fn clicking_an_option_picks_it(app: Application) {
 
 #[laravel::test]
 async fn typing_more_narrows_the_list(app: Application) {
-    typed(&app, "L")
-        .await
+    app.visit("/combobox")
+        .type_in_slowly("city", "L")
         .assert_count("#city-options [role=option]", 3)
-        .type_slowly("city", "y")
+        .type_in_slowly("city", "y")
         .assert_count("#city-options [role=option]", 1)
         .assert_see_in("#city-count", "1 city found")
         .await;
@@ -124,8 +120,8 @@ async fn typing_more_narrows_the_list(app: Application) {
 
 #[laravel::test]
 async fn clearing_the_input_silences_the_count(app: Application) {
-    typed(&app, "B")
-        .await
+    app.visit("/combobox")
+        .type_in_slowly("city", "B")
         .clear("city")
         .assert_see_nothing_in("#city-count")
         .assert_missing("#city-options")

@@ -3,7 +3,6 @@ use crate::support::*;
 /// The server takes `ms` to render; the visit waits for it.
 async fn renders(app: Application, ms: u64) {
     app.visit(&format!("/slow?ms={ms}"))
-        .await
         .assert_title("Slow page")
         .assert_see_in("#slow", &format!("Rendered after {ms} ms"))
         .await;
@@ -26,13 +25,12 @@ cases!(renders {
 
 #[laravel::test]
 async fn a_delay_over_the_limit_is_capped(app: Application) {
-    app.visit("/slow?ms=60000").await.assert_see_in("#slow", "Rendered after 4000 ms").await;
+    app.visit("/slow?ms=60000").assert_see_in("#slow", "Rendered after 4000 ms").await;
 }
 
 /// Clicking a link to a slow page waits for it.
 async fn clicks(app: Application, ms: u64) {
     app.visit("/")
-        .await
         .click(&format!("a[href='/slow?ms={ms}']"))
         .assert_path_is("/slow")
         .assert_query_string_has("ms", &ms.to_string())
@@ -47,13 +45,12 @@ cases!(clicks {
 
 #[laravel::test]
 async fn navigating_to_a_slow_page(app: Application) {
-    app.visit("/").await.navigate("/slow?ms=2000").assert_see("Rendered after 2000 ms").await;
+    app.visit("/").navigate("/slow?ms=2000").assert_see("Rendered after 2000 ms").await;
 }
 
 #[laravel::test]
 async fn back_to_a_slow_page(app: Application) {
     app.visit("/slow?ms=1500")
-        .await
         .navigate("/")
         .back()
         .assert_path_is("/slow")
@@ -63,13 +60,12 @@ async fn back_to_a_slow_page(app: Application) {
 
 #[laravel::test]
 async fn refreshing_a_slow_page(app: Application) {
-    app.visit("/slow?ms=1200").await.refresh().assert_see_in("#slow", "Rendered after 1200 ms").await;
+    app.visit("/slow?ms=1200").refresh().assert_see_in("#slow", "Rendered after 1200 ms").await;
 }
 
 /// A form that saves slowly and then redirects lands on the saved page.
 async fn saves(app: Application, title: &str) {
     app.visit("/")
-        .await
         .fill("title", title)
         .press("Save slowly")
         .assert_path_is("/saved")
@@ -87,13 +83,12 @@ cases!(saves {
 
 #[laravel::test]
 async fn a_slow_save_that_fails_validation_returns_to_the_form(app: Application) {
-    app.visit("/").await.press("Save slowly").assert_path_is("/").assert_dont_see("Saved").await;
+    app.visit("/").press("Save slowly").assert_path_is("/").assert_dont_see("Saved").await;
 }
 
 #[laravel::test]
 async fn the_saved_page_survives_a_refresh(app: Application) {
     app.visit("/")
-        .await
         .fill("title", "Kept")
         .press("Save slowly")
         .refresh()

@@ -3,7 +3,6 @@ use crate::support::*;
 #[laravel::test]
 async fn subscribing_shows_a_status(app: Application) {
     app.visit("/newsletter")
-        .await
         .fill("#subscribe-email", "taylor@example.com")
         .press("Subscribe")
         .assert_path_is("/newsletter")
@@ -14,7 +13,6 @@ async fn subscribing_shows_a_status(app: Application) {
 #[laravel::test]
 async fn unsubscribing_shows_a_status(app: Application) {
     app.visit("/newsletter")
-        .await
         .fill("reason", "Too many emails")
         .press("Unsubscribe")
         .assert_see_in("[role=status]", "Unsubscribed because: Too many emails.")
@@ -23,7 +21,6 @@ async fn unsubscribing_shows_a_status(app: Application) {
 
 async fn subscribe_error_stays_in_its_form(app: Application, email: &str, message: &str) {
     app.visit("/newsletter")
-        .await
         .fill("#subscribe-email", email)
         .press("Subscribe")
         .assert_see_in("#subscribe-error", message)
@@ -40,7 +37,6 @@ cases!(subscribe_error_stays_in_its_form {
 
 async fn unsubscribe_error_stays_in_its_form(app: Application, reason: &str, message: &str) {
     app.visit("/newsletter")
-        .await
         .fill("reason", reason)
         .press("Unsubscribe")
         .assert_see_in("#unsubscribe-error", message)
@@ -57,7 +53,6 @@ cases!(unsubscribe_error_stays_in_its_form {
 #[laravel::test]
 async fn each_form_shows_only_its_latest_error(app: Application) {
     app.visit("/newsletter")
-        .await
         .press("Subscribe")
         .assert_present("#subscribe-error")
         .press("Unsubscribe")
@@ -69,7 +64,6 @@ async fn each_form_shows_only_its_latest_error(app: Application) {
 #[laravel::test]
 async fn an_error_then_a_success(app: Application) {
     app.visit("/newsletter")
-        .await
         .press("Subscribe")
         .assert_present("#subscribe-error")
         .fill("#subscribe-email", "ok@example.com")
@@ -82,7 +76,6 @@ async fn an_error_then_a_success(app: Application) {
 #[laravel::test]
 async fn the_headings_and_labels(app: Application) {
     app.visit("/newsletter")
-        .await
         .assert_title("Newsletter")
         .assert_see_in("#subscribe", "Subscribe")
         .assert_see_in("#unsubscribe", "Reason")

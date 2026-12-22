@@ -6,7 +6,6 @@ use crate::support::*;
 #[laravel::test]
 async fn the_regions_wait_empty(app: Application) {
     app.visit("/live")
-        .await
         .assert_present("#polite")
         .assert_present("#assertive")
         .assert_see_nothing_in("#polite")
@@ -19,7 +18,6 @@ async fn the_regions_wait_empty(app: Application) {
 
 async fn checks(app: Application, night: &str, region: &str, message: &str, other: &str) {
     app.visit("/live")
-        .await
         .select("night", night)
         .click("Check availability")
         .assert_see_in(region, message)
@@ -38,7 +36,6 @@ cases!(checks {
 #[laravel::test]
 async fn the_results_are_busy_while_loading(app: Application) {
     app.visit("/live")
-        .await
         .click("Check availability")
         .assert_aria_attribute("#results", "busy", "true")
         .assert_button_disabled("Check availability")
@@ -50,7 +47,6 @@ async fn the_results_are_busy_while_loading(app: Application) {
 #[laravel::test]
 async fn a_second_check_replaces_the_first(app: Application) {
     app.visit("/live")
-        .await
         .click("Check availability")
         .assert_see_in("#polite", "Monday")
         .select("night", "yesterday")
@@ -63,7 +59,6 @@ async fn a_second_check_replaces_the_first(app: Application) {
 #[laravel::test]
 async fn each_change_of_the_regions_counts(app: Application) {
     app.visit("/live")
-        .await
         .click("Check availability")
         .assert_see_in("#polite", "Monday")
         .assert_see_in("#announcements", "1")
@@ -75,8 +70,7 @@ async fn each_change_of_the_regions_counts(app: Application) {
 
 async fn counts(app: Application, text: &str, left: &str) {
     app.visit("/live")
-        .await
-        .type_slowly("message", text)
+        .type_in_slowly("message", text)
         .assert_see_in("#message-count", left)
         .await;
 }
@@ -89,7 +83,6 @@ cases!(counts {
 #[laravel::test]
 async fn the_count_follows_a_fill(app: Application) {
     app.visit("/live")
-        .await
         .fill("message", "Hello there")
         .assert_see_in("#message-count", "29 characters left")
         .assert_aria_attribute("message", "describedby", "message-count")
@@ -99,9 +92,8 @@ async fn the_count_follows_a_fill(app: Application) {
 #[laravel::test]
 async fn the_limit_stops_typing(app: Application) {
     app.visit("/live")
-        .await
         .fill("message", &"b".repeat(40))
-        .type_slowly("message", "c")
+        .type_in_slowly("message", "c")
         .assert_value("message", &"b".repeat(40))
         .assert_see_in("#message-count", "0 characters left")
         .await;

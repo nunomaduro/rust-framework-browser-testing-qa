@@ -3,7 +3,6 @@ use crate::support::*;
 #[laravel::test]
 async fn enabled_and_disabled_fields(app: Application) {
     app.visit("/fields")
-        .await
         .assert_enabled("enabled")
         .assert_disabled("disabled")
         .assert_enabled("readonly")
@@ -15,7 +14,6 @@ async fn enabled_and_disabled_fields(app: Application) {
 #[laravel::test]
 async fn a_disabled_fieldset_disables_its_fields_but_not_its_legend(app: Application) {
     app.visit("/fields")
-        .await
         .assert_disabled("#in-fieldset")
         .assert_enabled("#in-legend")
         .assert_button_disabled("Locked button")
@@ -25,7 +23,6 @@ async fn a_disabled_fieldset_disables_its_fields_but_not_its_legend(app: Applica
 #[laravel::test]
 async fn aria_disabled_counts_as_disabled(app: Application) {
     app.visit("/fields")
-        .await
         .assert_button_disabled("Aria disabled")
         .assert_aria_attribute("#aria-button", "disabled", "true")
         .await;
@@ -34,7 +31,6 @@ async fn aria_disabled_counts_as_disabled(app: Application) {
 #[laravel::test]
 async fn unlocking_the_fieldset_enables_its_fields(app: Application) {
     app.visit("/fields")
-        .await
         .press("Unlock section")
         .assert_enabled("#in-fieldset")
         .assert_button_enabled("Locked button")
@@ -46,7 +42,6 @@ async fn unlocking_the_fieldset_enables_its_fields(app: Application) {
 #[laravel::test]
 async fn a_button_toggles_a_field(app: Application) {
     app.visit("/fields")
-        .await
         .assert_enabled("toggle-target")
         .press("Disable field")
         .assert_disabled("toggle-target")
@@ -61,7 +56,6 @@ async fn a_button_toggles_a_field(app: Application) {
 #[laravel::test]
 async fn checkbox_states(app: Application) {
     app.visit("/fields")
-        .await
         .assert_indeterminate("partial")
         .assert_not_checked("partial")
         .assert_checked("checked_box")
@@ -75,7 +69,6 @@ async fn checkbox_states(app: Application) {
 #[laravel::test]
 async fn the_preselected_option(app: Application) {
     app.visit("/fields")
-        .await
         .assert_selected("size", "m")
         .assert_not_selected("size", "s")
         .select("size", "Large")
@@ -86,7 +79,6 @@ async fn the_preselected_option(app: Application) {
 #[laravel::test]
 async fn hidden_and_invisible_inputs_are_present_but_not_visible(app: Application) {
     app.visit("/fields")
-        .await
         .assert_present("#hidden-input")
         .assert_missing("#hidden-input")
         .assert_present("#invisible")
@@ -99,9 +91,8 @@ async fn hidden_and_invisible_inputs_are_present_but_not_visible(app: Applicatio
 #[laravel::test]
 async fn a_textarea_takes_lines(app: Application) {
     app.visit("/fields")
-        .await
         .assert_value("notes", "Line one")
-        .type_slowly("notes", "\nLine two")
+        .type_in_slowly("notes", "\nLine two")
         .assert_value("notes", "Line one\nLine two")
         .await;
 }
@@ -109,7 +100,6 @@ async fn a_textarea_takes_lines(app: Application) {
 #[laravel::test]
 async fn append_and_clear_a_textarea(app: Application) {
     app.visit("/fields")
-        .await
         .append("notes", ", line one and a half")
         .assert_value("notes", "Line one, line one and a half")
         .clear("notes")
@@ -120,7 +110,6 @@ async fn append_and_clear_a_textarea(app: Application) {
 #[laravel::test]
 async fn submitting_leaves_out_disabled_fields(app: Application) {
     app.visit("/fields")
-        .await
         .fill("enabled", "yes")
         .press("Send fields")
         .assert_path_is("/fields")
@@ -137,7 +126,6 @@ async fn submitting_leaves_out_disabled_fields(app: Application) {
 #[laravel::test]
 async fn submitting_after_unlocking_sends_the_fieldset(app: Application) {
     app.visit("/fields")
-        .await
         .press("Unlock section")
         .press("Send fields")
         .assert_see_in("#sent", "in_fieldset=locked")
@@ -147,7 +135,6 @@ async fn submitting_after_unlocking_sends_the_fieldset(app: Application) {
 #[laravel::test]
 async fn focus_follows_clicks(app: Application) {
     app.visit("/fields")
-        .await
         .click("#enabled")
         .assert_focused("#enabled")
         .click("#notes")
@@ -158,7 +145,7 @@ async fn focus_follows_clicks(app: Application) {
 
 #[laravel::test]
 async fn reading_values_with_getters(app: Application) {
-    let page = app.visit("/fields").await;
+    let page = app.visit("/fields");
 
     assert_eq!(page.value("enabled").await, "on");
     assert_eq!(page.value("size").await, "m");
@@ -170,7 +157,6 @@ async fn reading_values_with_getters(app: Application) {
 #[laravel::test]
 async fn fill_sets_time_color_and_range_inputs(app: Application) {
     app.visit("/fields")
-        .await
         .fill("when", "13:45")
         .fill("shade", "#ff0000")
         .fill("volume", "7")

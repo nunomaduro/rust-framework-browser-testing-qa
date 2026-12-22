@@ -1,23 +1,15 @@
 use crate::support::*;
 
-async fn fill_book(page: Page, title: &str, author: &str, genre: &str, year: &str, pages: &str) -> Page {
-    let mut page = page.fill("title", title);
-    if !author.is_empty() {
-        page = page.select("author_id", author);
-    }
-    if !genre.is_empty() {
-        page = page.radio("genre", genre);
-    }
-    page.fill("year", year).fill("pages", pages).press("Add book").await
-}
-
 /// A valid book is stored, and the page shows it with a status message.
 async fn adds(app: Application, title: &str, genre: &str, year: &str, pages: &str) {
     author("Ursula K. Le Guin").await;
-    let page = app.visit("/books/create").await;
-
-    fill_book(page, title, "Ursula K. Le Guin", genre, year, pages)
-        .await
+    app.visit("/books/create")
+        .fill("title", title)
+        .select("author_id", "Ursula K. Le Guin")
+        .radio("genre", genre)
+        .fill("year", year)
+        .fill("pages", pages)
+        .press("Add book")
         .assert_path_begins_with("/books/")
         .assert_title(title)
         .assert_see_in("[role=status]", &format!("“{title}” was added."))
@@ -52,7 +44,8 @@ cases!(adds {
 async fn the_form_lists_the_authors_in_order(app: Application) {
     author("Zadie Smith").await;
     author("Chinua Achebe").await;
-    let page = app.visit("/books/create").await.assert_count("#author_id option", 3).await;
+    let page = app.visit("/books/create");
+    page.assert_count("#author_id option", 3).await;
 
     assert_eq!(page.text("#author_id option:nth-child(2)").await, "Chinua Achebe");
     assert_eq!(page.text("#author_id option:nth-child(3)").await, "Zadie Smith");
@@ -61,7 +54,6 @@ async fn the_form_lists_the_authors_in_order(app: Application) {
 #[laravel::test]
 async fn the_form_starts_empty(app: Application) {
     app.visit("/books/create")
-        .await
         .assert_title("Add a book")
         .assert_value("title", "")
         .assert_selected("author_id", "")
@@ -77,10 +69,14 @@ async fn is_rejected(app: Application, title: &str, genre: &str, year: &str, pag
     author("Ursula K. Le Guin").await;
     let existing = author("Existing Author").await;
     book(&existing, "Taken Title", Genre::Fiction, 2000, 100).await;
-    let page = app.visit("/books/create").await;
-
-    fill_book(page, title, "Ursula K. Le Guin", genre, year, pages)
-        .await
+    let page = app.visit("/books/create");
+    page.fill("title", title).select("author_id", "Ursula K. Le Guin").await;
+    if !genre.is_empty() {
+        page.radio("genre", genre).await;
+    }
+    page.fill("year", year)
+        .fill("pages", pages)
+        .press("Add book")
         .assert_path_is("/books/create")
         .assert_see_in(&format!("#{field}-error"), message)
         .assert_value("title", title.trim())
@@ -108,10 +104,12 @@ cases!(is_rejected {
 #[laravel::test]
 async fn a_missing_author_is_rejected(app: Application) {
     author("Ursula K. Le Guin").await;
-    let page = app.visit("/books/create").await;
-
-    fill_book(page, "Orphan", "", "fiction", "2000", "100")
-        .await
+    app.visit("/books/create")
+        .fill("title", "Orphan")
+        .radio("genre", "fiction")
+        .fill("year", "2000")
+        .fill("pages", "100")
+        .press("Add book")
         .assert_see_in("#author_id-error", "The author id field is required.")
         .assert_selected("author_id", "")
         .await;
@@ -120,11 +118,14 @@ async fn a_missing_author_is_rejected(app: Application) {
 #[laravel::test]
 async fn an_author_that_does_not_exist_is_rejected(app: Application) {
     author("Ursula K. Le Guin").await;
-    let page = app.visit("/books/create").await;
-    page.script("document.querySelector('#author_id option:nth-child(2)').value = '999999'").await;
-
-    fill_book(page, "Ghost Written", "Ursula K. Le Guin", "fiction", "2000", "100")
-        .await
+    app.visit("/books/create")
+        .execute("document.querySelector('#author_id option:nth-child(2)').value = '999999'")
+        .fill("title", "Ghost Written")
+        .select("author_id", "Ursula K. Le Guin")
+        .radio("genre", "fiction")
+        .fill("year", "2000")
+        .fill("pages", "100")
+        .press("Add book")
         .assert_present("#author_id-error")
         .await;
     assert_eq!(Book::query().count().await.unwrap(), 0);
@@ -133,10 +134,13 @@ async fn an_author_that_does_not_exist_is_rejected(app: Application) {
 #[laravel::test]
 async fn a_rejected_form_keeps_the_chosen_author_and_genre(app: Application) {
     let le_guin = author("Ursula K. Le Guin").await;
-    let page = app.visit("/books/create").await;
-
-    fill_book(page, "", "Ursula K. Le Guin", "poetry", "2000", "100")
-        .await
+    app.visit("/books/create")
+        .fill("title", "")
+        .select("author_id", "Ursula K. Le Guin")
+        .radio("genre", "poetry")
+        .fill("year", "2000")
+        .fill("pages", "100")
+        .press("Add book")
         .assert_see("The title field is required.")
         .assert_selected("author_id", &le_guin.id.to_string())
         .assert_radio_selected("genre", "poetry")
@@ -146,7 +150,6 @@ async fn a_rejected_form_keeps_the_chosen_author_and_genre(app: Application) {
 #[laravel::test]
 async fn an_empty_form_shows_every_error(app: Application) {
     app.visit("/books/create")
-        .await
         .press("Add book")
         .assert_present("#title-error")
         .assert_present("#author_id-error")
@@ -162,7 +165,6 @@ async fn fixing_the_errors_adds_the_book(app: Application) {
     author("Ursula K. Le Guin").await;
 
     app.visit("/books/create")
-        .await
         .press("Add book")
         .assert_count(".error", 5)
         .fill("title", "Fixed")
@@ -179,10 +181,13 @@ async fn fixing_the_errors_adds_the_book(app: Application) {
 #[laravel::test]
 async fn a_new_book_appears_in_the_catalogue(app: Application) {
     author("Ursula K. Le Guin").await;
-    let page = app.visit("/books/create").await;
-
-    fill_book(page, "Earthsea", "Ursula K. Le Guin", "fiction", "1968", "205")
-        .await
+    app.visit("/books/create")
+        .fill("title", "Earthsea")
+        .select("author_id", "Ursula K. Le Guin")
+        .radio("genre", "fiction")
+        .fill("year", "1968")
+        .fill("pages", "205")
+        .press("Add book")
         .click("Books")
         .assert_see_in("#total", "1 books in the catalogue")
         .assert_see_in("#books", "Earthsea")

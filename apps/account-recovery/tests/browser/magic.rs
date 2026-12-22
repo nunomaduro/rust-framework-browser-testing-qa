@@ -4,17 +4,14 @@ use crate::support::*;
 
 const SENT: &str = "If that email has an account, we've sent it a sign-in link.";
 
-fn request(page: Page, email: &str) -> Page {
-    page.navigate("/magic-link").fill("email", email).press("Send the link")
-}
-
 #[laravel::test]
 async fn the_link_in_the_email_signs_in(app: Application) {
     let mail = mail::fake();
     user("Ada", "ada@example.com", true).await;
 
-    let page = request(app.visit("/").await, "ada@example.com").assert_see(SENT).await;
-    open_email(page, &latest_html::<MagicLink>(&mail))
+    let page = app.visit("/");
+    page.navigate("/magic-link").fill("email", "ada@example.com").press("Send the link").assert_see(SENT).await;
+    page.navigate(&email_page(&latest_html::<MagicLink>(&mail)))
         .assert_see("Hello, Ada")
         .click("Sign in")
         .assert_path_is("/dashboard")
@@ -27,7 +24,7 @@ async fn the_email_has_the_subject_and_the_name(app: Application) {
     let mail = mail::fake();
     user("Ada", "ada@example.com", true).await;
 
-    request(app.visit("/").await, "ada@example.com").await;
+    app.visit("/").navigate("/magic-link").fill("email", "ada@example.com").press("Send the link").await;
     mail.assert_queued_where::<MagicLink>(|email| email.subject() == "Your sign-in link" && email.mailable().name == "Ada");
 }
 
@@ -35,7 +32,7 @@ async fn the_email_has_the_subject_and_the_name(app: Application) {
 async fn an_unknown_email_gets_the_same_answer_and_no_link(app: Application) {
     let mail = mail::fake();
 
-    request(app.visit("/").await, "nobody@example.com").assert_see(SENT).await;
+    app.visit("/").navigate("/magic-link").fill("email", "nobody@example.com").press("Send the link").assert_see(SENT).await;
     mail.assert_nothing_sent();
 }
 
@@ -44,7 +41,8 @@ async fn the_link_works_only_once(app: Application) {
     let mail = mail::fake();
     user("Ada", "ada@example.com", true).await;
 
-    let page = request(app.visit("/").await, "ada@example.com").await;
+    let page = app.visit("/");
+    page.navigate("/magic-link").fill("email", "ada@example.com").press("Send the link").await;
     let link = magic_link(&mail);
     page.navigate(&link)
         .assert_path_is("/dashboard")
@@ -62,10 +60,11 @@ async fn two_links_each_work_once(app: Application) {
     let mail = mail::fake();
     user("Ada", "ada@example.com", true).await;
 
-    let page = request(app.visit("/").await, "ada@example.com").await;
+    let page = app.visit("/");
+    page.navigate("/magic-link").fill("email", "ada@example.com").press("Send the link").await;
     let first = magic_link(&mail);
     app.travel(2.seconds());
-    let page = request(page, "ada@example.com").await;
+    page.navigate("/magic-link").fill("email", "ada@example.com").press("Send the link").await;
     let second = magic_link(&mail);
     assert_ne!(first, second);
     page.navigate(&first)
@@ -80,9 +79,10 @@ async fn link_at(app: Application, minutes: i64, works: bool) {
     let mail = mail::fake();
     user("Ada", "ada@example.com", true).await;
 
-    let page = request(app.visit("/").await, "ada@example.com").await;
+    let page = app.visit("/");
+    page.navigate("/magic-link").fill("email", "ada@example.com").press("Send the link").await;
     app.travel(minutes.minutes());
-    let page = page.navigate(&magic_link(&mail)).await;
+    page.navigate(&magic_link(&mail)).await;
     if works {
         page.assert_path_is("/dashboard").await;
     } else {
@@ -101,7 +101,8 @@ async fn invalid(app: Application, tamper: fn(&str) -> String) {
     user("Ada", "ada@example.com", true).await;
     user("Bob", "bob@example.com", true).await;
 
-    let page = request(app.visit("/").await, "ada@example.com").await;
+    let page = app.visit("/");
+    page.navigate("/magic-link").fill("email", "ada@example.com").press("Send the link").await;
     page.navigate(&tamper(&magic_link(&mail)))
         .assert_see_in("#reason", "This link is invalid.")
         .navigate("/dashboard")
@@ -121,17 +122,20 @@ async fn a_fourth_request_within_a_minute_is_throttled(app: Application) {
     let mail = mail::fake();
     user("Ada", "ada@example.com", true).await;
 
-    let page = request(app.visit("/").await, "ada@example.com").await;
-    let page = request(page, "ada@example.com").await;
-    let page = request(page, "ada@example.com").assert_see(SENT).await;
-    request(page, "ada@example.com").assert_see_in("#status", "429").await;
+    let page = app.visit("/");
+    page.navigate("/magic-link").fill("email", "ada@example.com").press("Send the link")
+        .navigate("/magic-link").fill("email", "ada@example.com").press("Send the link")
+        .navigate("/magic-link").fill("email", "ada@example.com").press("Send the link")
+        .assert_see(SENT)
+        .navigate("/magic-link").fill("email", "ada@example.com").press("Send the link")
+        .assert_see_in("#status", "429")
+        .await;
     mail.assert_queued_times::<MagicLink>(3);
 }
 
 #[laravel::test]
 async fn the_home_page_offers_the_link(app: Application) {
     app.visit("/")
-        .await
         .click("Email me a sign-in link")
         .assert_path_is("/magic-link")
         .await;

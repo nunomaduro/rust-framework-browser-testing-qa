@@ -2,12 +2,12 @@ use crate::support::*;
 
 /// Clicking + and − moves the count, within ten either way.
 async fn counts(app: Application, increments: usize, decrements: usize, expected: i32) {
-    let mut page = app.visit("/counter").await;
+    let page = app.visit("/counter");
     for _ in 0..increments {
-        page = page.click("#increment").await;
+        page.click("#increment").await;
     }
     for _ in 0..decrements {
-        page = page.click("#decrement").await;
+        page.click("#decrement").await;
     }
 
     page.assert_see_in("#count", &expected.to_string())
@@ -26,9 +26,9 @@ cases!(counts {
 
 #[laravel::test]
 async fn the_increment_button_disables_at_the_limit(app: Application) {
-    let mut page = app.visit("/counter").await;
+    let page = app.visit("/counter");
     for _ in 0..10 {
-        page = page.press("#increment").await;
+        page.press("#increment").await;
     }
 
     page.assert_button_disabled("#increment")
@@ -40,7 +40,6 @@ async fn the_increment_button_disables_at_the_limit(app: Application) {
 #[laravel::test]
 async fn a_bigger_step_reaches_the_limit_sooner(app: Application) {
     app.visit("/counter")
-        .await
         .fill("step", "4")
         .press("#increment")
         .assert_see_in("#count", "4")
@@ -54,7 +53,6 @@ async fn a_bigger_step_reaches_the_limit_sooner(app: Application) {
 #[laravel::test]
 async fn a_bigger_step_reaches_the_lower_limit(app: Application) {
     app.visit("/counter")
-        .await
         .fill("step", "10")
         .press("#decrement")
         .assert_see_in("#count", "-10")
@@ -66,7 +64,6 @@ async fn a_bigger_step_reaches_the_lower_limit(app: Application) {
 #[laravel::test]
 async fn reset_returns_to_zero(app: Application) {
     app.visit("/counter")
-        .await
         .press("#increment")
         .press("#increment")
         .press("Reset")
@@ -78,7 +75,6 @@ async fn reset_returns_to_zero(app: Application) {
 #[laravel::test]
 async fn the_count_is_lost_on_reload(app: Application) {
     app.visit("/counter")
-        .await
         .press("#increment")
         .assert_see_in("#count", "1")
         .refresh()
@@ -88,7 +84,8 @@ async fn the_count_is_lost_on_reload(app: Application) {
 
 #[laravel::test]
 async fn reading_the_count_with_text(app: Application) {
-    let page = app.visit("/counter").await.press("#increment").press("#increment").await;
+    let page = app.visit("/counter");
+    page.press("#increment").press("#increment").await;
 
     assert_eq!(page.text("#count").await, "2");
 }

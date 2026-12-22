@@ -6,14 +6,15 @@ use crate::support::*;
 async fn a_promotion_shows_on_the_members_next_login(app: Application) {
     let world = world().await;
 
-    let page = visit_as(&app, &world, "ada", "/admin/users")
-        .await
+    app.visit("/admin/users")
+        .acting_as(&world.ada)
         .select("[data-test=user-4] select", "editor")
         .press("Save Vic")
         .press("Sign out")
-        .await;
-    log_in(page, "vic@example.com")
-        .await
+        .navigate("/login")
+        .fill("email", "vic@example.com")
+        .fill("password", "password")
+        .press("Sign in")
         .assert_see_in("#whoami", "Vic (editor)")
         .assert_see_link("New document")
         .click("New document")
@@ -26,14 +27,15 @@ async fn a_promotion_shows_on_the_members_next_login(app: Application) {
 async fn a_suspension_shows_on_the_members_next_login(app: Application) {
     let world = world().await;
 
-    let page = visit_as(&app, &world, "ada", "/admin/users")
-        .await
+    app.visit("/admin/users")
+        .acting_as(&world.ada)
         .check("[data-test=user-2] input[name=suspended]")
         .press("Save Eddie")
         .press("Sign out")
-        .await;
-    log_in(page, "eddie@example.com")
-        .await
+        .navigate("/login")
+        .fill("email", "eddie@example.com")
+        .fill("password", "password")
+        .press("Sign in")
         .assert_see("There are no documents you can read.")
         .navigate("/")
         .assert_see_in("#suspended", "Your account is suspended.")
@@ -44,14 +46,16 @@ async fn a_suspension_shows_on_the_members_next_login(app: Application) {
 async fn three_users_log_in_one_after_another(app: Application) {
     world().await;
 
-    let mut page = app.visit("/").await;
+    let page = app.visit("/");
     for (email, who, rows) in [
         ("vic@example.com", "Vic (viewer)", 4),
         ("eddie@example.com", "Eddie (editor)", 5),
         ("ada@example.com", "Ada (admin)", 7),
     ] {
-        page = log_in(page, email)
-            .await
+        page.navigate("/login")
+            .fill("email", email)
+            .fill("password", "password")
+            .press("Sign in")
             .assert_see_in("#whoami", who)
             .assert_count("#docs tbody tr", rows)
             .press("Sign out")
@@ -65,8 +69,8 @@ async fn three_users_log_in_one_after_another(app: Application) {
 async fn signing_out_after_acting_as_makes_a_guest(app: Application) {
     let world = world().await;
 
-    visit_as(&app, &world, "eddie", "/docs")
-        .await
+    app.visit("/docs")
+        .acting_as(&world.eddie)
         .assert_count("#docs tbody tr", 5)
         .press("Sign out")
         .assert_count("#docs tbody tr", 2)
@@ -79,9 +83,13 @@ async fn signing_out_after_acting_as_makes_a_guest(app: Application) {
 async fn acting_as_then_logging_in_as_someone_else(app: Application) {
     let world = world().await;
 
-    let page = visit_as(&app, &world, "ada", "/").await.press("Sign out").await;
-    log_in(page, "gus@example.com")
-        .await
+    app.visit("/")
+        .acting_as(&world.ada)
+        .press("Sign out")
+        .navigate("/login")
+        .fill("email", "gus@example.com")
+        .fill("password", "password")
+        .press("Sign in")
         .assert_see_in("#whoami", "Gus (editor)")
         .assert_count("#docs tbody tr", 3)
         .await;
@@ -93,8 +101,8 @@ async fn acting_as_then_logging_in_as_someone_else(app: Application) {
 async fn a_second_visit_acts_as_a_second_user(app: Application) {
     let world = world().await;
 
-    app.visit("/").acting_as(&world.ada).await.assert_see_in("#whoami", "Ada (admin)").await;
-    app.visit("/").acting_as(&world.vic).await.assert_see_in("#whoami", "Vic (viewer)").await;
+    app.visit("/").acting_as(&world.ada).assert_see_in("#whoami", "Ada (admin)").await;
+    app.visit("/").acting_as(&world.vic).assert_see_in("#whoami", "Vic (viewer)").await;
 }
 
 /// `acting_as` on a later visit, after the browser already has a guest session.
@@ -102,6 +110,6 @@ async fn a_second_visit_acts_as_a_second_user(app: Application) {
 async fn acting_as_after_a_guest_visit(app: Application) {
     let world = world().await;
 
-    app.visit("/").await.assert_see("Welcome, guest.").await;
-    app.visit("/").acting_as(&world.eddie).await.assert_see_in("#whoami", "Eddie (editor)").await;
+    app.visit("/").assert_see("Welcome, guest.").await;
+    app.visit("/").acting_as(&world.eddie).assert_see_in("#whoami", "Eddie (editor)").await;
 }

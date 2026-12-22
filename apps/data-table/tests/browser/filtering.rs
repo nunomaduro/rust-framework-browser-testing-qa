@@ -3,15 +3,15 @@
 use crate::support::*;
 
 async fn searching(app: Application, q: &str, expected: &[&str]) {
-    let page = orders(&app, "/orders")
-        .await
-        .fill("q", q)
+    app::seed(37).await.expect("the orders should be seeded");
+    let page = app.visit("/orders");
+    page.fill("q", q)
         .press("Search")
         .assert_query_string_has("q", q)
         .assert_value("q", q)
         .await;
 
-    assert_eq!(numbers(&page).await, expected);
+    assert_eq!(page.script::<Vec<String>>(NUMBERS).await, expected);
 }
 
 cases!(searching {
@@ -25,8 +25,8 @@ cases!(searching {
 
 #[laravel::test]
 async fn a_search_without_matches_shows_the_empty_state(app: Application) {
-    orders(&app, "/orders")
-        .await
+    app::seed(37).await.expect("the orders should be seeded");
+    app.visit("/orders")
         .fill("q", "Hopperstein")
         .press("Search")
         .assert_see_in("#empty", "No orders match.")
@@ -38,8 +38,8 @@ async fn a_search_without_matches_shows_the_empty_state(app: Application) {
 
 #[laravel::test]
 async fn a_search_with_punctuation_round_trips(app: Application) {
-    orders(&app, "/orders")
-        .await
+    app::seed(37).await.expect("the orders should be seeded");
+    app.visit("/orders")
         .fill("q", "50% & \"more\"")
         .press("Search")
         .assert_value("q", "50% & \"more\"")
@@ -49,15 +49,15 @@ async fn a_search_with_punctuation_round_trips(app: Application) {
 }
 
 async fn by_status(app: Application, status: &str, count: usize, first: &str) {
-    let page = orders(&app, "/orders")
-        .await
-        .select("status", status)
+    app::seed(37).await.expect("the orders should be seeded");
+    let page = app.visit("/orders");
+    page.select("status", status)
         .assert_query_string_has("status", status)
         .assert_selected("status", status)
         .assert_see_in("#count", &format!("{count} orders"))
         .await;
 
-    assert_eq!(numbers(&page).await[0], first);
+    assert_eq!(page.script::<Vec<String>>(NUMBERS).await[0], first);
 }
 
 cases!(by_status {
@@ -69,8 +69,8 @@ cases!(by_status {
 
 #[laravel::test]
 async fn any_status_clears_the_filter(app: Application) {
-    orders(&app, "/orders?status=paid")
-        .await
+    app::seed(37).await.expect("the orders should be seeded");
+    app.visit("/orders?status=paid")
         .assert_see_in("#count", "10 orders")
         .select("status", "")
         .assert_see_in("#count", "37 orders")
@@ -80,18 +80,18 @@ async fn any_status_clears_the_filter(app: Application) {
 
 #[laravel::test]
 async fn search_and_status_combine(app: Application) {
-    let page = orders(&app, "/orders?status=paid")
-        .await
-        .fill("q", "Knuth")
+    app::seed(37).await.expect("the orders should be seeded");
+    let page = app.visit("/orders?status=paid");
+    page.fill("q", "Knuth")
         .press("Search")
         .await;
 
-    assert_eq!(numbers(&page).await, ["A-1001", "A-1013", "A-1025", "A-1037"]);
+    assert_eq!(page.script::<Vec<String>>(NUMBERS).await, ["A-1001", "A-1013", "A-1025", "A-1037"]);
 }
 
 async fn pages(app: Application, per: &str, rows: usize, info: &str) {
-    orders(&app, "/orders")
-        .await
+    app::seed(37).await.expect("the orders should be seeded");
+    app.visit("/orders")
         .select("per", per)
         .assert_count("#orders tbody tr", rows)
         .assert_see_in("#page-info", info)
@@ -107,9 +107,9 @@ cases!(pages {
 
 #[laravel::test]
 async fn the_last_page_holds_the_rest(app: Application) {
-    let page = orders(&app, "/orders")
-        .await
-        .click("Next")
+    app::seed(37).await.expect("the orders should be seeded");
+    let page = app.visit("/orders");
+    page.click("Next")
         .click("Next")
         .click("Next")
         .assert_see_in("#page-info", "Page 4 of 4")
@@ -118,13 +118,13 @@ async fn the_last_page_holds_the_rest(app: Application) {
         .assert_see_in("#page-total", "$1,882.22")
         .await;
 
-    assert_eq!(numbers(&page).await, ["A-1031", "A-1032", "A-1033", "A-1034", "A-1035", "A-1036", "A-1037"]);
+    assert_eq!(page.script::<Vec<String>>(NUMBERS).await, ["A-1031", "A-1032", "A-1033", "A-1034", "A-1035", "A-1036", "A-1037"]);
 }
 
 #[laravel::test]
 async fn the_first_page_has_no_previous_link(app: Application) {
-    orders(&app, "/orders")
-        .await
+    app::seed(37).await.expect("the orders should be seeded");
+    app.visit("/orders")
         .assert_dont_see_link("Previous")
         .assert_see_in("#page-total", "Page total: $2,405.45")
         .click("Next")
@@ -135,13 +135,14 @@ async fn the_first_page_has_no_previous_link(app: Application) {
 
 #[laravel::test]
 async fn a_page_past_the_end_shows_the_last(app: Application) {
-    orders(&app, "/orders?page=99").await.assert_see_in("#page-info", "Page 4 of 4").await;
+    app::seed(37).await.expect("the orders should be seeded");
+    app.visit("/orders?page=99").assert_see_in("#page-info", "Page 4 of 4").await;
 }
 
 #[laravel::test]
 async fn back_returns_to_the_previous_filter(app: Application) {
-    orders(&app, "/orders")
-        .await
+    app::seed(37).await.expect("the orders should be seeded");
+    app.visit("/orders")
         .select("status", "shipped")
         .assert_see_in("#count", "9 orders")
         .back()

@@ -5,7 +5,6 @@ async fn a_book_page_shows_its_details(app: Application) {
     let books = catalogue().await;
 
     app.visit(&format!("/books/{}", books[0].id))
-        .await
         .assert_title("Murder on the Orient Express")
         .assert_see_in("#author", "Agatha Christie")
         .assert_see_in("#genre", "mystery")
@@ -20,7 +19,7 @@ async fn a_book_page_shows_its_details(app: Application) {
 async fn missing(app: Application, path: &str) {
     catalogue().await;
 
-    app.visit(path).await.assert_title_contains("404").assert_dont_see("Agatha Christie").await;
+    app.visit(path).assert_title_contains("404").assert_dont_see("Agatha Christie").await;
 }
 
 cases!(missing {
@@ -35,7 +34,6 @@ async fn lending_marks_the_book_lent_out(app: Application) {
     let books = catalogue().await;
 
     app.visit(&format!("/books/{}", books[2].id))
-        .await
         .press("Lend")
         .assert_path_is(&format!("/books/{}", books[2].id))
         .assert_see_in("[role=status]", "Lent out.")
@@ -51,7 +49,6 @@ async fn returning_marks_the_book_available_again(app: Application) {
     let books = catalogue().await;
 
     app.visit(&format!("/books/{}", books[2].id))
-        .await
         .press("Lend")
         .assert_see_in("#availability", "Lent out")
         .press("Return")
@@ -63,11 +60,11 @@ async fn returning_marks_the_book_available_again(app: Application) {
 /// Each press toggles the book: an odd number of presses leaves it lent out.
 async fn toggles(app: Application, presses: usize) {
     let books = catalogue().await;
-    let mut page = app.visit(&format!("/books/{}", books[3].id)).await;
+    let page = app.visit(&format!("/books/{}", books[3].id));
 
     for press in 0..presses {
         let label = if press % 2 == 0 { "Lend" } else { "Return" };
-        page = page.press(label).await;
+        page.press(label).await;
     }
 
     let expected = if presses % 2 == 1 { "Lent out" } else { "Available" };
@@ -85,7 +82,6 @@ async fn a_lent_book_shows_as_lent_in_the_catalogue(app: Application) {
     let books = catalogue().await;
 
     app.visit(&format!("/books/{}", books[4].id))
-        .await
         .press("Lend")
         .click("Books")
         .assert_see_in(&format!("@book-{}", books[4].id), "Lent out")
@@ -98,7 +94,6 @@ async fn the_edit_link_opens_the_form(app: Application) {
     let books = catalogue().await;
 
     app.visit(&format!("/books/{}", books[1].id))
-        .await
         .click("Edit")
         .assert_path_is(&format!("/books/{}/edit", books[1].id))
         .assert_title("Edit And Then There Were None")

@@ -3,7 +3,6 @@ use crate::support::*;
 #[laravel::test]
 async fn the_list_shows_the_seeded_tasks(app: Application) {
     app.visit("/tasks")
-        .await
         .assert_see_in("#count", "3 tasks")
         .assert_count("#tasks li", 3)
         .assert_count("#tasks li.done", 1)
@@ -16,14 +15,14 @@ async fn the_list_shows_the_seeded_tasks(app: Application) {
 
 /// Typing in the search box filters the list after a pause, without leaving the field.
 async fn searches(app: Application, typed: &str, count: usize) {
-    let page = mark(app.visit("/tasks").await).await;
-
-    page.type_slowly("search", typed)
+    app.visit("/tasks")
+        .execute("window.marker = 'kept'")
+        .type_in_slowly("search", typed)
         .assert_see_in("#count", &format!("{count} tasks"))
         .assert_query_string_has("search", typed)
         .assert_focused("#search")
         .assert_value("search", typed)
-        .assert_same_document()
+        .assert_script("window.marker", "kept")
         .await;
 }
 
@@ -44,7 +43,6 @@ cases!(searches {
 #[laravel::test]
 async fn a_search_with_no_match_says_so(app: Application) {
     app.visit("/tasks")
-        .await
         .fill("search", "nothing like this")
         .assert_see("Nothing to do.")
         .assert_count("#tasks li", 0)
@@ -54,7 +52,6 @@ async fn a_search_with_no_match_says_so(app: Application) {
 #[laravel::test]
 async fn clearing_the_search_shows_every_task(app: Application) {
     app.visit("/tasks?search=plants")
-        .await
         .assert_see_in("#count", "1 tasks")
         .assert_value("search", "plants")
         .clear("search")
@@ -66,9 +63,8 @@ async fn clearing_the_search_shows_every_task(app: Application) {
 #[laravel::test]
 async fn the_search_replaces_the_history_entry(app: Application) {
     app.visit("/")
-        .await
         .click("Tasks")
-        .type_slowly("search", "water")
+        .type_in_slowly("search", "water")
         .assert_see_in("#count", "1 tasks")
         .back()
         .assert_path_is("/")
@@ -76,13 +72,13 @@ async fn the_search_replaces_the_history_entry(app: Application) {
 }
 
 async fn filters_status(app: Application, status: &str, count: usize) {
-    let page = mark(app.visit("/tasks").await).await;
-
-    page.select("status", status)
+    app.visit("/tasks")
+        .execute("window.marker = 'kept'")
+        .select("status", status)
         .assert_see_in("#count", &format!("{count} tasks"))
         .assert_query_string_has("status", status)
         .assert_selected("status", status)
-        .assert_same_document()
+        .assert_script("window.marker", "kept")
         .await;
 }
 
@@ -94,7 +90,6 @@ cases!(filters_status {
 #[laravel::test]
 async fn search_and_status_combine(app: Application) {
     app.visit("/tasks?status=open")
-        .await
         .fill("search", "write")
         .assert_see_in("#count", "1 tasks")
         .assert_query_string_has("status", "open")
@@ -105,7 +100,6 @@ async fn search_and_status_combine(app: Application) {
 #[laravel::test]
 async fn back_undoes_a_status_filter(app: Application) {
     app.visit("/tasks")
-        .await
         .select("status", "done")
         .assert_see_in("#count", "1 tasks")
         .back()
@@ -116,19 +110,19 @@ async fn back_undoes_a_status_filter(app: Application) {
 
 #[laravel::test]
 async fn an_unknown_status_in_the_url_shows_every_task(app: Application) {
-    app.visit("/tasks?status=archived").await.assert_see_in("#count", "3 tasks").await;
+    app.visit("/tasks?status=archived").assert_see_in("#count", "3 tasks").await;
 }
 
 /// Completing or reopening a task flips it and flashes a toast, on the same page.
 async fn toggles(app: Application, id: usize, button: &str, toast: &str, class: &str) {
-    let page = mark(app.visit("/tasks").await).await;
-
-    page.click(&format!("[data-test=task-{id}] button:first-of-type"))
+    app.visit("/tasks")
+        .execute("window.marker = 'kept'")
+        .click(&format!("[data-test=task-{id}] button:first-of-type"))
         .assert_see_in("[role=status]", toast)
         .assert_path_is("/tasks")
         .assert_present(&format!("li.{class}[data-test=task-{id}]"))
         .assert_see_in(&format!("@task-{id}"), button)
-        .assert_same_document()
+        .assert_script("window.marker", "kept")
         .await;
 }
 
@@ -142,7 +136,6 @@ cases!(toggles {
 async fn toggles_back(app: Application, id: usize, class: &str, toast: &str) {
     let button = format!("[data-test=task-{id}] button:first-of-type");
     app.visit("/tasks")
-        .await
         .click(&button)
         .assert_not_present(&format!("li.{class}[data-test=task-{id}]"))
         .click(&button)
@@ -160,7 +153,6 @@ cases!(toggles_back {
 /// Confirming a delete removes only that task.
 async fn deletes(app: Application, id: usize, title: &str) {
     app.visit("/tasks")
-        .await
         .click(&format!("@delete-{id}"))
         .assert_dialog_opened(&format!("Delete “{title}”?"))
         .accept_dialog()
@@ -179,7 +171,6 @@ cases!(deletes {
 #[laravel::test]
 async fn completing_every_task_updates_the_home_summary(app: Application) {
     app.visit("/tasks")
-        .await
         .click("[data-test=task-1] button:first-of-type")
         .assert_see("Completed “Write the release notes”.")
         .click("[data-test=task-2] button:first-of-type")
@@ -192,7 +183,6 @@ async fn completing_every_task_updates_the_home_summary(app: Application) {
 #[laravel::test]
 async fn toggling_keeps_the_filter(app: Application) {
     app.visit("/tasks?status=open")
-        .await
         .assert_see_in("#count", "2 tasks")
         .click("[data-test=task-1] button:first-of-type")
         .assert_see("Completed")
@@ -203,22 +193,21 @@ async fn toggling_keeps_the_filter(app: Application) {
 
 #[laravel::test]
 async fn confirming_a_delete_removes_the_task(app: Application) {
-    let page = mark(app.visit("/tasks").await).await;
-
-    page.click("@delete-2")
+    app.visit("/tasks")
+        .execute("window.marker = 'kept'")
+        .click("@delete-2")
         .assert_dialog_opened("Delete “Review the pull request”?")
         .accept_dialog()
         .assert_see_in("[role=status]", "Deleted “Review the pull request”.")
         .assert_count("#tasks li", 2)
         .assert_dont_see_in("#tasks", "Review the pull request")
-        .assert_same_document()
+        .assert_script("window.marker", "kept")
         .await;
 }
 
 #[laravel::test]
 async fn cancelling_a_delete_keeps_the_task(app: Application) {
     app.visit("/tasks")
-        .await
         .click("@delete-2")
         .assert_dialog_opened("Delete “Review the pull request”?")
         .dismiss_dialog()
@@ -230,7 +219,6 @@ async fn cancelling_a_delete_keeps_the_task(app: Application) {
 #[laravel::test]
 async fn deleting_every_task_empties_the_list(app: Application) {
     app.visit("/tasks")
-        .await
         .click("@delete-1")
         .accept_dialog()
         .assert_count("#tasks li", 2)
@@ -246,7 +234,6 @@ async fn deleting_every_task_empties_the_list(app: Application) {
 #[laravel::test]
 async fn a_deleted_task_is_not_found(app: Application) {
     app.visit("/tasks")
-        .await
         .click("@delete-1")
         .accept_dialog()
         .assert_count("#tasks li", 2)
@@ -258,7 +245,6 @@ async fn a_deleted_task_is_not_found(app: Application) {
 #[laravel::test]
 async fn the_toast_goes_away_on_the_next_visit(app: Application) {
     app.visit("/tasks")
-        .await
         .click("[data-test=task-1] button:first-of-type")
         .assert_visible("[role=status]")
         .click("About")
@@ -269,7 +255,6 @@ async fn the_toast_goes_away_on_the_next_visit(app: Application) {
 #[laravel::test]
 async fn the_toast_does_not_come_back_with_the_back_button(app: Application) {
     app.visit("/tasks")
-        .await
         .click("[data-test=task-1] button:first-of-type")
         .assert_visible("[role=status]")
         .click("About")

@@ -3,8 +3,9 @@
 
 use crate::support::*;
 
-async fn tab_bar(app: Application, size: (u32, u32), phone: bool) {
-    let page = open_at(&app, size, "/").await;
+async fn tab_bar(app: Application, (width, height): (u32, u32), phone: bool) {
+    let page = app.visit("/blank");
+    page.resize(width, height).navigate("/").assert_present("#layout-mode").await;
     if phone {
         page.assert_visible("#tabbar").assert_missing("#top-nav").await;
     } else {
@@ -20,8 +21,10 @@ cases!(tab_bar {
 });
 
 async fn tabs(app: Application, tab: &str, path: &str) {
-    open_at(&app, PHONE, "/")
-        .await
+    app.visit("/blank")
+        .resize(PHONE.0, PHONE.1)
+        .navigate("/")
+        .assert_present("#layout-mode")
         .click(&format!("#tabbar a[href='{path}']"))
         .assert_path_is(path)
         .assert_attribute(&format!("#tabbar a[href='{path}']"), "aria-current", "page")
@@ -39,46 +42,57 @@ cases!(tabs {
 
 #[laravel::test]
 async fn clicking_a_label_on_a_phone_uses_the_visible_tab(app: Application) {
-    open_at(&app, PHONE, "/").await.click("Trails").assert_path_is("/trails").await;
+    app.visit("/blank").resize(PHONE.0, PHONE.1).navigate("/").assert_present("#layout-mode").click("Trails").assert_path_is("/trails").await;
 }
 
 #[laravel::test]
 async fn clicking_a_label_on_a_laptop_uses_the_header_link(app: Application) {
-    open_at(&app, DESKTOP, "/").await.click("Trails").assert_path_is("/trails").assert_missing("#tabbar").await;
+    app.visit("/blank").resize(DESKTOP.0, DESKTOP.1).navigate("/").assert_present("#layout-mode").click("Trails").assert_path_is("/trails").assert_missing("#tabbar").await;
 }
 
 #[laravel::test]
 async fn the_tab_bar_never_covers_the_end_of_the_page(app: Application) {
-    let page = open_at(&app, PHONE, "/").await;
-    page.script("window.scrollTo(0, document.documentElement.scrollHeight)").await;
-
-    page.assert_script(
-        "(() => { const last = document.getElementById('last').getBoundingClientRect(); \
-         return document.elementFromPoint(last.left + 5, last.top + last.height / 2)?.id; })()",
-        "last",
-    )
-    .await;
+    app.visit("/blank")
+        .resize(PHONE.0, PHONE.1)
+        .navigate("/")
+        .assert_present("#layout-mode")
+        .execute("window.scrollTo(0, document.documentElement.scrollHeight)")
+        .assert_script(
+            "(() => { const last = document.getElementById('last').getBoundingClientRect(); \
+             return document.elementFromPoint(last.left + 5, last.top + last.height / 2)?.id; })()",
+            "last",
+        )
+        .await;
 }
 
 #[laravel::test]
 async fn the_tab_bar_stays_at_the_bottom_while_scrolling(app: Application) {
-    let page = open_at(&app, PHONE, "/").await;
-    page.script("window.scrollTo(0, 2000)").await;
-
-    page.assert_script("Math.round(document.getElementById('tabbar').getBoundingClientRect().bottom)", 667).await;
+    app.visit("/blank")
+        .resize(PHONE.0, PHONE.1)
+        .navigate("/")
+        .assert_present("#layout-mode")
+        .execute("window.scrollTo(0, 2000)")
+        .assert_script("Math.round(document.getElementById('tabbar').getBoundingClientRect().bottom)", 667)
+        .await;
 }
 
 #[laravel::test]
 async fn the_header_stays_at_the_top_while_scrolling(app: Application) {
-    let page = open_at(&app, PHONE, "/").await;
-    page.script("window.scrollTo(0, 1500)").await;
-
-    page.assert_script("document.querySelector('header').getBoundingClientRect().top", 0).assert_visible("#logo").await;
+    app.visit("/blank")
+        .resize(PHONE.0, PHONE.1)
+        .navigate("/")
+        .assert_present("#layout-mode")
+        .execute("window.scrollTo(0, 1500)")
+        .assert_script("document.querySelector('header').getBoundingClientRect().top", 0)
+        .assert_visible("#logo")
+        .await;
 }
 
-async fn anchors(app: Application, size: (u32, u32), link: &str, target: &str) {
-    open_at(&app, size, "/")
-        .await
+async fn anchors(app: Application, (width, height): (u32, u32), link: &str, target: &str) {
+    app.visit("/blank")
+        .resize(width, height)
+        .navigate("/")
+        .assert_present("#layout-mode")
         .click(link)
         .assert_fragment_is(target)
         .assert_script(
@@ -109,8 +123,10 @@ async fn the_weather_anchor_clears_the_header_on_a_phone(app: Application) {
 }
 
 async fn fragments(app: Application, target: &str) {
-    open_at(&app, PHONE, &format!("/#{target}"))
-        .await
+    app.visit("/blank")
+        .resize(PHONE.0, PHONE.1)
+        .navigate(&format!("/#{target}"))
+        .assert_present("#layout-mode")
         .assert_script(
             &format!(
                 "document.getElementById('{target}').getBoundingClientRect().top >= document.querySelector('header').getBoundingClientRect().bottom"
@@ -128,8 +144,10 @@ cases!(fragments {
 
 #[laravel::test]
 async fn filters_open_as_a_sheet_on_a_phone(app: Application) {
-    open_at(&app, PHONE, "/")
-        .await
+    app.visit("/blank")
+        .resize(PHONE.0, PHONE.1)
+        .navigate("/")
+        .assert_present("#layout-mode")
         .press("Filters")
         .assert_visible("#filters")
         .assert_script("document.getElementById('filters').matches(':modal')", true)
@@ -140,8 +158,10 @@ async fn filters_open_as_a_sheet_on_a_phone(app: Application) {
 
 #[laravel::test]
 async fn filters_open_as_a_popover_on_a_laptop(app: Application) {
-    open_at(&app, DESKTOP, "/")
-        .await
+    app.visit("/blank")
+        .resize(DESKTOP.0, DESKTOP.1)
+        .navigate("/")
+        .assert_present("#layout-mode")
         .press("Filters")
         .assert_visible("#filters")
         .assert_script("document.getElementById('filters').matches(':modal')", false)
@@ -153,9 +173,11 @@ async fn filters_open_as_a_popover_on_a_laptop(app: Application) {
         .await;
 }
 
-async fn closes(app: Application, size: (u32, u32)) {
-    open_at(&app, size, "/")
-        .await
+async fn closes(app: Application, (width, height): (u32, u32)) {
+    app.visit("/blank")
+        .resize(width, height)
+        .navigate("/")
+        .assert_present("#layout-mode")
         .press("Filters")
         .check("open")
         .press("Apply")
@@ -171,8 +193,10 @@ cases!(closes {
 
 #[laravel::test]
 async fn the_page_behind_the_sheet_cant_be_used(app: Application) {
-    open_at(&app, PHONE, "/")
-        .await
+    app.visit("/blank")
+        .resize(PHONE.0, PHONE.1)
+        .navigate("/")
+        .assert_present("#layout-mode")
         .press("Filters")
         // The sheet's backdrop, which belongs to the dialog, takes the point over the page...
         .assert_script("document.elementFromPoint(20, 100) === document.getElementById('filters')", true)

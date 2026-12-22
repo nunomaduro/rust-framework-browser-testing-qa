@@ -3,7 +3,6 @@ use crate::support::*;
 #[laravel::test]
 async fn the_home_page_starts_the_checkout(app: Application) {
     app.visit("/")
-        .await
         .assert_path_is("/checkout/account")
         .assert_title("Step 1: Account")
         .assert_attribute("@step-account", "aria-current", "step")
@@ -15,8 +14,11 @@ async fn the_home_page_starts_the_checkout(app: Application) {
 
 #[laravel::test]
 async fn finishing_the_account_marks_it_done(app: Application) {
-    account(&app)
-        .await
+    app.visit("/checkout/account")
+        .fill("name", "Taylor")
+        .fill("email", "taylor@example.com")
+        .press("Continue")
+        .assert_path_is("/checkout/shipping")
         .assert_title("Step 2: Shipping")
         .assert_present("li.done[data-test=step-account]")
         .assert_attribute("@step-shipping", "aria-current", "step")
@@ -27,7 +29,6 @@ async fn finishing_the_account_marks_it_done(app: Application) {
 
 async fn rejects(app: Application, name: &str, email: &str, field: &str, message: &str) {
     app.visit("/checkout/account")
-        .await
         .fill("name", name)
         .fill("email", email)
         .press("Continue")
@@ -51,13 +52,12 @@ cases!(rejects {
 /// A step not reached yet shows its title as text, not as a link, so the link assertion passes.
 #[laravel::test]
 async fn an_unreached_step_is_not_a_link(app: Application) {
-    app.visit("/checkout/account").await.assert_dont_see_link("Shipping").await;
+    app.visit("/checkout/account").assert_dont_see_link("Shipping").await;
 }
 
 /// Answers at the edges of the rules are accepted and kept.
 async fn accepts(app: Application, name: &str, email: &str) {
     app.visit("/checkout/account")
-        .await
         .fill("name", name)
         .fill("email", email)
         .press("Continue")
@@ -80,7 +80,6 @@ cases!(accepts {
 #[laravel::test]
 async fn an_uppercase_email_is_stored_lowercased(app: Application) {
     app.visit("/checkout/account")
-        .await
         .fill("name", "Taylor")
         .fill("email", "TAYLOR@EXAMPLE.COM")
         .press("Continue")
@@ -91,8 +90,11 @@ async fn an_uppercase_email_is_stored_lowercased(app: Application) {
 
 #[laravel::test]
 async fn going_back_to_the_account_keeps_the_answers(app: Application) {
-    account(&app)
-        .await
+    app.visit("/checkout/account")
+        .fill("name", "Taylor")
+        .fill("email", "taylor@example.com")
+        .press("Continue")
+        .assert_path_is("/checkout/shipping")
         .click("Back")
         .assert_path_is("/checkout/account")
         .assert_value("name", "Taylor")
@@ -102,8 +104,11 @@ async fn going_back_to_the_account_keeps_the_answers(app: Application) {
 
 #[laravel::test]
 async fn the_browser_back_button_returns_to_the_account(app: Application) {
-    account(&app)
-        .await
+    app.visit("/checkout/account")
+        .fill("name", "Taylor")
+        .fill("email", "taylor@example.com")
+        .press("Continue")
+        .assert_path_is("/checkout/shipping")
         .back()
         .assert_path_is("/checkout/account")
         .assert_value("name", "Taylor")
@@ -114,8 +119,17 @@ async fn the_browser_back_button_returns_to_the_account(app: Application) {
 
 #[laravel::test]
 async fn start_over_forgets_every_answer(app: Application) {
-    shipped(&app, "pt", "standard", false)
-        .await
+    app.visit("/checkout/account")
+        .fill("name", "Taylor")
+        .fill("email", "taylor@example.com")
+        .press("Continue")
+        .assert_path_is("/checkout/shipping")
+        .fill("address", "1 Main Street")
+        .fill("postcode", "1000-001")
+        .select("country", "pt")
+        .radio("method", "standard")
+        .press("Continue")
+        .assert_path_is("/checkout/payment")
         .press("Start over")
         .assert_path_is("/checkout/account")
         .assert_see_in("[role=status]", "Started over.")

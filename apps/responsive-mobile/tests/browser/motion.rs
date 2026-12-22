@@ -5,13 +5,14 @@ use crate::support::*;
 
 #[laravel::test]
 async fn the_carousel_starts_on_the_first_slide(app: Application) {
-    open_at(&app, PHONE, "/").await.assert_see_in("#slide-status", "1 of 6").await;
+    app.visit("/blank").resize(PHONE.0, PHONE.1).navigate("/").assert_present("#layout-mode").assert_see_in("#slide-status", "1 of 6").await;
 }
 
-async fn next(app: Application, size: (u32, u32), presses: usize, status: &str) {
-    let mut page = open_at(&app, size, "/").await;
+async fn next(app: Application, (width, height): (u32, u32), presses: usize, status: &str) {
+    let page = app.visit("/blank");
+    page.resize(width, height).navigate("/").assert_present("#layout-mode").await;
     for _ in 0..presses {
-        page = page.press("Next").await;
+        page.press("Next").await;
     }
 
     page.assert_see_in("#slide-status", status).await;
@@ -25,8 +26,10 @@ cases!(next {
 
 #[laravel::test]
 async fn previous_goes_back_a_slide(app: Application) {
-    open_at(&app, PHONE, "/")
-        .await
+    app.visit("/blank")
+        .resize(PHONE.0, PHONE.1)
+        .navigate("/")
+        .assert_present("#layout-mode")
         .press("Next")
         .assert_see_in("#slide-status", "2 of 6")
         .press("Next")
@@ -36,17 +39,20 @@ async fn previous_goes_back_a_slide(app: Application) {
         .await;
 }
 
-async fn slides_in_view(app: Application, size: (u32, u32), visible: u64) {
-    let page = open_at(&app, size, "/").await;
-    let count = read(
-        &page,
-        "(() => { const view = document.getElementById('slides').getBoundingClientRect(); \
-         return [...document.querySelectorAll('.slide')].filter((slide) => { const box = slide.getBoundingClientRect(); \
-         return box.left >= view.left - 1 && box.right <= view.right + 1; }).length; })()",
-    )
-    .await;
+async fn slides_in_view(app: Application, (width, height): (u32, u32), visible: u64) {
+    let count: u64 = app
+        .visit("/blank")
+        .resize(width, height)
+        .navigate("/")
+        .assert_present("#layout-mode")
+        .script(
+            "(() => { const view = document.getElementById('slides').getBoundingClientRect(); \
+             return [...document.querySelectorAll('.slide')].filter((slide) => { const box = slide.getBoundingClientRect(); \
+             return box.left >= view.left - 1 && box.right <= view.right + 1; }).length; })()",
+        )
+        .await;
 
-    assert_eq!(count.as_u64(), Some(visible));
+    assert_eq!(count, visible);
 }
 
 cases!(slides_in_view {
@@ -57,20 +63,24 @@ cases!(slides_in_view {
 
 #[laravel::test]
 async fn swiping_the_carousel_snaps_to_a_slide(app: Application) {
-    let page = open_at(&app, PHONE, "/").await;
-    page.script("document.getElementById('slides').scrollTo({ left: document.querySelector('.slide').offsetWidth * 1.4, behavior: 'instant' })").await;
-
-    page.assert_script(
-        "(() => { const slides = document.getElementById('slides'); return slides.scrollLeft % document.querySelector('.slide').getBoundingClientRect().width < 1; })()",
-        true,
-    )
-    .await;
+    app.visit("/blank")
+        .resize(PHONE.0, PHONE.1)
+        .navigate("/")
+        .assert_present("#layout-mode")
+        .execute("document.getElementById('slides').scrollTo({ left: document.querySelector('.slide').offsetWidth * 1.4, behavior: 'instant' })")
+        .assert_script(
+            "(() => { const slides = document.getElementById('slides'); return slides.scrollLeft % document.querySelector('.slide').getBoundingClientRect().width < 1; })()",
+            true,
+        )
+        .await;
 }
 
 #[laravel::test]
 async fn play_advances_the_slides_by_itself(app: Application) {
-    open_at(&app, DESKTOP, "/")
-        .await
+    app.visit("/blank")
+        .resize(DESKTOP.0, DESKTOP.1)
+        .navigate("/")
+        .assert_present("#layout-mode")
         .press("Play")
         .assert_see_in("#play", "Pause")
         .assert_see_in("#slide-status", "2 of 6")
@@ -82,8 +92,10 @@ async fn play_advances_the_slides_by_itself(app: Application) {
 
 #[laravel::test]
 async fn motion_is_on_at_first(app: Application) {
-    open_at(&app, PHONE, "/settings")
-        .await
+    app.visit("/blank")
+        .resize(PHONE.0, PHONE.1)
+        .navigate("/settings")
+        .assert_present("#layout-mode")
         .assert_see_in("#motion-state", "Motion is on.")
         .assert_aria_attribute("#reduce-motion", "pressed", "false")
         .assert_attribute(":is(html)", "data-motion", "full")
@@ -95,7 +107,6 @@ async fn motion_is_on_at_first(app: Application) {
 #[laravel::test]
 async fn the_browser_asks_for_full_motion_and_a_light_scheme(app: Application) {
     app.visit("/settings")
-        .await
         .assert_see_in("#system-motion", "The system asks for full motion.")
         .assert_see_in("#system-scheme", "The system prefers a light scheme.")
         .await;
@@ -103,8 +114,10 @@ async fn the_browser_asks_for_full_motion_and_a_light_scheme(app: Application) {
 
 #[laravel::test]
 async fn reducing_motion_is_remembered(app: Application) {
-    open_at(&app, PHONE, "/settings")
-        .await
+    app.visit("/blank")
+        .resize(PHONE.0, PHONE.1)
+        .navigate("/settings")
+        .assert_present("#layout-mode")
         .press("Reduce motion")
         .assert_see_in("#motion-state", "Motion is reduced.")
         .assert_aria_attribute("#reduce-motion", "pressed", "true")
@@ -116,8 +129,10 @@ async fn reducing_motion_is_remembered(app: Application) {
 
 #[laravel::test]
 async fn pressing_again_turns_motion_back_on(app: Application) {
-    open_at(&app, PHONE, "/settings")
-        .await
+    app.visit("/blank")
+        .resize(PHONE.0, PHONE.1)
+        .navigate("/settings")
+        .assert_present("#layout-mode")
         .press("Reduce motion")
         .assert_see_in("#motion-state", "Motion is reduced.")
         .press("Reduce motion")
@@ -126,14 +141,15 @@ async fn pressing_again_turns_motion_back_on(app: Application) {
         .await;
 }
 
-async fn reduced(app: &Application) -> Page {
-    open_at(app, PHONE, "/settings").await.press("Reduce motion").assert_see_in("#motion-state", "Motion is reduced.").navigate("/").await
-}
-
 #[laravel::test]
 async fn reduced_motion_turns_off_autoplay(app: Application) {
-    reduced(&app)
-        .await
+    app.visit("/blank")
+        .resize(PHONE.0, PHONE.1)
+        .navigate("/settings")
+        .assert_present("#layout-mode")
+        .press("Reduce motion")
+        .assert_see_in("#motion-state", "Motion is reduced.")
+        .navigate("/")
         .assert_button_disabled("#play")
         .assert_visible("#autoplay-note")
         .assert_see_in("#autoplay-note", "Autoplay is off because motion is reduced.")
@@ -142,11 +158,22 @@ async fn reduced_motion_turns_off_autoplay(app: Application) {
 
 #[laravel::test]
 async fn with_motion_on_autoplay_is_offered(app: Application) {
-    open_at(&app, PHONE, "/").await.assert_button_enabled("#play").assert_missing("#autoplay-note").await;
+    app.visit("/blank").resize(PHONE.0, PHONE.1).navigate("/").assert_present("#layout-mode").assert_button_enabled("#play").assert_missing("#autoplay-note").await;
 }
 
 async fn transitions(app: Application, reduce: bool, duration: &str) {
-    let page = if reduce { reduced(&app).await } else { open_at(&app, PHONE, "/").await };
+    let page = app.visit("/blank");
+    if reduce {
+        page.resize(PHONE.0, PHONE.1)
+            .navigate("/settings")
+            .assert_present("#layout-mode")
+            .press("Reduce motion")
+            .assert_see_in("#motion-state", "Motion is reduced.")
+            .navigate("/")
+            .await;
+    } else {
+        page.resize(PHONE.0, PHONE.1).navigate("/").assert_present("#layout-mode").await;
+    }
 
     page.assert_script("getComputedStyle(document.getElementById('filters')).transitionDuration", duration).await;
 }
@@ -157,7 +184,18 @@ cases!(transitions {
 });
 
 async fn scrolling(app: Application, reduce: bool, behavior: &str) {
-    let page = if reduce { reduced(&app).await } else { open_at(&app, PHONE, "/").await };
+    let page = app.visit("/blank");
+    if reduce {
+        page.resize(PHONE.0, PHONE.1)
+            .navigate("/settings")
+            .assert_present("#layout-mode")
+            .press("Reduce motion")
+            .assert_see_in("#motion-state", "Motion is reduced.")
+            .navigate("/")
+            .await;
+    } else {
+        page.resize(PHONE.0, PHONE.1).navigate("/").assert_present("#layout-mode").await;
+    }
 
     page.assert_script("getComputedStyle(document.getElementById('slides')).scrollBehavior", behavior).await;
 }
@@ -169,9 +207,15 @@ cases!(scrolling {
 
 #[laravel::test]
 async fn with_motion_reduced_next_jumps_at_once(app: Application) {
-    let page = reduced(&app).await.press("Next").await;
-
-    page.assert_script("document.getElementById('slides').scrollLeft === document.querySelector('.slide').getBoundingClientRect().width", true)
+    app.visit("/blank")
+        .resize(PHONE.0, PHONE.1)
+        .navigate("/settings")
+        .assert_present("#layout-mode")
+        .press("Reduce motion")
+        .assert_see_in("#motion-state", "Motion is reduced.")
+        .navigate("/")
+        .press("Next")
+        .assert_script("document.getElementById('slides').scrollLeft === document.querySelector('.slide').getBoundingClientRect().width", true)
         .assert_see_in("#slide-status", "2 of 6")
         .await;
 }

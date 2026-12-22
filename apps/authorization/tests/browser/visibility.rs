@@ -5,7 +5,11 @@ use crate::support::*;
 
 async fn lists(app: Application, who: &str, title: &str, listed: bool) {
     let world = world().await;
-    let page = visit_as(&app, &world, who, "/docs").await.assert_see("Documents");
+    let page = match world.user(who) {
+        Some(user) => app.visit("/docs").acting_as(user),
+        None => app.visit("/docs"),
+    };
+    page.assert_see("Documents").await;
 
     if listed {
         page.assert_see_in("#docs", title).await;
@@ -40,9 +44,11 @@ cases!(lists {
 async fn counts(app: Application, who: &str, rows: usize) {
     let world = world().await;
 
-    visit_as(&app, &world, who, "/docs")
-        .await
-        .assert_count("#docs tbody tr", rows)
+    let page = match world.user(who) {
+        Some(user) => app.visit("/docs").acting_as(user),
+        None => app.visit("/docs"),
+    };
+    page.assert_count("#docs tbody tr", rows)
         .await;
 }
 
@@ -59,8 +65,8 @@ cases!(counts {
 async fn a_suspended_user_is_told_there_is_nothing_to_read(app: Application) {
     let world = world().await;
 
-    visit_as(&app, &world, "sam", "/docs")
-        .await
+    app.visit("/docs")
+        .acting_as(&world.sam)
         .assert_see_in("#empty", "There are no documents you can read.")
         .assert_not_present("#docs")
         .await;
@@ -70,8 +76,8 @@ async fn a_suspended_user_is_told_there_is_nothing_to_read(app: Application) {
 async fn a_document_shows_its_author_and_state(app: Application) {
     let world = world().await;
 
-    visit_as(&app, &world, "eddie", "/docs")
-        .await
+    app.visit("/docs")
+        .acting_as(&world.eddie)
         .assert_see_in("@doc-5", "Erin")
         .assert_see_in("@doc-5", "published, team")
         .assert_see_in("@doc-5", "(locked)")

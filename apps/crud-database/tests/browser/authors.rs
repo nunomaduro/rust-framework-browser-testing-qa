@@ -2,7 +2,7 @@ use crate::support::*;
 
 #[laravel::test]
 async fn no_authors_yet(app: Application) {
-    app.visit("/authors").await.assert_see("No authors yet.").await;
+    app.visit("/authors").assert_see("No authors yet.").await;
 }
 
 #[laravel::test]
@@ -11,7 +11,6 @@ async fn authors_show_their_book_counts(app: Application) {
     author("Unpublished").await;
 
     app.visit("/authors")
-        .await
         .assert_count("#authors li", 4)
         .assert_see("Agatha Christie (2 books)")
         .assert_see("Carl Sagan (2 books)")
@@ -22,7 +21,6 @@ async fn authors_show_their_book_counts(app: Application) {
 
 async fn adds_author(app: Application, name: &str) {
     app.visit("/authors")
-        .await
         .fill("name", name)
         .press("Add author")
         .assert_path_is("/authors")
@@ -42,7 +40,6 @@ async fn author_is_rejected(app: Application, name: &str, message: &str) {
     author("Taken Name").await;
 
     app.visit("/authors")
-        .await
         .fill("name", name)
         .press("Add author")
         .assert_see_in("#name-error", message)
@@ -58,10 +55,8 @@ cases!(author_is_rejected {
 
 #[laravel::test]
 async fn a_new_author_appears_in_the_book_form(app: Application) {
-    let page = app
-        .visit("/authors")
-        .await
-        .fill("name", "Octavia Butler")
+    let page = app.visit("/authors");
+    page.fill("name", "Octavia Butler")
         .press("Add author")
         .assert_see("Octavia Butler was added.")
         .await;

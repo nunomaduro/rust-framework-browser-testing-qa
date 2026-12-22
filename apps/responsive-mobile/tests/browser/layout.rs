@@ -3,9 +3,11 @@
 
 use crate::support::*;
 
-async fn mode(app: Application, size: (u32, u32), mode: &str) {
-    open_at(&app, size, "/")
-        .await
+async fn mode(app: Application, (width, height): (u32, u32), mode: &str) {
+    app.visit("/blank")
+        .resize(width, height)
+        .navigate("/")
+        .assert_present("#layout-mode")
         .assert_see_in("#layout-mode", mode)
         .assert_attribute(":is(html)", "data-layout", mode)
         .await;
@@ -22,10 +24,12 @@ cases!(mode {
 
 #[laravel::test]
 async fn the_mode_follows_each_resize_without_a_reload(app: Application) {
-    let page = open_at(&app, PHONE, "/").await;
-    page.script("window.marker = 'kept'").await;
-
-    page.assert_see_in("#layout-mode", "phone")
+    app.visit("/blank")
+        .resize(PHONE.0, PHONE.1)
+        .navigate("/")
+        .assert_present("#layout-mode")
+        .execute("window.marker = 'kept'")
+        .assert_see_in("#layout-mode", "phone")
         .resize(800, 800)
         .assert_see_in("#layout-mode", "tablet")
         .resize(1280, 800)
@@ -39,8 +43,10 @@ async fn the_mode_follows_each_resize_without_a_reload(app: Application) {
 
 #[laravel::test]
 async fn a_resize_within_a_mode_changes_nothing(app: Application) {
-    open_at(&app, (700, 800), "/")
-        .await
+    app.visit("/blank")
+        .resize(700, 800)
+        .navigate("/")
+        .assert_present("#layout-mode")
         .resize(900, 800)
         .resize(1000, 700)
         .assert_see_in("#layout-mode", "tablet")
@@ -50,11 +56,11 @@ async fn a_resize_within_a_mode_changes_nothing(app: Application) {
 
 #[laravel::test]
 async fn the_mode_survives_a_reload(app: Application) {
-    open_at(&app, PHONE, "/").await.refresh().assert_see_in("#layout-mode", "phone").await;
+    app.visit("/blank").resize(PHONE.0, PHONE.1).navigate("/").assert_present("#layout-mode").refresh().assert_see_in("#layout-mode", "phone").await;
 }
 
-async fn orientation(app: Application, size: (u32, u32), orientation: &str) {
-    open_at(&app, size, "/").await.assert_see_in("#orientation", orientation).await;
+async fn orientation(app: Application, (width, height): (u32, u32), orientation: &str) {
+    app.visit("/blank").resize(width, height).navigate("/").assert_present("#layout-mode").assert_see_in("#orientation", orientation).await;
 }
 
 cases!(orientation {
@@ -66,8 +72,10 @@ cases!(orientation {
 
 #[laravel::test]
 async fn turning_the_phone_turns_the_orientation(app: Application) {
-    open_at(&app, (375, 667), "/")
-        .await
+    app.visit("/blank")
+        .resize(375, 667)
+        .navigate("/")
+        .assert_present("#layout-mode")
         .assert_see_in("#orientation", "portrait")
         .resize(667, 375)
         .assert_see_in("#orientation", "landscape")
@@ -75,9 +83,11 @@ async fn turning_the_phone_turns_the_orientation(app: Application) {
         .await;
 }
 
-async fn headline(app: Application, size: (u32, u32), font: &str) {
-    open_at(&app, size, "/")
-        .await
+async fn headline(app: Application, (width, height): (u32, u32), font: &str) {
+    app.visit("/blank")
+        .resize(width, height)
+        .navigate("/")
+        .assert_present("#layout-mode")
         .assert_script("getComputedStyle(document.getElementById('headline')).fontSize", font)
         .await;
 }
@@ -89,19 +99,20 @@ cases!(headline {
     the_headline_stops_growing_on_a_large_screen: ((1920, 1080), "48px"),
 });
 
-async fn trails(app: Application, size: (u32, u32), cards: bool) {
-    let page = open_at(&app, size, "/trails").await;
-    let page = if cards {
+async fn trails(app: Application, (width, height): (u32, u32), cards: bool) {
+    let page = app.visit("/blank");
+    page.resize(width, height).navigate("/trails").assert_present("#layout-mode").await;
+    if cards {
         page.assert_missing("#trails thead")
             .assert_script("getComputedStyle(document.querySelector('#ridge td'), '::before').content", "\"Trail: \"")
             .assert_script("getComputedStyle(document.getElementById('ridge')).display", "block")
-            .await
+            .await;
     } else {
         page.assert_visible("#trails thead")
             .assert_script("getComputedStyle(document.querySelector('#ridge td'), '::before').content", "none")
             .assert_script("getComputedStyle(document.getElementById('ridge')).display", "table-row")
-            .await
-    };
+            .await;
+    }
     page.assert_see_in("#ridge", "Ridge loop").assert_see_in("#pass", "1400 m").await;
 }
 
@@ -114,23 +125,35 @@ cases!(trails {
 
 #[laravel::test]
 async fn the_cards_label_each_value(app: Application) {
-    let page = open_at(&app, PHONE, "/trails").await;
-    let labels = read(&page, "[...document.querySelectorAll('#lake td')].map((cell) => getComputedStyle(cell, '::before').content).join(' ')").await;
+    let labels: String = app
+        .visit("/blank")
+        .resize(PHONE.0, PHONE.1)
+        .navigate("/trails")
+        .assert_present("#layout-mode")
+        .script("[...document.querySelectorAll('#lake td')].map((cell) => getComputedStyle(cell, '::before').content).join(' ')")
+        .await;
 
     assert_eq!(labels, "\"Trail: \" \"Distance: \" \"Climb: \" \"Difficulty: \"");
 }
 
 #[laravel::test]
 async fn the_cards_keep_the_rows_order(app: Application) {
-    let page = open_at(&app, PHONE, "/trails").await;
-    let order = read(&page, "[...document.querySelectorAll('#trails tbody tr')].sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top).map((row) => row.id).join(' ')").await;
+    let order: String = app
+        .visit("/blank")
+        .resize(PHONE.0, PHONE.1)
+        .navigate("/trails")
+        .assert_present("#layout-mode")
+        .script("[...document.querySelectorAll('#trails tbody tr')].sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top).map((row) => row.id).join(' ')")
+        .await;
 
     assert_eq!(order, "ridge lake pass");
 }
 
-async fn profiles(app: Application, size: (u32, u32), narrow: &str, wide: &str) {
-    open_at(&app, size, "/components")
-        .await
+async fn profiles(app: Application, (width, height): (u32, u32), narrow: &str, wide: &str) {
+    app.visit("/blank")
+        .resize(width, height)
+        .navigate("/components")
+        .assert_present("#layout-mode")
         .assert_script("getComputedStyle(document.getElementById('narrow-profile')).flexDirection", narrow)
         .assert_script("getComputedStyle(document.getElementById('wide-profile')).flexDirection", wide)
         .await;
@@ -145,17 +168,23 @@ cases!(profiles {
 
 #[laravel::test]
 async fn the_same_component_follows_its_container_not_the_window(app: Application) {
-    let page = open_at(&app, DESKTOP, "/components").await;
-    let widths = read(&page, "['narrow-column', 'wide-column'].map((id) => document.getElementById(id).getBoundingClientRect().width > 420)").await;
+    let page = app.visit("/blank");
+    let widths: (bool, bool) = page
+        .resize(DESKTOP.0, DESKTOP.1)
+        .navigate("/components")
+        .assert_present("#layout-mode")
+        .script("['narrow-column', 'wide-column'].map((id) => document.getElementById(id).getBoundingClientRect().width > 420)").await;
 
-    assert_eq!(widths, serde_json::json!([false, true]));
+    assert_eq!(widths, (false, true));
     page.assert_script("innerWidth", 1280).await;
 }
 
 #[laravel::test]
 async fn widening_the_window_turns_the_wide_profile_into_a_row(app: Application) {
-    open_at(&app, (700, 800), "/components")
-        .await
+    app.visit("/blank")
+        .resize(700, 800)
+        .navigate("/components")
+        .assert_present("#layout-mode")
         .assert_script("getComputedStyle(document.getElementById('wide-profile')).flexDirection", "column")
         .resize(1000, 800)
         .assert_script("getComputedStyle(document.getElementById('wide-profile')).flexDirection", "row")
@@ -166,8 +195,13 @@ async fn widening_the_window_turns_the_wide_profile_into_a_row(app: Application)
 const SMALLEST: &str = "Math.min(...[...document.querySelectorAll(SELECTOR)].filter((target) => target.offsetParent !== null).flatMap((target) => { const box = target.getBoundingClientRect(); return [box.width, box.height]; }))";
 
 async fn touch_targets(app: Application, url: &str, selector: &str) {
-    let page = open_at(&app, PHONE, url).await;
-    let smallest = read(&page, &SMALLEST.replace("SELECTOR", &format!("'{selector}'"))).await.as_f64().unwrap();
+    let smallest: f64 = app
+        .visit("/blank")
+        .resize(PHONE.0, PHONE.1)
+        .navigate(url)
+        .assert_present("#layout-mode")
+        .script(&SMALLEST.replace("SELECTOR", &format!("'{selector}'")))
+        .await;
 
     assert!(smallest >= 44.0, "the smallest of `{selector}` on {url} is {smallest}px");
 }
@@ -181,13 +215,18 @@ cases!(touch_targets {
 
 #[laravel::test]
 async fn desktop_links_are_smaller_than_a_touch_target(app: Application) {
-    let page = open_at(&app, DESKTOP, "/").await;
-    let smallest = read(&page, &SMALLEST.replace("SELECTOR", "'#top-nav a'")).await.as_f64().unwrap();
+    let smallest: f64 = app
+        .visit("/blank")
+        .resize(DESKTOP.0, DESKTOP.1)
+        .navigate("/")
+        .assert_present("#layout-mode")
+        .script(&SMALLEST.replace("SELECTOR", "'#top-nav a'"))
+        .await;
 
     assert!(smallest < 44.0, "the desktop links are {smallest}px, so the touch target check would catch them");
 }
 
 #[laravel::test]
 async fn each_test_starts_at_the_default_size(app: Application) {
-    app.visit("/").await.assert_script("[innerWidth, innerHeight]", serde_json::json!([1280, 720])).await;
+    app.visit("/").assert_script("[innerWidth, innerHeight]", serde_json::json!([1280, 720])).await;
 }

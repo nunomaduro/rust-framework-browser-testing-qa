@@ -4,7 +4,6 @@ use crate::support::*;
 
 async fn rejects(app: Application, name: &str, error: &str) {
     app.visit("/")
-        .await
         .fill("name", name)
         .press("Join")
         .assert_path_is("/")
@@ -23,7 +22,14 @@ cases!(rejects {
 });
 
 async fn accepts(app: Application, name: &str) {
-    join(&app, name).await.assert_see_in("#me", name).assert_see_in("#online", name).await;
+    app.visit("/")
+        .fill("name", name)
+        .press("Join")
+        .assert_path_is("/chat")
+        .assert_data_attribute("#connection", "state", "live")
+        .assert_see_in("#me", name)
+        .assert_see_in("#online", name)
+        .await;
 }
 
 cases!(accepts {
@@ -35,8 +41,11 @@ cases!(accepts {
 
 #[laravel::test]
 async fn joining_again_changes_your_name(app: Application) {
-    join(&app, "Ada")
-        .await
+    app.visit("/")
+        .fill("name", "Ada")
+        .press("Join")
+        .assert_path_is("/chat")
+        .assert_data_attribute("#connection", "state", "live")
         .navigate("/")
         .fill("name", "Grace")
         .press("Join")
@@ -47,8 +56,11 @@ async fn joining_again_changes_your_name(app: Application) {
 
 #[laravel::test]
 async fn joining_goes_live(app: Application) {
-    join(&app, "Ada")
-        .await
+    app.visit("/")
+        .fill("name", "Ada")
+        .press("Join")
+        .assert_path_is("/chat")
+        .assert_data_attribute("#connection", "state", "live")
         .assert_see_in("#me", "Ada")
         .assert_see_in("#connection", "Live")
         .assert_see_in("#online", "Ada")
@@ -60,7 +72,6 @@ async fn joining_goes_live(app: Application) {
 #[laravel::test]
 async fn the_chat_needs_a_name(app: Application) {
     app.visit("/chat")
-        .await
         .assert_title("Choose a name")
         .click("Join the chat")
         .assert_path_is("/")
@@ -69,13 +80,16 @@ async fn the_chat_needs_a_name(app: Application) {
 
 #[laravel::test]
 async fn the_notifications_need_a_name(app: Application) {
-    app.visit("/notifications").await.assert_see("Choose a name first").await;
+    app.visit("/notifications").assert_see("Choose a name first").await;
 }
 
 #[laravel::test]
 async fn sending_adds_the_message_and_clears_the_input(app: Application) {
-    join(&app, "Ada")
-        .await
+    app.visit("/")
+        .fill("name", "Ada")
+        .press("Join")
+        .assert_path_is("/chat")
+        .assert_data_attribute("#connection", "state", "live")
         .fill("body", "Hello, team")
         .press("Send")
         .assert_see_in("#messages", "Ada: Hello, team")
@@ -86,16 +100,22 @@ async fn sending_adds_the_message_and_clears_the_input(app: Application) {
 
 #[laravel::test]
 async fn enter_sends_too(app: Application) {
-    join(&app, "Ada")
-        .await
-        .type_slowly("body", "Typed\n")
+    app.visit("/")
+        .fill("name", "Ada")
+        .press("Join")
+        .assert_path_is("/chat")
+        .assert_data_attribute("#connection", "state", "live")
+        .type_in_slowly("body", "Typed\n")
         .assert_see_in("#messages", "Ada: Typed")
         .await;
 }
 
 async fn send_rejects(app: Application, body: &str, error: &str) {
-    join(&app, "Ada")
-        .await
+    app.visit("/")
+        .fill("name", "Ada")
+        .press("Join")
+        .assert_path_is("/chat")
+        .assert_data_attribute("#connection", "state", "live")
         .fill("body", body)
         .press("Send")
         .assert_see_in("#error", error)
@@ -112,8 +132,11 @@ cases!(send_rejects {
 
 async fn sends(app: Application, body: &str) {
     let hub = hub(&app);
-    join(&app, "Ada")
-        .await
+    app.visit("/")
+        .fill("name", "Ada")
+        .press("Join")
+        .assert_path_is("/chat")
+        .assert_data_attribute("#connection", "state", "live")
         .fill("body", body)
         .press("Send")
         .assert_see_in("#messages", body)
@@ -136,8 +159,11 @@ cases!(sends {
 
 #[laravel::test]
 async fn the_server_trims_a_message(app: Application) {
-    join(&app, "Ada")
-        .await
+    app.visit("/")
+        .fill("name", "Ada")
+        .press("Join")
+        .assert_path_is("/chat")
+        .assert_data_attribute("#connection", "state", "live")
         .fill("body", "   spaced out   ")
         .press("Send")
         .assert_script("document.querySelector('#messages .body').textContent", "spaced out")
@@ -146,8 +172,11 @@ async fn the_server_trims_a_message(app: Application) {
 
 #[laravel::test]
 async fn markup_in_a_message_stays_text(app: Application) {
-    join(&app, "Ada")
-        .await
+    app.visit("/")
+        .fill("name", "Ada")
+        .press("Join")
+        .assert_path_is("/chat")
+        .assert_data_attribute("#connection", "state", "live")
         .fill("body", "<img src=x onerror=alert(1)>")
         .press("Send")
         .assert_see_in("#messages", "<img src=x onerror=alert(1)>")
@@ -161,8 +190,11 @@ async fn markup_in_a_message_stays_text(app: Application) {
 
 #[laravel::test]
 async fn messages_stay_after_a_reload(app: Application) {
-    join(&app, "Ada")
-        .await
+    app.visit("/")
+        .fill("name", "Ada")
+        .press("Join")
+        .assert_path_is("/chat")
+        .assert_data_attribute("#connection", "state", "live")
         .fill("body", "First")
         .press("Send")
         .fill("body", "Second")
@@ -176,7 +208,12 @@ async fn messages_stay_after_a_reload(app: Application) {
 
 async fn from_the_server(app: Application, author: &str, body: &str) {
     let hub = hub(&app);
-    let page = join(&app, "Ada").await;
+    let page = app.visit("/");
+    page.fill("name", "Ada")
+        .press("Join")
+        .assert_path_is("/chat")
+        .assert_data_attribute("#connection", "state", "live")
+        .await;
     hub.post(author, body);
 
     page.assert_see_in("#messages", &format!("{author}: {body}")).await;
@@ -197,7 +234,12 @@ cases!(from_the_server {
 #[laravel::test]
 async fn messages_arrive_in_order(app: Application) {
     let hub = hub(&app);
-    let page = join(&app, "Ada").await;
+    let page = app.visit("/");
+    page.fill("name", "Ada")
+        .press("Join")
+        .assert_path_is("/chat")
+        .assert_data_attribute("#connection", "state", "live")
+        .await;
     for n in 1..=10 {
         hub.post("Grace", &format!("Message {n}"));
     }
@@ -213,8 +255,11 @@ async fn messages_sent_before_joining_show_at_once(app: Application) {
     let hub = hub(&app);
     hub.post("Grace", "Before you came");
 
-    join(&app, "Ada")
-        .await
+    app.visit("/")
+        .fill("name", "Ada")
+        .press("Join")
+        .assert_path_is("/chat")
+        .assert_data_attribute("#connection", "state", "live")
         .assert_see_in("#messages", "Grace: Before you came")
         .assert_missing("#empty")
         .await;
@@ -223,7 +268,12 @@ async fn messages_sent_before_joining_show_at_once(app: Application) {
 #[laravel::test]
 async fn someone_typing_shows_and_fades(app: Application) {
     let hub = hub(&app);
-    let page = join(&app, "Ada").await;
+    let page = app.visit("/");
+    page.fill("name", "Ada")
+        .press("Join")
+        .assert_path_is("/chat")
+        .assert_data_attribute("#connection", "state", "live")
+        .await;
     hub.typing("Grace");
 
     page.assert_see_in("#typing", "Grace is typing…")
@@ -233,7 +283,12 @@ async fn someone_typing_shows_and_fades(app: Application) {
 
 async fn typing_from(app: Application, name: &str) {
     let hub = hub(&app);
-    let page = join(&app, "Ada").await;
+    let page = app.visit("/");
+    page.fill("name", "Ada")
+        .press("Join")
+        .assert_path_is("/chat")
+        .assert_data_attribute("#connection", "state", "live")
+        .await;
     hub.typing(name);
 
     page.assert_see_in("#typing", &format!("{name} is typing…")).await;
@@ -248,9 +303,14 @@ cases!(typing_from {
 #[laravel::test]
 async fn the_latest_typist_replaces_the_last(app: Application) {
     let hub = hub(&app);
-    let page = join(&app, "Ada").await;
+    let page = app.visit("/");
+    page.fill("name", "Ada")
+        .press("Join")
+        .assert_path_is("/chat")
+        .assert_data_attribute("#connection", "state", "live")
+        .await;
     hub.typing("Grace");
-    let page = page.assert_see_in("#typing", "Grace is typing…").await;
+    page.assert_see_in("#typing", "Grace is typing…").await;
     hub.typing("Bob");
 
     page.assert_see_in("#typing", "Bob is typing…").assert_dont_see_in("#typing", "Grace").await;
@@ -259,9 +319,14 @@ async fn the_latest_typist_replaces_the_last(app: Application) {
 #[laravel::test]
 async fn a_message_ends_the_typing_note(app: Application) {
     let hub = hub(&app);
-    let page = join(&app, "Ada").await;
+    let page = app.visit("/");
+    page.fill("name", "Ada")
+        .press("Join")
+        .assert_path_is("/chat")
+        .assert_data_attribute("#connection", "state", "live")
+        .await;
     hub.typing("Grace");
-    let page = page.assert_see_in("#typing", "Grace is typing…").await;
+    page.assert_see_in("#typing", "Grace is typing…").await;
     hub.post("Grace", "Done typing");
 
     page.assert_see_nothing_in("#typing").assert_see_in("#messages", "Done typing").await;
@@ -270,13 +335,18 @@ async fn a_message_ends_the_typing_note(app: Application) {
 #[laravel::test]
 async fn your_own_typing_shows_nothing(app: Application) {
     let hub = hub(&app);
-    let page = join(&app, "Ada").await;
+    let page = app.visit("/");
+    page.fill("name", "Ada")
+        .press("Join")
+        .assert_path_is("/chat")
+        .assert_data_attribute("#connection", "state", "live")
+        .await;
     hub.typing("Ada");
     // Ada's own message comes later on the same stream and doesn't clear a hint, so one shown for
     // her typing would still be there. The hint clears itself after 1.5 seconds, within the time an
     // assertion retries, so the test reads it once...
     hub.post("Ada", "Sent");
-    let page = page.assert_see_in("#messages", "Sent").await;
+    page.assert_see_in("#messages", "Sent").await;
 
     assert_eq!(page.text("#typing").await, "");
 }
@@ -285,7 +355,13 @@ async fn your_own_typing_shows_nothing(app: Application) {
 async fn typing_tells_the_others(app: Application) {
     let hub = hub(&app);
     let mut events = hub.subscribe();
-    join(&app, "Ada").await.type_slowly("body", "Hi").await;
+    app.visit("/")
+        .fill("name", "Ada")
+        .press("Join")
+        .assert_path_is("/chat")
+        .assert_data_attribute("#connection", "state", "live")
+        .type_in_slowly("body", "Hi")
+        .await;
 
     let typing = loop {
         let event = events.recv().await.expect("an event should arrive");
@@ -299,17 +375,27 @@ async fn typing_tells_the_others(app: Application) {
 #[laravel::test]
 async fn someone_else_coming_online_shows(app: Application) {
     let hub = hub(&app);
-    let page = join(&app, "Ada").await;
+    let page = app.visit("/");
+    page.fill("name", "Ada")
+        .press("Join")
+        .assert_path_is("/chat")
+        .assert_data_attribute("#connection", "state", "live")
+        .await;
     hub.join("Grace");
 
-    let page = page.assert_see_in("#online", "Ada, Grace").await;
+    page.assert_see_in("#online", "Ada, Grace").await;
     hub.leave("Grace");
     page.assert_see_in("#online", "Ada").assert_dont_see_in("#online", "Grace").await;
 }
 
 async fn presence(app: Application, others: &[&str], online: &str) {
     let hub = hub(&app);
-    let page = join(&app, "Ada").await;
+    let page = app.visit("/");
+    page.fill("name", "Ada")
+        .press("Join")
+        .assert_path_is("/chat")
+        .assert_data_attribute("#connection", "state", "live")
+        .await;
     for name in others {
         hub.join(name);
     }
@@ -326,7 +412,12 @@ cases!(presence {
 #[laravel::test]
 async fn someone_with_two_pages_stays_online_when_one_closes(app: Application) {
     let hub = hub(&app);
-    let page = join(&app, "Ada").await;
+    let page = app.visit("/");
+    page.fill("name", "Ada")
+        .press("Join")
+        .assert_path_is("/chat")
+        .assert_data_attribute("#connection", "state", "live")
+        .await;
     hub.join("Grace");
     hub.join("Grace");
     hub.leave("Grace");
@@ -338,7 +429,12 @@ async fn someone_with_two_pages_stays_online_when_one_closes(app: Application) {
 #[laravel::test]
 async fn leaving_the_chat_goes_offline(app: Application) {
     let hub = hub(&app);
-    let page = join(&app, "Ada").await;
+    let page = app.visit("/");
+    page.fill("name", "Ada")
+        .press("Join")
+        .assert_path_is("/chat")
+        .assert_data_attribute("#connection", "state", "live")
+        .await;
     assert_eq!(hub.online(), ["Ada"]);
     page.navigate("/").assert_see("Join the chat").await;
 
@@ -354,8 +450,11 @@ async fn leaving_the_chat_goes_offline(app: Application) {
 #[laravel::test]
 async fn a_reload_keeps_you_online(app: Application) {
     let hub = hub(&app);
-    join(&app, "Ada")
-        .await
+    app.visit("/")
+        .fill("name", "Ada")
+        .press("Join")
+        .assert_path_is("/chat")
+        .assert_data_attribute("#connection", "state", "live")
         .refresh()
         .assert_data_attribute("#connection", "state", "live")
         .assert_see_in("#online", "Ada")
@@ -367,7 +466,12 @@ async fn a_reload_keeps_you_online(app: Application) {
 #[laravel::test]
 async fn the_page_receives_each_kind_of_event(app: Application) {
     let hub = hub(&app);
-    let page = join(&app, "Ada").await;
+    let page = app.visit("/");
+    page.fill("name", "Ada")
+        .press("Join")
+        .assert_path_is("/chat")
+        .assert_data_attribute("#connection", "state", "live")
+        .await;
     hub.post("Grace", "hi");
     hub.typing("Grace");
     hub.notify("Ada", "ping");
@@ -379,8 +483,11 @@ async fn the_page_receives_each_kind_of_event(app: Application) {
 
 #[laravel::test]
 async fn the_chat_writes_nothing_to_the_console(app: Application) {
-    join(&app, "Ada")
-        .await
+    app.visit("/")
+        .fill("name", "Ada")
+        .press("Join")
+        .assert_path_is("/chat")
+        .assert_data_attribute("#connection", "state", "live")
         .fill("body", "quiet")
         .press("Send")
         .assert_see_in("#messages", "quiet")

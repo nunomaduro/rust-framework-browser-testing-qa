@@ -3,14 +3,10 @@
 
 use crate::support::*;
 
-async fn opened(app: &Application) -> Page {
-    app.visit("/dialog").await.click("#open").await
-}
-
 #[laravel::test]
 async fn opening_focuses_the_first_field(app: Application) {
-    opened(&app)
-        .await
+    app.visit("/dialog")
+        .click("#open")
         .assert_visible("#dialog")
         .assert_focused("#dialog-name")
         .assert_aria_attribute("#dialog", "modal", "true")
@@ -21,8 +17,8 @@ async fn opening_focuses_the_first_field(app: Application) {
 
 #[laravel::test]
 async fn the_rest_of_the_page_turns_inert(app: Application) {
-    opened(&app)
-        .await
+    app.visit("/dialog")
+        .click("#open")
         .assert_attribute(":is(header)", "inert", "")
         .assert_attribute(":is(footer)", "inert", "")
         .assert_attribute("#after", "inert", "")
@@ -31,9 +27,9 @@ async fn the_rest_of_the_page_turns_inert(app: Application) {
 }
 
 async fn tabs_to(app: Application, keys: &[&str], focused: &str) {
-    opened(&app)
-        .await
-        .press_keys(keys.to_vec())
+    app.visit("/dialog")
+        .click("#open")
+        .keys(":focus", keys.to_vec())
         .assert_focused(focused)
         .await;
 }
@@ -50,9 +46,9 @@ cases!(tabs_to {
 
 #[laravel::test]
 async fn escape_closes_and_returns_the_focus(app: Application) {
-    opened(&app)
-        .await
-        .press_keys("Escape")
+    app.visit("/dialog")
+        .click("#open")
+        .keys(":focus", "Escape")
         .assert_missing("#dialog")
         .assert_focused("#open")
         .assert_attribute_missing(":is(header)", "inert")
@@ -61,8 +57,8 @@ async fn escape_closes_and_returns_the_focus(app: Application) {
 
 #[laravel::test]
 async fn cancel_closes_without_saving(app: Application) {
-    opened(&app)
-        .await
+    app.visit("/dialog")
+        .click("#open")
         .fill("dialog-name", "Ada")
         .click("#dialog-cancel")
         .assert_missing("#dialog")
@@ -73,8 +69,8 @@ async fn cancel_closes_without_saving(app: Application) {
 
 #[laravel::test]
 async fn save_keeps_the_name_and_returns_the_focus(app: Application) {
-    opened(&app)
-        .await
+    app.visit("/dialog")
+        .click("#open")
         .fill("dialog-name", "Ada Lovelace")
         .click("#dialog-save")
         .assert_see_in("#saved-name", "Ada Lovelace")
@@ -85,12 +81,11 @@ async fn save_keeps_the_name_and_returns_the_focus(app: Application) {
 #[laravel::test]
 async fn the_keyboard_alone_edits_the_name(app: Application) {
     app.visit("/dialog")
-        .await
         .keys("#open", "Enter")
         .assert_focused("#dialog-name")
-        .type_slowly("dialog-name", "Grace\t\t\t")
+        .type_in_slowly("dialog-name", "Grace\t\t\t")
         .assert_focused("#dialog-save")
-        .press_keys("Enter")
+        .keys(":focus", "Enter")
         .assert_see_in("#saved-name", "Grace")
         .assert_focused("#open")
         .await;
@@ -98,8 +93,8 @@ async fn the_keyboard_alone_edits_the_name(app: Application) {
 
 #[laravel::test]
 async fn reopening_shows_the_saved_name(app: Application) {
-    opened(&app)
-        .await
+    app.visit("/dialog")
+        .click("#open")
         .fill("dialog-name", "Ada")
         .click("#dialog-save")
         .click("#open")
@@ -109,23 +104,23 @@ async fn reopening_shows_the_saved_name(app: Application) {
 
 #[laravel::test]
 async fn escape_after_typing_discards_the_change(app: Application) {
-    opened(&app)
-        .await
+    app.visit("/dialog")
+        .click("#open")
         .fill("dialog-name", "Ada")
         .click("#dialog-save")
         .click("#open")
         .fill("dialog-name", "Someone else")
-        .press_keys("Escape")
+        .keys(":focus", "Escape")
         .assert_see_in("#saved-name", "Ada")
         .await;
 }
 
 #[laravel::test]
 async fn the_button_after_the_opener_regains_tab_after_closing(app: Application) {
-    opened(&app)
-        .await
-        .press_keys("Escape")
-        .press_keys("Tab")
+    app.visit("/dialog")
+        .click("#open")
+        .keys(":focus", "Escape")
+        .keys(":focus", "Tab")
         .assert_focused("#after")
         .await;
 }
@@ -133,7 +128,6 @@ async fn the_button_after_the_opener_regains_tab_after_closing(app: Application)
 #[laravel::test]
 async fn the_native_dialog_closes_with_its_buttons_value(app: Application) {
     app.visit("/dialog")
-        .await
         .click("#open-native")
         .assert_visible("#native")
         .click("#native-ok")
@@ -145,10 +139,9 @@ async fn the_native_dialog_closes_with_its_buttons_value(app: Application) {
 #[laravel::test]
 async fn escape_closes_the_native_dialog_without_a_value(app: Application) {
     app.visit("/dialog")
-        .await
         .click("#open-native")
         .assert_focused("#native-cancel")
-        .press_keys("Escape")
+        .keys(":focus", "Escape")
         .assert_missing("#native")
         .assert_see_in("#native-result", "Closed with nothing")
         .await;
@@ -157,10 +150,9 @@ async fn escape_closes_the_native_dialog_without_a_value(app: Application) {
 #[laravel::test]
 async fn the_native_dialog_is_modal(app: Application) {
     app.visit("/dialog")
-        .await
         .click("#open-native")
         .assert_script("document.getElementById('native').matches(':modal')", true)
-        .press_keys("Tab")
+        .keys(":focus", "Tab")
         .assert_focused("#native-ok")
         .await;
 }

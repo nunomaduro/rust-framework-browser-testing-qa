@@ -1,20 +1,13 @@
 use crate::support::*;
 
-async fn register(app: &Application, name: &str, email: &str, password: &str, confirmation: &str) -> Page {
-    app.visit("/register")
-        .await
-        .fill("name", name)
-        .fill("email", email)
-        .fill("password", password)
-        .fill("password_confirmation", confirmation)
-        .press("Create account")
-        .await
-}
-
 /// A new account signs in at once and greets the user by name.
 async fn registers(app: Application, name: &str, email: &str) {
-    register(&app, name, email, "correct-horse", "correct-horse")
-        .await
+    app.visit("/register")
+        .fill("name", name)
+        .fill("email", email)
+        .fill("password", "correct-horse")
+        .fill("password_confirmation", "correct-horse")
+        .press("Create account")
         .assert_path_is("/dashboard")
         .assert_see_in("[role=status]", &format!("Welcome aboard, {name}!"))
         .assert_see_in("#welcome", &format!("Hello, {name}"))
@@ -37,8 +30,12 @@ cases!(registers {
 
 #[laravel::test]
 async fn a_registered_user_can_sign_out_and_back_in(app: Application) {
-    register(&app, "Taylor", "taylor@example.com", "correct-horse", "correct-horse")
-        .await
+    app.visit("/register")
+        .fill("name", "Taylor")
+        .fill("email", "taylor@example.com")
+        .fill("password", "correct-horse")
+        .fill("password_confirmation", "correct-horse")
+        .press("Create account")
         .press("Sign out")
         .assert_see("You're signed out.")
         .click("Log in")
@@ -51,8 +48,12 @@ async fn a_registered_user_can_sign_out_and_back_in(app: Application) {
 
 #[laravel::test]
 async fn the_new_users_row_is_in_the_database(app: Application) {
-    register(&app, "Taylor", "taylor@example.com", "correct-horse", "correct-horse")
-        .await
+    app.visit("/register")
+        .fill("name", "Taylor")
+        .fill("email", "taylor@example.com")
+        .fill("password", "correct-horse")
+        .fill("password_confirmation", "correct-horse")
+        .press("Create account")
         .assert_path_is("/dashboard")
         .await;
 
@@ -66,8 +67,12 @@ async fn the_new_users_row_is_in_the_database(app: Application) {
 async fn is_rejected(app: Application, name: &str, email: &str, password: &str, confirmation: &str, field: &str, message: &str) {
     user("Existing", "taken@example.com").await;
 
-    register(&app, name, email, password, confirmation)
-        .await
+    app.visit("/register")
+        .fill("name", name)
+        .fill("email", email)
+        .fill("password", password)
+        .fill("password_confirmation", confirmation)
+        .press("Create account")
         .assert_path_is("/register")
         .assert_see_in(&format!("#{field}-error"), message)
         .assert_value("name", name.trim())
@@ -98,7 +103,6 @@ cases!(is_rejected {
 #[laravel::test]
 async fn every_invalid_field_shows_its_error_at_once(app: Application) {
     app.visit("/register")
-        .await
         .press("Create account")
         .assert_see_in("#name-error", "The name field is required.")
         .assert_see_in("#email-error", "The email field is required.")
@@ -109,8 +113,12 @@ async fn every_invalid_field_shows_its_error_at_once(app: Application) {
 
 #[laravel::test]
 async fn fixing_the_errors_registers(app: Application) {
-    register(&app, "", "bad", "short", "short")
-        .await
+    app.visit("/register")
+        .fill("name", "")
+        .fill("email", "bad")
+        .fill("password", "short")
+        .fill("password_confirmation", "short")
+        .press("Create account")
         .assert_count(".error", 3)
         .fill("name", "Taylor")
         .fill("email", "taylor@example.com")
@@ -123,8 +131,12 @@ async fn fixing_the_errors_registers(app: Application) {
 
 #[laravel::test]
 async fn errors_disappear_on_the_next_visit(app: Application) {
-    register(&app, "", "", "", "")
-        .await
+    app.visit("/register")
+        .fill("name", "")
+        .fill("email", "")
+        .fill("password", "")
+        .fill("password_confirmation", "")
+        .press("Create account")
         .assert_present("#name-error")
         .refresh()
         .assert_not_present("#name-error")

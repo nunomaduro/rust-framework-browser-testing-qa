@@ -1,6 +1,5 @@
 pub use app::models::{Author, Book, Genre};
 pub use laravel::model::create;
-pub use laravel::testing::Page;
 pub use laravel::testing::prelude::*;
 
 pub async fn author(name: &str) -> Author {

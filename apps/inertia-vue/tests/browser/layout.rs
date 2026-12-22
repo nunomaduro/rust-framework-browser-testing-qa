@@ -4,9 +4,9 @@ use crate::support::*;
 
 #[laravel::test]
 async fn the_layout_mounts_once_across_visits(app: Application) {
-    let page = mark(app.visit("/").await).await;
-
-    page.click("#entry-1 a")
+    app.visit("/")
+        .execute("window.marker = 'kept'")
+        .click("#entry-1 a")
         .assert_path_is("/entries/1")
         .click("Settings")
         .assert_path_is("/settings")
@@ -14,8 +14,8 @@ async fn the_layout_mounts_once_across_visits(app: Application) {
         .assert_path_is("/entries/create")
         .click("Entries")
         .assert_path_is("/")
-        .assert_layout_mounts(1)
-        .assert_same_document()
+        .assert_script("window.layoutMounts", 1)
+        .assert_script("window.marker", "kept")
         // The first page load counts as one...
         .assert_script("window.inertiaVisits", 5)
         .await;
@@ -23,13 +23,12 @@ async fn the_layout_mounts_once_across_visits(app: Application) {
 
 async fn keeps_the_scratchpad(app: Application, link: &str, path: &str) {
     app.visit("/")
-        .await
-        .type_slowly("scratch", "remember me")
+        .type_in_slowly("scratch", "remember me")
         .click(link)
         .assert_path_is(path)
         .assert_value("scratch", "remember me")
         .assert_see_in("#scratch-length", "11 characters")
-        .assert_layout_mounts(1)
+        .assert_script("window.layoutMounts", 1)
         .await;
 }
 
@@ -44,10 +43,9 @@ cases!(keeps_the_scratchpad {
 #[laravel::test]
 async fn the_scratchpad_survives_back_and_forward(app: Application) {
     app.visit("/")
-        .await
         .click("Settings")
         .assert_path_is("/settings")
-        .type_slowly("scratch", "still here")
+        .type_in_slowly("scratch", "still here")
         .back()
         .assert_path_is("/")
         .assert_value("scratch", "still here")
@@ -60,29 +58,28 @@ async fn the_scratchpad_survives_back_and_forward(app: Application) {
 #[laravel::test]
 async fn the_scratchpad_survives_saving_a_form(app: Application) {
     app.visit("/settings")
-        .await
-        .type_slowly("scratch", "kept")
+        .type_in_slowly("scratch", "kept")
         .press("Save settings")
         .assert_see_in("#toast", "Settings saved.")
         .assert_value("scratch", "kept")
-        .assert_layout_mounts(1)
+        .assert_script("window.layoutMounts", 1)
         .await;
 }
 
 #[laravel::test]
 async fn a_full_reload_starts_the_layout_over(app: Application) {
-    let page = mark(app.visit("/").await).await;
-
-    page.type_slowly("scratch", "gone soon")
+    app.visit("/")
+        .execute("window.marker = 'kept'")
+        .type_in_slowly("scratch", "gone soon")
         .refresh()
-        .assert_new_document()
+        .assert_script("typeof window.marker", "undefined")
         .assert_value("scratch", "")
-        .assert_layout_mounts(1)
+        .assert_script("window.layoutMounts", 1)
         .await;
 }
 
 async fn titles(app: Application, url: &str, title: &str) {
-    app.visit(url).await.assert_title(title).await;
+    app.visit(url).assert_title(title).await;
 }
 
 cases!(titles {
@@ -95,14 +92,18 @@ cases!(titles {
 
 #[laravel::test]
 async fn the_title_changes_with_a_client_side_visit(app: Application) {
-    let page = mark(app.visit("/").await).await;
-
-    page.click("#entry-2 a").assert_title("Entry 2 - Field notes").back().assert_title("Entries - Field notes").assert_same_document().await;
+    app.visit("/")
+        .execute("window.marker = 'kept'")
+        .click("#entry-2 a")
+        .assert_title("Entry 2 - Field notes")
+        .back()
+        .assert_title("Entries - Field notes")
+        .assert_script("window.marker", "kept")
+        .await;
 }
 
 async fn bookmarks(app: Application, number: u32) {
     app.visit("/live")
-        .await
         .click(&format!("Bookmark {number}"))
         .assert_path_is(&format!("/entries/{number}"))
         .assert_see_in("#body", &format!("Notes for day {number}."))
@@ -117,8 +118,8 @@ cases!(bookmarks {
 
 #[laravel::test]
 async fn the_layout_shows_on_every_page(app: Application) {
-    let mut page = app.visit("/").await;
+    let page = app.visit("/");
     for path in ["/entries/5", "/entries/create", "/settings", "/live"] {
-        page = page.navigate(path).assert_present("#sidebar").assert_present("#scratch").await;
+        page.navigate(path).assert_present("#sidebar").assert_present("#scratch").await;
     }
 }

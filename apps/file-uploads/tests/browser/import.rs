@@ -3,7 +3,6 @@ use crate::support::*;
 #[laravel::test]
 async fn importing_with_a_header_skips_it(app: Application) {
     app.visit("/import")
-        .await
         .attach("contacts", fixture("contacts.csv"))
         .check("skip_header")
         .press("Import contacts")
@@ -17,13 +16,8 @@ async fn importing_with_a_header_skips_it(app: Application) {
 
 #[laravel::test]
 async fn importing_without_skipping_keeps_the_header_row(app: Application) {
-    let page = app
-        .visit("/import")
-        .await
-        .attach("contacts", fixture("contacts.csv"))
-        .press("Import contacts")
-        .assert_see("Imported 4 contacts")
-        .await;
+    let page = app.visit("/import");
+    page.attach("contacts", fixture("contacts.csv")).press("Import contacts").assert_see("Imported 4 contacts").await;
 
     assert_eq!(page.text("#contacts tr:first-child .name").await, "name");
     assert_eq!(page.text("#contacts tr:last-child .email").await, "jess@example.com");
@@ -32,7 +26,6 @@ async fn importing_without_skipping_keeps_the_header_row(app: Application) {
 #[laravel::test]
 async fn importing_another_file_starts_over(app: Application) {
     app.visit("/import")
-        .await
         .attach("contacts", fixture("contacts.csv"))
         .check("skip_header")
         .press("Import contacts")
@@ -44,9 +37,10 @@ async fn importing_another_file_starts_over(app: Application) {
 
 /// A file that isn't a CSV by name, or holds no rows, is refused.
 async fn rejects(app: Application, file: &str, skip: bool, message: &str) {
-    let mut page = app.visit("/import").await.attach("contacts", fixture(file));
+    let page = app.visit("/import");
+    page.attach("contacts", fixture(file)).await;
     if skip {
-        page = page.check("skip_header");
+        page.check("skip_header").await;
     }
 
     page.press("Import contacts")
@@ -64,7 +58,6 @@ cases!(rejects {
 #[laravel::test]
 async fn a_header_only_csv_without_skipping_imports_the_header(app: Application) {
     app.visit("/import")
-        .await
         .attach("contacts", fixture("empty.csv"))
         .press("Import contacts")
         .assert_see("Imported 1 contacts from empty.csv")
@@ -74,7 +67,6 @@ async fn a_header_only_csv_without_skipping_imports_the_header(app: Application)
 #[laravel::test]
 async fn no_file_is_rejected(app: Application) {
     app.visit("/import")
-        .await
         .press("Import contacts")
         .assert_see_in("#contacts-error", "The contacts field is required.")
         .await;
@@ -83,7 +75,6 @@ async fn no_file_is_rejected(app: Application) {
 #[laravel::test]
 async fn a_rejected_import_keeps_the_checkbox(app: Application) {
     app.visit("/import")
-        .await
         .attach("contacts", fixture("notes.txt"))
         .check("skip_header")
         .press("Import contacts")
@@ -95,7 +86,6 @@ async fn a_rejected_import_keeps_the_checkbox(app: Application) {
 #[laravel::test]
 async fn a_file_input_can_be_found_by_its_label_id(app: Application) {
     app.visit("/import")
-        .await
         .attach("#contacts", fixture("contacts.csv"))
         .assert_script("document.getElementById('contacts').files[0].name", "contacts.csv")
         .await;
@@ -104,7 +94,6 @@ async fn a_file_input_can_be_found_by_its_label_id(app: Application) {
 /// Each CSV imports its rows, with the header skipped.
 async fn imports(app: Application, file: &str, count: usize, name: &str, email: &str) {
     app.visit("/import")
-        .await
         .attach("contacts", fixture(file))
         .check("skip_header")
         .press("Import contacts")
@@ -130,7 +119,6 @@ cases!(imports {
 #[laravel::test]
 async fn markup_in_a_csv_does_not_run(app: Application) {
     app.visit("/import")
-        .await
         .attach("contacts", fixture("markup.csv"))
         .check("skip_header")
         .press("Import contacts")
@@ -142,7 +130,6 @@ async fn markup_in_a_csv_does_not_run(app: Application) {
 #[laravel::test]
 async fn a_csv_over_ten_kilobytes_is_rejected(app: Application) {
     app.visit("/import")
-        .await
         .attach("contacts", fixture("too-big.csv"))
         .press("Import contacts")
         .assert_see_in("#contacts-error", "10 kilobytes")
@@ -152,7 +139,6 @@ async fn a_csv_over_ten_kilobytes_is_rejected(app: Application) {
 /// Files that aren't named `.csv` are refused, whatever they hold.
 async fn not_csv(app: Application, file: &str) {
     app.visit("/import")
-        .await
         .attach("contacts", fixture(file))
         .press("Import contacts")
         .assert_present("#contacts-error")
@@ -170,7 +156,6 @@ cases!(not_csv {
 #[laravel::test]
 async fn going_back_from_the_result_returns_to_the_form(app: Application) {
     app.visit("/import")
-        .await
         .attach("contacts", fixture("one.csv"))
         .press("Import contacts")
         .assert_see("Imported")
@@ -182,13 +167,8 @@ async fn going_back_from_the_result_returns_to_the_form(app: Application) {
 
 #[laravel::test]
 async fn reading_the_imported_rows_in_order(app: Application) {
-    let page = app
-        .visit("/import")
-        .await
-        .attach("contacts", fixture("many.csv"))
-        .check("skip_header")
-        .press("Import contacts")
-        .await;
+    let page = app.visit("/import");
+    page.attach("contacts", fixture("many.csv")).check("skip_header").press("Import contacts").await;
 
     assert_eq!(page.text("#contacts tr:first-child .name").await, "Person 01");
     assert_eq!(page.text("#contacts tr:nth-child(13) .email").await, "person13@example.com");
@@ -197,7 +177,6 @@ async fn reading_the_imported_rows_in_order(app: Application) {
 #[laravel::test]
 async fn clicking_the_header_label_checks_it(app: Application) {
     app.visit("/import")
-        .await
         .click("First row is a header")
         .assert_checked("skip_header")
         .await;
@@ -206,7 +185,6 @@ async fn clicking_the_header_label_checks_it(app: Application) {
 #[laravel::test]
 async fn the_nav_reaches_every_upload_page(app: Application) {
     app.visit("/import")
-        .await
         .click("Avatar")
         .assert_path_is("/avatar")
         .click("Documents")

@@ -11,7 +11,7 @@ async fn refuses(app: Application, method: &str, path: &str, body: &str) {
          'Content-Type': 'application/json' }}, body: {body} }}).then((response) => response.status)"
     );
 
-    app.visit("/").await.assert_script(&request, 401).await;
+    app.visit("/").assert_script(&request, 401).await;
 }
 
 cases!(refuses {
@@ -27,7 +27,6 @@ cases!(refuses {
 #[laravel::test]
 async fn the_page_and_an_invalid_body_are_checked_before_the_name(app: Application) {
     app.visit("/")
-        .await
         .assert_script(
             "fetch('/messages', { method: 'POST', headers: { 'Accept': 'application/json' } }).then((response) => response.status)",
             422,
@@ -40,8 +39,11 @@ async fn the_page_and_an_invalid_body_are_checked_before_the_name(app: Applicati
 #[laravel::test]
 async fn a_same_origin_request_needs_no_csrf_token(app: Application) {
     let hub = hub(&app);
-    join(&app, "Ada")
-        .await
+    app.visit("/")
+        .fill("name", "Ada")
+        .press("Join")
+        .assert_path_is("/chat")
+        .assert_data_attribute("#connection", "state", "live")
         .assert_script(
             "fetch('/messages', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }, \
              body: JSON.stringify({ body: 'no token' }) }).then((response) => response.status)",
@@ -56,7 +58,6 @@ async fn a_same_origin_request_needs_no_csrf_token(app: Application) {
 #[laravel::test]
 async fn the_refusal_page_links_to_the_sign_in(app: Application) {
     app.visit("/notifications")
-        .await
         .assert_title("Choose a name")
         .assert_see_link("Join the chat")
         .await;
@@ -67,8 +68,11 @@ async fn the_stream_says_hello_with_who_is_online(app: Application) {
     let hub = hub(&app);
     hub.notify("Ada", "Waiting");
 
-    join(&app, "Ada")
-        .await
+    app.visit("/")
+        .fill("name", "Ada")
+        .press("Join")
+        .assert_path_is("/chat")
+        .assert_data_attribute("#connection", "state", "live")
         .assert_see_in("#online", "Ada")
         .assert_see_in("#badge", "1")
         .assert_script("window.live.readyState", 1)

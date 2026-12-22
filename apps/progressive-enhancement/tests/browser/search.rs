@@ -4,8 +4,11 @@
 use crate::support::*;
 
 async fn lists_the_first_page(app: Application, mode: Mode) {
-    open(&app, mode, "/")
-        .await
+    let page = match mode {
+        Script => app.visit("/"),
+        Plain => app.visit("/").cookie("js", "off"),
+    };
+    page.assert_attribute(":is(html)", "data-enhanced", if mode == Script { "yes" } else { "no" })
         .assert_see_in("#summary", "12 recipes")
         .assert_count("#list li", 5)
         .assert_see_in("#list li:first-child", "Tomato soup")
@@ -21,17 +24,27 @@ cases!(lists_the_first_page {
 /// Search for `query` by pressing the button, and check the summary, how many show, and whether
 /// there's more.
 async fn searches(app: Application, mode: Mode, query: &str, summary: &str, shown: usize, more: bool) {
-    let page = mark(open(&app, mode, "/").await).await;
-    let page = page
+    let page = match mode {
+        Script => app.visit("/"),
+        Plain => app.visit("/").cookie("js", "off"),
+    };
+    page.assert_attribute(":is(html)", "data-enhanced", if mode == Script { "yes" } else { "no" })
+        .execute("window.marker = 'kept'")
         .fill("q", query)
         .press("Search")
         .assert_see_in("#summary", summary)
         .assert_count("#list li", shown)
         .assert_value("q", query)
         .await;
-    let page = if more { page.assert_present("#more") } else { page.assert_not_present("#more") };
+    if more {
+        page.assert_present("#more").await;
+    } else {
+        page.assert_not_present("#more").await;
+    }
 
-    assert_reloaded(page, mode).assert_query_string_has("q", query.trim()).await;
+    page.assert_script("window.marker ?? 'gone'", if mode == Script { "kept" } else { "gone" })
+        .assert_query_string_has("q", query.trim())
+        .await;
 }
 
 cases!(searches {
@@ -54,8 +67,11 @@ cases!(searches {
 });
 
 async fn search_survives_a_reload(app: Application, mode: Mode) {
-    open(&app, mode, "/")
-        .await
+    let page = match mode {
+        Script => app.visit("/"),
+        Plain => app.visit("/").cookie("js", "off"),
+    };
+    page.assert_attribute(":is(html)", "data-enhanced", if mode == Script { "yes" } else { "no" })
         .fill("q", "soup")
         .press("Search")
         .assert_see_in("#summary", "1 recipe")
@@ -72,8 +88,11 @@ cases!(search_survives_a_reload {
 });
 
 async fn markup_in_a_search(app: Application, mode: Mode) {
-    open(&app, mode, "/")
-        .await
+    let page = match mode {
+        Script => app.visit("/"),
+        Plain => app.visit("/").cookie("js", "off"),
+    };
+    page.assert_attribute(":is(html)", "data-enhanced", if mode == Script { "yes" } else { "no" })
         .fill("q", "<b>bold</b>")
         .press("Search")
         .assert_see_in("#summary", "No recipes match “<b>bold</b>”.")
@@ -89,9 +108,10 @@ cases!(markup_in_a_search {
 
 #[laravel::test]
 async fn typing_searches_without_pressing(app: Application) {
-    let page = mark(open(&app, Script, "/").await).await;
-
-    page.type_slowly("q", "soup")
+    app.visit("/")
+        .assert_attribute(":is(html)", "data-enhanced", "yes")
+        .execute("window.marker = 'kept'")
+        .type_in_slowly("q", "soup")
         .assert_see_in("#summary", "1 recipe")
         .assert_query_string_has("q", "soup")
         .assert_script("window.marker", "kept")
@@ -101,9 +121,10 @@ async fn typing_searches_without_pressing(app: Application) {
 #[laravel::test]
 async fn without_a_script_typing_alone_searches_nothing(app: Application) {
     // The plain page has no script, so nothing runs after the keys...
-    open(&app, Plain, "/")
-        .await
-        .type_slowly("q", "soup")
+    app.visit("/")
+        .cookie("js", "off")
+        .assert_attribute(":is(html)", "data-enhanced", "no")
+        .type_in_slowly("q", "soup")
         .assert_see_in("#summary", "12 recipes")
         .assert_query_string_missing("q")
         .await;
@@ -111,11 +132,11 @@ async fn without_a_script_typing_alone_searches_nothing(app: Application) {
 
 #[laravel::test]
 async fn clearing_the_search_lists_everything_again(app: Application) {
-    open(&app, Script, "/?q=soup")
-        .await
+    app.visit("/?q=soup")
+        .assert_attribute(":is(html)", "data-enhanced", "yes")
         .assert_see_in("#summary", "1 recipe")
         .clear("q")
-        .type_slowly("q", " ")
+        .type_in_slowly("q", " ")
         .assert_see_in("#summary", "12 recipes")
         .assert_query_string_missing("q")
         .assert_path_is("/")
@@ -124,9 +145,9 @@ async fn clearing_the_search_lists_everything_again(app: Application) {
 
 #[laravel::test]
 async fn only_the_last_search_typed_shows(app: Application) {
-    open(&app, Script, "/")
-        .await
-        .type_slowly("q", "le")
+    app.visit("/")
+        .assert_attribute(":is(html)", "data-enhanced", "yes")
+        .type_in_slowly("q", "le")
         .append("q", "m")
         .assert_see_in("#summary", "1 recipe")
         .assert_see_in("#list", "Lemon tart")
@@ -136,8 +157,8 @@ async fn only_the_last_search_typed_shows(app: Application) {
 
 #[laravel::test]
 async fn the_results_are_busy_while_they_load(app: Application) {
-    open(&app, Script, "/")
-        .await
+    app.visit("/")
+        .assert_attribute(":is(html)", "data-enhanced", "yes")
         .fill("q", "soup")
         .press("Search")
         .assert_see_in("#summary", "1 recipe")
@@ -147,15 +168,19 @@ async fn the_results_are_busy_while_they_load(app: Application) {
 
 /// Click "Load more" until it's gone, checking how many show after each click.
 async fn loads_more(app: Application, mode: Mode, url: &str, after: &[(usize, &str)]) {
-    let mut page = mark(open(&app, mode, url).await).await;
+    let page = match mode {
+        Script => app.visit(url),
+        Plain => app.visit(url).cookie("js", "off"),
+    };
+    page.assert_attribute(":is(html)", "data-enhanced", if mode == Script { "yes" } else { "no" }).execute("window.marker = 'kept'").await;
     for (index, (count, last)) in after.iter().enumerate() {
-        page = page.click("Load more").assert_count("#list li", *count).assert_see_in("#list li:last-child", last).await;
+        page.click("Load more").assert_count("#list li", *count).assert_see_in("#list li:last-child", last).await;
         if index + 1 < after.len() {
-            page = page.assert_present("#more").await;
+            page.assert_present("#more").await;
         }
     }
 
-    assert_reloaded(page.assert_not_present("#more"), mode).await;
+    page.assert_not_present("#more").assert_script("window.marker ?? 'gone'", if mode == Script { "kept" } else { "gone" }).await;
 }
 
 cases!(loads_more {
@@ -169,9 +194,9 @@ cases!(loads_more {
 
 #[laravel::test]
 async fn load_more_after_typing_a_search_keeps_it(app: Application) {
-    open(&app, Script, "/")
-        .await
-        .type_slowly("q", "a")
+    app.visit("/")
+        .assert_attribute(":is(html)", "data-enhanced", "yes")
+        .type_in_slowly("q", "a")
         .assert_see_in("#summary", "10 recipes")
         .click("Load more")
         .assert_count("#list li", 10)
@@ -180,7 +205,11 @@ async fn load_more_after_typing_a_search_keeps_it(app: Application) {
 }
 
 async fn the_more_link_carries_the_search(app: Application, query: &str, href: &str) {
-    open(&app, Plain, &format!("/?q={query}")).await.assert_attribute("#more", "href", href).await;
+    app.visit(&format!("/?q={query}"))
+        .cookie("js", "off")
+        .assert_attribute(":is(html)", "data-enhanced", "no")
+        .assert_attribute("#more", "href", href)
+        .await;
 }
 
 cases!(the_more_link_carries_the_search {
@@ -191,8 +220,9 @@ cases!(the_more_link_carries_the_search {
 
 #[laravel::test]
 async fn a_page_past_the_end_lists_nothing(app: Application) {
-    open(&app, Plain, "/?page=9")
-        .await
+    app.visit("/?page=9")
+        .cookie("js", "off")
+        .assert_attribute(":is(html)", "data-enhanced", "no")
         .assert_see_in("#summary", "12 recipes")
         .assert_count("#list li", 0)
         .assert_not_present("#more")
@@ -200,7 +230,11 @@ async fn a_page_past_the_end_lists_nothing(app: Application) {
 }
 
 async fn scripts(app: Application, mode: Mode, count: usize) {
-    open(&app, mode, "/").await.assert_count(":is(script)", count).await;
+    let page = match mode {
+        Script => app.visit("/"),
+        Plain => app.visit("/").cookie("js", "off"),
+    };
+    page.assert_attribute(":is(html)", "data-enhanced", if mode == Script { "yes" } else { "no" }).assert_count(":is(script)", count).await;
 }
 
 cases!(scripts {

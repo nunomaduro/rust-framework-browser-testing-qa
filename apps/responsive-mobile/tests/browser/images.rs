@@ -3,11 +3,17 @@
 
 use crate::support::*;
 
-async fn hero(app: Application, size: (u32, u32), image: &str) {
+async fn hero(app: Application, (width, height): (u32, u32), image: &str) {
     let downloads = downloads(&app);
-    let page = open_at(&app, size, "/").await;
+    let shown: String = app
+        .visit("/blank")
+        .resize(width, height)
+        .navigate("/")
+        .assert_present("#layout-mode")
+        .script(&shown_image("#hero-image"))
+        .await;
 
-    assert_eq!(shown_image(&page, "#hero-image").await, image);
+    assert_eq!(shown, image);
     let heroes: Vec<String> = downloads.all().into_iter().filter(|name| name.starts_with("hero")).collect();
     assert_eq!(heroes, [image], "the hero images downloaded");
 }
@@ -21,11 +27,17 @@ cases!(hero {
     a_large_screen_shows_the_wide_hero: ((1920, 1080), "hero-wide.svg"),
 });
 
-async fn card(app: Application, size: (u32, u32), image: &str) {
+async fn card(app: Application, (width, height): (u32, u32), image: &str) {
     let downloads = downloads(&app);
-    let page = open_at(&app, size, "/").await;
+    let shown: String = app
+        .visit("/blank")
+        .resize(width, height)
+        .navigate("/")
+        .assert_present("#layout-mode")
+        .script(&shown_image("#card"))
+        .await;
 
-    assert_eq!(shown_image(&page, "#card").await, image);
+    assert_eq!(shown, image);
     let cards: Vec<String> = downloads.all().into_iter().filter(|name| name.starts_with("card")).collect();
     assert_eq!(cards, [image], "the card images downloaded");
 }
@@ -40,37 +52,45 @@ cases!(card {
 
 #[laravel::test]
 async fn widening_the_window_swaps_the_hero(app: Application) {
-    let page = open_at(&app, PHONE, "/").await;
-    assert_eq!(shown_image(&page, "#hero-image").await, "hero-portrait.svg");
+    let page = app.visit("/blank");
+    let shown: String = page.resize(PHONE.0, PHONE.1).navigate("/").assert_present("#layout-mode").script(&shown_image("#hero-image")).await;
+    assert_eq!(shown, "hero-portrait.svg");
 
-    let page = page.resize(1280, 800).assert_script("document.getElementById('hero-image').currentSrc.endsWith('hero-wide.svg')", true).await;
-    assert_eq!(shown_image(&page, "#hero-image").await, "hero-wide.svg");
+    let shown: String = page
+        .resize(1280, 800)
+        .assert_script("document.getElementById('hero-image').currentSrc.endsWith('hero-wide.svg')", true)
+        .script(&shown_image("#hero-image"))
+        .await;
+    assert_eq!(shown, "hero-wide.svg");
 }
 
 #[laravel::test]
 async fn narrowing_the_window_swaps_the_hero(app: Application) {
-    let page = open_at(&app, DESKTOP, "/").await;
-    assert_eq!(shown_image(&page, "#hero-image").await, "hero-wide.svg");
+    let page = app.visit("/blank");
+    let shown: String = page.resize(DESKTOP.0, DESKTOP.1).navigate("/").assert_present("#layout-mode").script(&shown_image("#hero-image")).await;
+    assert_eq!(shown, "hero-wide.svg");
 
     page.resize(375, 667).assert_script("document.getElementById('hero-image').currentSrc.endsWith('hero-portrait.svg')", true).await;
 }
 
 #[laravel::test]
 async fn the_hero_always_has_its_alternative_text(app: Application) {
-    for size in [PHONE, TABLET, DESKTOP] {
-        open_at(&app, size, "/").await.assert_attribute("#hero-image", "alt", "The hut under the ridge").await;
+    for (width, height) in [PHONE, TABLET, DESKTOP] {
+        app.visit("/blank").resize(width, height).navigate("/").assert_present("#layout-mode").assert_attribute("#hero-image", "alt", "The hut under the ridge").await;
     }
 }
 
 #[laravel::test]
 async fn lazy_images_wait_until_they_are_near(app: Application) {
     let downloads = downloads(&app);
-    let page = open_at(&app, DESKTOP, "/").await;
-    let page = pause(page, 500).await;
+    let page = app.visit("/blank");
+    page.resize(DESKTOP.0, DESKTOP.1).navigate("/").assert_present("#layout-mode").await;
+    // Wait, so that an image that would download by itself has had the time to.
+    tokio::time::sleep(std::time::Duration::from_millis(500)).await;
     assert!(!downloads.all().iter().any(|name| name.starts_with("lazy")), "{:?}", downloads.all());
 
-    page.script("document.getElementById('lazy').scrollIntoView()").await;
-    page.assert_script("document.getElementById('lazy-3').complete && document.getElementById('lazy-3').naturalWidth", 400).await;
+    page.execute("document.getElementById('lazy').scrollIntoView()")
+        .assert_script("document.getElementById('lazy-3').complete && document.getElementById('lazy-3').naturalWidth", 400).await;
     // They load at once, in any order...
     let mut lazy: Vec<String> = downloads.all().into_iter().filter(|name| name.starts_with("lazy")).collect();
     lazy.sort();
@@ -79,15 +99,19 @@ async fn lazy_images_wait_until_they_are_near(app: Application) {
 
 #[laravel::test]
 async fn lazy_images_keep_their_space_before_they_load(app: Application) {
-    open_at(&app, PHONE, "/")
-        .await
+    app.visit("/blank")
+        .resize(PHONE.0, PHONE.1)
+        .navigate("/")
+        .assert_present("#layout-mode")
         .assert_script("document.getElementById('lazy-1').getBoundingClientRect().height > 0", true)
         .await;
 }
 
-async fn fits(app: Application, size: (u32, u32), url: &str) {
-    open_at(&app, size, url)
-        .await
+async fn fits(app: Application, (width, height): (u32, u32), url: &str) {
+    app.visit("/blank")
+        .resize(width, height)
+        .navigate(url)
+        .assert_present("#layout-mode")
         .assert_script("document.documentElement.scrollWidth <= window.innerWidth", true)
         .await;
 }

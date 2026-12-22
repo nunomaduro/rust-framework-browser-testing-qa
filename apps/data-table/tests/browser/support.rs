@@ -1,26 +1,20 @@
-pub use laravel::testing::Page;
 pub use laravel::testing::prelude::*;
 
-/// Seed the 37 orders, `A-1001` to `A-1037`, and open the table at `path`.
-pub async fn orders(app: &Application, path: &str) -> Page {
-    app::seed(37).await.expect("the orders should be seeded");
-    app.visit(path).await
+/// A script that returns the order numbers in the table, top to bottom.
+pub const NUMBERS: &str = "[...document.querySelectorAll('#orders tbody td[data-col=number]')].map((cell) => cell.textContent.trim())";
+
+/// A script that returns the `Content-Disposition` header and the CSV of the link at `selector`.
+/// The page fetches the link's `href`, since no step reads a file the browser saves.
+pub fn download_script(selector: &str) -> String {
+    format!(
+        "async () => {{ const response = await fetch(document.querySelector({selector:?}).href); return [response.headers.get('content-disposition'), await response.text()]; }}"
+    )
 }
 
-/// The order numbers in the table, top to bottom.
-pub async fn numbers(page: &Page) -> Vec<String> {
-    let value = page
-        .script("[...document.querySelectorAll('#orders tbody td[data-col=number]')].map((cell) => cell.textContent.trim())")
-        .await;
-    serde_json::from_value(value).expect("the numbers are strings")
-}
-
-/// The CSV that clicking `selector` downloads, which the browser saves as `orders.csv`.
-pub async fn download(page: &Page, selector: &str) -> String {
-    let file = page.download(selector).await;
-    assert_eq!(file.name, "orders.csv", "the export should download as orders.csv");
-    file.text()
-}
+/// A script that returns the name and the CSV of the file that "Download this page" builds. It
+/// catches the click on the link the page makes, so the browser saves nothing, and reads the
+/// link's `Blob`.
+pub const DOWNLOAD_PAGE: &str = "async () => { const click = HTMLAnchorElement.prototype.click; let link; HTMLAnchorElement.prototype.click = function () { link = this; }; try { document.getElementById('download-page').click(); } finally { HTMLAnchorElement.prototype.click = click; } return [link.download, await (await fetch(link.href)).text()]; }";
 
 /// The selector of the checkbox that selects order `number`.
 pub fn select_box(number: &str) -> String {

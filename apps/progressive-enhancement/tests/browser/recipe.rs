@@ -5,14 +5,19 @@ use crate::support::*;
 
 async fn likes(app: Application, mode: Mode, id: u64, title: &str) {
     let kitchen = kitchen(&app);
-    let page = mark(open(&app, mode, &format!("/recipes/{id}")).await).await;
-    let page = page
+    let page = match mode {
+        Script => app.visit(&format!("/recipes/{id}")),
+        Plain => app.visit(&format!("/recipes/{id}")).cookie("js", "off"),
+    };
+    page.assert_attribute(":is(html)", "data-enhanced", if mode == Script { "yes" } else { "no" })
+        .execute("window.marker = 'kept'")
         .click("#like")
         .assert_see_in("#likes", "1")
         .assert_see_in("#status", &format!("You liked {title}."))
         .assert_see_nothing_in("#error")
+        .assert_script("window.marker ?? 'gone'", if mode == Script { "kept" } else { "gone" })
+        .assert_path_is(&format!("/recipes/{id}"))
         .await;
-    assert_reloaded(page, mode).assert_path_is(&format!("/recipes/{id}")).await;
 
     assert_eq!(kitchen.recipe(id).unwrap().likes, 1);
 }
@@ -28,8 +33,11 @@ cases!(likes {
 
 async fn likes_three_times(app: Application, mode: Mode) {
     let kitchen = kitchen(&app);
-    open(&app, mode, "/recipes/2")
-        .await
+    let page = match mode {
+        Script => app.visit("/recipes/2"),
+        Plain => app.visit("/recipes/2").cookie("js", "off"),
+    };
+    page.assert_attribute(":is(html)", "data-enhanced", if mode == Script { "yes" } else { "no" })
         .click("#like")
         .assert_see_in("#likes", "1")
         .click("#like")
@@ -47,8 +55,11 @@ cases!(likes_three_times {
 });
 
 async fn likes_show_on_the_list(app: Application, mode: Mode) {
-    open(&app, mode, "/recipes/1")
-        .await
+    let page = match mode {
+        Script => app.visit("/recipes/1"),
+        Plain => app.visit("/recipes/1").cookie("js", "off"),
+    };
+    page.assert_attribute(":is(html)", "data-enhanced", if mode == Script { "yes" } else { "no" })
         .click("#like")
         .assert_see_in("#likes", "1")
         .click("All recipes")
@@ -65,8 +76,11 @@ cases!(likes_show_on_the_list {
 async fn a_failing_like(app: Application, mode: Mode) {
     let kitchen = kitchen(&app);
     kitchen.fail(true);
-    open(&app, mode, "/recipes/1")
-        .await
+    let page = match mode {
+        Script => app.visit("/recipes/1"),
+        Plain => app.visit("/recipes/1").cookie("js", "off"),
+    };
+    page.assert_attribute(":is(html)", "data-enhanced", if mode == Script { "yes" } else { "no" })
         .click("#like")
         .assert_see_in("#error", BUSY)
         .assert_see_in("#likes", "0")
@@ -85,7 +99,14 @@ cases!(a_failing_like {
 async fn recovers(app: Application, mode: Mode) {
     let kitchen = kitchen(&app);
     kitchen.fail(true);
-    let page = open(&app, mode, "/recipes/1").await.click("#like").assert_see_in("#error", BUSY).await;
+    let page = match mode {
+        Script => app.visit("/recipes/1"),
+        Plain => app.visit("/recipes/1").cookie("js", "off"),
+    };
+    page.assert_attribute(":is(html)", "data-enhanced", if mode == Script { "yes" } else { "no" })
+        .click("#like")
+        .assert_see_in("#error", BUSY)
+        .await;
     kitchen.fail(false);
 
     page.click("#like")
@@ -105,8 +126,8 @@ async fn a_like_shows_before_the_server_answers(app: Application) {
     let kitchen = kitchen(&app);
     kitchen.slow_down(1000);
 
-    open(&app, Script, "/recipes/1")
-        .await
+    app.visit("/recipes/1")
+        .assert_attribute(":is(html)", "data-enhanced", "yes")
         .click("#like")
         .assert_see_in("#likes", "1")
         .assert_attribute("#like", "aria-busy", "true")
@@ -124,8 +145,8 @@ async fn a_like_the_server_refuses_rolls_back(app: Application) {
     kitchen.slow_down(1000);
     kitchen.fail(true);
 
-    open(&app, Script, "/recipes/1")
-        .await
+    app.visit("/recipes/1")
+        .assert_attribute(":is(html)", "data-enhanced", "yes")
         .click("#like")
         .assert_see_in("#likes", "1")
         .assert_see_nothing_in("#error")
@@ -140,8 +161,9 @@ async fn without_a_script_a_slow_like_waits_for_the_server(app: Application) {
     let kitchen = kitchen(&app);
     kitchen.slow_down(500);
 
-    open(&app, Plain, "/recipes/1")
-        .await
+    app.visit("/recipes/1")
+        .cookie("js", "off")
+        .assert_attribute(":is(html)", "data-enhanced", "no")
         .click("#like")
         .assert_see_in("#likes", "1")
         .assert_see_in("#status", "You liked Tomato soup.")
@@ -150,8 +172,11 @@ async fn without_a_script_a_slow_like_waits_for_the_server(app: Application) {
 
 async fn saves(app: Application, mode: Mode) {
     let kitchen = kitchen(&app);
-    let page = open(&app, mode, "/recipes/4")
-        .await
+    let page = match mode {
+        Script => app.visit("/recipes/4"),
+        Plain => app.visit("/recipes/4").cookie("js", "off"),
+    };
+    page.assert_attribute(":is(html)", "data-enhanced", if mode == Script { "yes" } else { "no" })
         .assert_see_in("#save", "Save")
         .assert_aria_attribute("#save", "pressed", "false")
         .click("#save")
@@ -177,8 +202,11 @@ cases!(saves {
 async fn a_failing_save(app: Application, mode: Mode) {
     let kitchen = kitchen(&app);
     kitchen.fail(true);
-    open(&app, mode, "/recipes/4")
-        .await
+    let page = match mode {
+        Script => app.visit("/recipes/4"),
+        Plain => app.visit("/recipes/4").cookie("js", "off"),
+    };
+    page.assert_attribute(":is(html)", "data-enhanced", if mode == Script { "yes" } else { "no" })
         .click("#save")
         .assert_see_in("#error", BUSY)
         .assert_aria_attribute("#save", "pressed", "false")
@@ -199,8 +227,8 @@ async fn a_save_the_server_refuses_flips_back(app: Application) {
     kitchen.slow_down(1000);
     kitchen.fail(true);
 
-    open(&app, Script, "/recipes/4")
-        .await
+    app.visit("/recipes/4")
+        .assert_attribute(":is(html)", "data-enhanced", "yes")
         .click("#save")
         .assert_aria_attribute("#save", "pressed", "true")
         .assert_see_in("#save", "Saved")
@@ -210,8 +238,11 @@ async fn a_save_the_server_refuses_flips_back(app: Application) {
 }
 
 async fn saved_shows_on_the_list(app: Application, mode: Mode) {
-    open(&app, mode, "/recipes/1")
-        .await
+    let page = match mode {
+        Script => app.visit("/recipes/1"),
+        Plain => app.visit("/recipes/1").cookie("js", "off"),
+    };
+    page.assert_attribute(":is(html)", "data-enhanced", if mode == Script { "yes" } else { "no" })
         .click("#save")
         .assert_aria_attribute("#save", "pressed", "true")
         .click("All recipes")
@@ -229,8 +260,11 @@ async fn saved_on_arrival(app: Application, mode: Mode) {
     let kitchen = kitchen(&app);
     kitchen.toggle_saved(5).unwrap();
 
-    open(&app, mode, "/recipes/5")
-        .await
+    let page = match mode {
+        Script => app.visit("/recipes/5"),
+        Plain => app.visit("/recipes/5").cookie("js", "off"),
+    };
+    page.assert_attribute(":is(html)", "data-enhanced", if mode == Script { "yes" } else { "no" })
         .assert_see_in("#save", "Saved")
         .assert_aria_attribute("#save", "pressed", "true")
         .await;
@@ -243,8 +277,8 @@ cases!(saved_on_arrival {
 
 #[laravel::test]
 async fn a_missing_recipe_is_not_found(app: Application) {
-    open(&app, Script, "/")
-        .await
+    app.visit("/")
+        .assert_attribute(":is(html)", "data-enhanced", "yes")
         .assert_script("fetch('/recipes/99').then((response) => response.status)", 404)
         .assert_script("send('/recipes/99/like').then((response) => response.status)", 404)
         .assert_script("send('/recipes/99/save').then((response) => response.status)", 404)
@@ -256,8 +290,8 @@ async fn a_script_gets_json_back(app: Application) {
     let kitchen = kitchen(&app);
     kitchen.fail(true);
 
-    open(&app, Script, "/recipes/1")
-        .await
+    app.visit("/recipes/1")
+        .assert_attribute(":is(html)", "data-enhanced", "yes")
         .assert_script("send('/recipes/1/like').then(async (response) => [response.status, (await response.json()).message])", serde_json::json!([503, BUSY]))
         .await;
 }

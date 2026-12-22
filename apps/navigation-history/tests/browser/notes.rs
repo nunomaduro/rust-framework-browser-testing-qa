@@ -2,13 +2,12 @@ use crate::support::*;
 
 #[laravel::test]
 async fn there_are_no_notes_at_first(app: Application) {
-    app.visit("/notes").await.assert_see("Notes (0)").assert_count("#notes li", 0).await;
+    app.visit("/notes").assert_see("Notes (0)").assert_count("#notes li", 0).await;
 }
 
 #[laravel::test]
 async fn saving_redirects_to_the_list(app: Application) {
     app.visit("/notes")
-        .await
         .fill("text", "Buy milk")
         .press("Save note")
         .assert_path_is("/notes")
@@ -22,7 +21,6 @@ async fn saving_redirects_to_the_list(app: Application) {
 #[laravel::test]
 async fn refreshing_after_saving_doesnt_save_again(app: Application) {
     app.visit("/notes")
-        .await
         .fill("text", "Buy milk")
         .press("Save note")
         .refresh()
@@ -35,7 +33,6 @@ async fn refreshing_after_saving_doesnt_save_again(app: Application) {
 #[laravel::test]
 async fn back_after_saving_returns_to_the_form(app: Application) {
     app.visit("/notes")
-        .await
         .fill("text", "First")
         .press("Save note")
         .fill("text", "Second")
@@ -51,7 +48,6 @@ async fn back_after_saving_returns_to_the_form(app: Application) {
 /// A rejected note redirects back to the form with the error and the text.
 async fn rejects(app: Application, text: &str, message: &str) {
     app.visit("/notes")
-        .await
         .fill("text", text)
         .press("Save note")
         .assert_path_is("/notes")
@@ -70,7 +66,6 @@ cases!(rejects {
 #[laravel::test]
 async fn a_forty_character_note_is_saved(app: Application) {
     app.visit("/notes")
-        .await
         .fill("text", &"n".repeat(40))
         .press("Save note")
         .assert_see("Notes (1)")

@@ -6,8 +6,10 @@ use crate::support::*;
 async fn seats_left(app: Application, lang: &str, seats: u64, category: &str, text: &str) {
     hall(&app).set_seats_left(seats);
 
-    open_in(&app, lang, "/")
-        .await
+    app.visit(&format!("/?lang={lang}"))
+        .assert_attribute(":is(html)", "lang", lang)
+        .assert_path_is("/")
+        .assert_query_string_missing("lang")
         .assert_see_in("#seats-left", text)
         .assert_data_attribute("#seats-left", "plural", category)
         .assert_script(&format!("new Intl.PluralRules('{lang}').select({seats})"), category)
