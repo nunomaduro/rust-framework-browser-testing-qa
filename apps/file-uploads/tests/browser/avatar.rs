@@ -123,7 +123,7 @@ async fn the_stored_image_downloads_from_its_url(app: Application) {
         .visit("/avatar")
         .attach("avatar", fixture("photo.jpg"))
         .press("Save avatar")
-        .assert_visible("#current")
+        .assert_visible("#current").await
         .script("fetch(document.getElementById('current').src).then(async (r) => [r.status, r.headers.get('content-type'), (await r.arrayBuffer()).byteLength])")
         .await;
 

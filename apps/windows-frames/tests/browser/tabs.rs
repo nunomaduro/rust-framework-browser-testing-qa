@@ -226,7 +226,7 @@ async fn the_next_test_starts_in_one_fresh_tab(app: Application) {
 }
 
 async fn link_target(app: Application, link: &str, target: Option<&str>, rel: Option<&str>) {
-    let page = app.visit("/");
+    let page = app.visit("/").await;
 
     assert_eq!(page.attribute(link, "target").await.as_deref(), target);
     assert_eq!(page.attribute(link, "rel").await.as_deref(), rel);

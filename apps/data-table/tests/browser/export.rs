@@ -12,7 +12,7 @@ fn lines(csv: &str) -> Vec<&str> {
 #[laravel::test]
 async fn the_export_has_every_order_and_column(app: Application) {
     app::seed(37).await.expect("the orders should be seeded");
-    let page = app.visit("/orders");
+    let page = app.visit("/orders").await;
     let (disposition, csv): (String, String) = page.script(&download_script("#download")).await;
     assert_eq!(disposition, "attachment; filename=\"orders.csv\"", "the export should download as orders.csv");
     let lines = lines(&csv);
@@ -26,8 +26,10 @@ async fn the_export_has_every_order_and_column(app: Application) {
 #[laravel::test]
 async fn the_export_follows_the_sort(app: Application) {
     app::seed(37).await.expect("the orders should be seeded");
-    let page = app.visit("/orders");
-    page.click("#orders th[data-col=total] a").click("#orders th[data-col=total] a").await;
+    let page = app.visit("/orders")
+        .click("#orders th[data-col=total] a")
+        .click("#orders th[data-col=total] a")
+        .await;
     let (disposition, csv): (String, String) = page.script(&download_script("#download")).await;
     assert_eq!(disposition, "attachment; filename=\"orders.csv\"", "the export should download as orders.csv");
 
@@ -37,8 +39,11 @@ async fn the_export_follows_the_sort(app: Application) {
 #[laravel::test]
 async fn the_export_follows_the_filters(app: Application) {
     app::seed(37).await.expect("the orders should be seeded");
-    let page = app.visit("/orders");
-    page.select("status", "pending").fill("q", "Ada").press("Search").await;
+    let page = app.visit("/orders")
+        .select("status", "pending")
+        .fill("q", "Ada")
+        .press("Search")
+        .await;
     let (disposition, csv): (String, String) = page.script(&download_script("#download")).await;
     assert_eq!(disposition, "attachment; filename=\"orders.csv\"", "the export should download as orders.csv");
 
@@ -48,8 +53,11 @@ async fn the_export_follows_the_filters(app: Application) {
 #[laravel::test]
 async fn the_export_drops_hidden_columns(app: Application) {
     app::seed(37).await.expect("the orders should be seeded");
-    let page = app.visit("/orders");
-    page.press("Columns").uncheck("col-email").uncheck("col-placed_on").await;
+    let page = app.visit("/orders")
+        .press("Columns")
+        .uncheck("col-email")
+        .uncheck("col-placed_on")
+        .await;
     let (disposition, csv): (String, String) = page.script(&download_script("#download")).await;
     assert_eq!(disposition, "attachment; filename=\"orders.csv\"", "the export should download as orders.csv");
 
@@ -73,8 +81,10 @@ async fn the_link_names_the_columns_only_when_some_are_hidden(app: Application) 
 #[laravel::test]
 async fn exporting_the_selection(app: Application) {
     app::seed(37).await.expect("the orders should be seeded");
-    let page = app.visit("/orders");
-    page.check(&select_box("A-1002")).check(&select_box("A-1005")).await;
+    let page = app.visit("/orders")
+        .check(&select_box("A-1002"))
+        .check(&select_box("A-1005"))
+        .await;
     let (disposition, csv): (String, String) = page.script(&download_script("#export-selected")).await;
     assert_eq!(disposition, "attachment; filename=\"orders.csv\"", "the export should download as orders.csv");
 
@@ -86,8 +96,8 @@ async fn exporting_the_selection(app: Application) {
 #[laravel::test]
 async fn an_edited_name_with_a_comma_is_quoted(app: Application) {
     app::seed(37).await.expect("the orders should be seeded");
-    let page = app.visit("/orders");
-    page.click("[data-test=row-A-1001] .cell-edit")
+    let page = app.visit("/orders")
+        .click("[data-test=row-A-1001] .cell-edit")
         .fill("edit-customer", "Knuth, \"Don\"")
         .keys("edit-customer", "Enter")
         .assert_see_in("#toast", "Saved")
@@ -101,7 +111,7 @@ async fn an_edited_name_with_a_comma_is_quoted(app: Application) {
 #[laravel::test]
 async fn an_empty_export_has_only_the_headings(app: Application) {
     app::seed(37).await.expect("the orders should be seeded");
-    let page = app.visit("/orders?q=nobody");
+    let page = app.visit("/orders?q=nobody").await;
     let (disposition, csv): (String, String) = page.script(&download_script("#download")).await;
     assert_eq!(disposition, "attachment; filename=\"orders.csv\"", "the export should download as orders.csv");
 
@@ -126,8 +136,7 @@ async fn clicking_download_is_as_quick_as_any_click(app: Application) {
 #[laravel::test]
 async fn a_click_after_exporting_everything_is_quick(app: Application) {
     app::seed(37).await.expect("the orders should be seeded");
-    let page = app.visit("/orders");
-    page.click("Export everything").await;
+    let page = app.visit("/orders").click("Export everything").await;
     let started = Instant::now();
     page.press("Columns").await;
 
@@ -148,7 +157,7 @@ async fn the_download_link_names_the_file(app: Application) {
 #[laravel::test]
 async fn downloading_the_page_saves_its_rows_as_shown(app: Application) {
     app::seed(37).await.expect("the orders should be seeded");
-    let page = app.visit("/orders");
+    let page = app.visit("/orders").await;
     let (name, csv): (String, String) = page.script(DOWNLOAD_PAGE).await;
 
     assert_eq!(name, "orders-page-1.csv");
@@ -163,8 +172,10 @@ async fn downloading_the_page_saves_its_rows_as_shown(app: Application) {
 #[laravel::test]
 async fn downloading_the_second_page_names_it(app: Application) {
     app::seed(37).await.expect("the orders should be seeded");
-    let page = app.visit("/orders");
-    page.click("#pager a[rel=next]").assert_see_in("#page-info", "Page 2").await;
+    let page = app.visit("/orders")
+        .click("#pager a[rel=next]")
+        .assert_see_in("#page-info", "Page 2")
+        .await;
     let (name, csv): (String, String) = page.script(DOWNLOAD_PAGE).await;
 
     assert_eq!(name, "orders-page-2.csv");
@@ -174,8 +185,8 @@ async fn downloading_the_second_page_names_it(app: Application) {
 #[laravel::test]
 async fn the_page_download_keeps_hidden_columns_out_and_status_edits_in(app: Application) {
     app::seed(37).await.expect("the orders should be seeded");
-    let page = app.visit("/orders");
-    page.press("Columns")
+    let page = app.visit("/orders")
+        .press("Columns")
         .uncheck("col-email")
         .select("[data-test=row-A-1001] .status-select", "shipped")
         .await;
@@ -191,8 +202,8 @@ async fn the_page_download_keeps_hidden_columns_out_and_status_edits_in(app: App
 #[laravel::test]
 async fn a_page_download_quotes_a_name_with_a_comma(app: Application) {
     app::seed(37).await.expect("the orders should be seeded");
-    let page = app.visit("/orders");
-    page.click("[data-test=row-A-1001] .cell-edit")
+    let page = app.visit("/orders")
+        .click("[data-test=row-A-1001] .cell-edit")
         .fill("edit-customer", "Knuth, \"Don\"")
         .keys("edit-customer", "Enter")
         .assert_see_in("#toast", "Saved")

@@ -25,8 +25,8 @@ async fn registering_sends_one_link_and_shows_the_notice(app: Application) {
 async fn the_button_in_the_email_verifies_the_address(app: Application) {
     let mail = mail::fake();
 
-    let page = app.visit("/register");
-    page.fill("name", "Ada")
+    let page = app.visit("/register")
+        .fill("name", "Ada")
         .fill("email", "ada@example.com")
         .fill("password", "correct-horse")
         .fill("password_confirmation", "correct-horse")
@@ -46,8 +46,8 @@ async fn the_button_in_the_email_verifies_the_address(app: Application) {
 async fn the_link_in_the_emails_small_print_verifies_too(app: Application) {
     let mail = mail::fake();
 
-    let page = app.visit("/register");
-    page.fill("name", "Ada")
+    let page = app.visit("/register")
+        .fill("name", "Ada")
         .fill("email", "ada@example.com")
         .fill("password", "correct-horse")
         .fill("password_confirmation", "correct-horse")
@@ -65,8 +65,8 @@ async fn the_link_in_the_emails_small_print_verifies_too(app: Application) {
 async fn the_link_starts_with_the_test_servers_origin(app: Application) {
     let mail = mail::fake();
 
-    let page = app.visit("/register");
-    page.fill("name", "Ada")
+    let page = app.visit("/register")
+        .fill("name", "Ada")
         .fill("email", "ada@example.com")
         .fill("password", "correct-horse")
         .fill("password_confirmation", "correct-horse")
@@ -84,8 +84,8 @@ async fn the_link_starts_with_the_test_servers_origin(app: Application) {
 async fn opening_the_link_twice_verifies_once(app: Application) {
     let mail = mail::fake();
 
-    let page = app.visit("/register");
-    page.fill("name", "Ada")
+    let page = app.visit("/register")
+        .fill("name", "Ada")
         .fill("email", "ada@example.com")
         .fill("password", "correct-horse")
         .fill("password_confirmation", "correct-horse")
@@ -103,8 +103,8 @@ async fn opening_the_link_twice_verifies_once(app: Application) {
 async fn link_at(app: Application, minutes: i64, verified: bool) {
     let mail = mail::fake();
 
-    let page = app.visit("/register");
-    page.fill("name", "Ada")
+    let page = app.visit("/register")
+        .fill("name", "Ada")
         .fill("email", "ada@example.com")
         .fill("password", "correct-horse")
         .fill("password_confirmation", "correct-horse")
@@ -133,8 +133,8 @@ cases!(link_at {
 async fn a_day_later_the_session_has_ended_as_well(app: Application) {
     let mail = mail::fake();
 
-    let page = app.visit("/register");
-    page.fill("name", "Ada")
+    let page = app.visit("/register")
+        .fill("name", "Ada")
         .fill("email", "ada@example.com")
         .fill("password", "correct-horse")
         .fill("password_confirmation", "correct-horse")
@@ -156,8 +156,8 @@ async fn a_day_later_the_session_has_ended_as_well(app: Application) {
 async fn opening_the_link_seven_times_in_a_minute_is_throttled(app: Application) {
     let mail = mail::fake();
 
-    let page = app.visit("/register");
-    page.fill("name", "Ada")
+    let page = app.visit("/register")
+        .fill("name", "Ada")
         .fill("email", "ada@example.com")
         .fill("password", "correct-horse")
         .fill("password_confirmation", "correct-horse")
@@ -173,8 +173,8 @@ async fn opening_the_link_seven_times_in_a_minute_is_throttled(app: Application)
 async fn broken(app: Application, tamper: fn(&str) -> String, message: &str) {
     let mail = mail::fake();
 
-    let page = app.visit("/register");
-    page.fill("name", "Ada")
+    let page = app.visit("/register")
+        .fill("name", "Ada")
         .fill("email", "ada@example.com")
         .fill("password", "correct-horse")
         .fill("password_confirmation", "correct-horse")
@@ -201,8 +201,8 @@ async fn another_users_link_is_refused(app: Application) {
     let mail = mail::fake();
     let bob = user("Bob", "bob@example.com", false).await;
 
-    let page = app.visit("/register");
-    page.fill("name", "Ada")
+    let page = app.visit("/register")
+        .fill("name", "Ada")
         .fill("email", "ada@example.com")
         .fill("password", "correct-horse")
         .fill("password_confirmation", "correct-horse")
@@ -221,8 +221,8 @@ async fn another_users_link_is_refused(app: Application) {
 async fn a_guest_signs_in_and_returns_to_the_link(app: Application) {
     let mail = mail::fake();
 
-    let page = app.visit("/register");
-    page.fill("name", "Ada")
+    let page = app.visit("/register")
+        .fill("name", "Ada")
         .fill("email", "ada@example.com")
         .fill("password", "correct-horse")
         .fill("password_confirmation", "correct-horse")
@@ -262,8 +262,8 @@ async fn resending_sends_a_second_link(app: Application) {
 async fn the_first_link_still_works_after_a_resend(app: Application) {
     let mail = mail::fake();
 
-    let page = app.visit("/register");
-    page.fill("name", "Ada")
+    let page = app.visit("/register")
+        .fill("name", "Ada")
         .fill("email", "ada@example.com")
         .fill("password", "correct-horse")
         .fill("password_confirmation", "correct-horse")
@@ -299,8 +299,8 @@ async fn a_third_resend_within_a_minute_is_throttled(app: Application) {
 async fn the_throttle_lets_go_after_a_minute(app: Application) {
     let mail = mail::fake();
 
-    let page = app.visit("/register");
-    page.fill("name", "Ada")
+    let page = app.visit("/register")
+        .fill("name", "Ada")
         .fill("email", "ada@example.com")
         .fill("password", "correct-horse")
         .fill("password_confirmation", "correct-horse")
@@ -346,8 +346,8 @@ async fn a_verified_user_who_resends_gets_no_email(app: Application) {
 async fn gated(app: Application, path: &str, heading: &str) {
     let mail = mail::fake();
 
-    let page = app.visit("/register");
-    page.fill("name", "Ada")
+    let page = app.visit("/register")
+        .fill("name", "Ada")
         .fill("email", "ada@example.com")
         .fill("password", "correct-horse")
         .fill("password_confirmation", "correct-horse")
@@ -422,8 +422,9 @@ async fn the_new_address_verifies_with_its_own_link(app: Application) {
     let mail = mail::fake();
     let ada = user("Ada", "ada@example.com", true).await;
 
-    let page = app.visit("/settings/email").acting_as(&ada);
-    page.fill("email", "ada@new.example.com")
+    let page = app.visit("/settings/email")
+        .acting_as(&ada)
+        .fill("email", "ada@new.example.com")
         .press("Change email")
         .await;
     page.navigate(&verification_link(&mail))
@@ -436,8 +437,8 @@ async fn the_new_address_verifies_with_its_own_link(app: Application) {
 async fn a_link_to_the_old_address_stops_working(app: Application) {
     let mail = mail::fake();
 
-    let page = app.visit("/register");
-    page.fill("name", "Ada")
+    let page = app.visit("/register")
+        .fill("name", "Ada")
         .fill("email", "ada@example.com")
         .fill("password", "correct-horse")
         .fill("password_confirmation", "correct-horse")

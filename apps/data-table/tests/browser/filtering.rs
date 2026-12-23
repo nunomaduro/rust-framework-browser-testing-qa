@@ -4,8 +4,8 @@ use crate::support::*;
 
 async fn searching(app: Application, q: &str, expected: &[&str]) {
     app::seed(37).await.expect("the orders should be seeded");
-    let page = app.visit("/orders");
-    page.fill("q", q)
+    let page = app.visit("/orders")
+        .fill("q", q)
         .press("Search")
         .assert_query_string_has("q", q)
         .assert_value("q", q)
@@ -50,8 +50,8 @@ async fn a_search_with_punctuation_round_trips(app: Application) {
 
 async fn by_status(app: Application, status: &str, count: usize, first: &str) {
     app::seed(37).await.expect("the orders should be seeded");
-    let page = app.visit("/orders");
-    page.select("status", status)
+    let page = app.visit("/orders")
+        .select("status", status)
         .assert_query_string_has("status", status)
         .assert_selected("status", status)
         .assert_see_in("#count", &format!("{count} orders"))
@@ -81,8 +81,8 @@ async fn any_status_clears_the_filter(app: Application) {
 #[laravel::test]
 async fn search_and_status_combine(app: Application) {
     app::seed(37).await.expect("the orders should be seeded");
-    let page = app.visit("/orders?status=paid");
-    page.fill("q", "Knuth")
+    let page = app.visit("/orders?status=paid")
+        .fill("q", "Knuth")
         .press("Search")
         .await;
 
@@ -108,8 +108,8 @@ cases!(pages {
 #[laravel::test]
 async fn the_last_page_holds_the_rest(app: Application) {
     app::seed(37).await.expect("the orders should be seeded");
-    let page = app.visit("/orders");
-    page.click("Next")
+    let page = app.visit("/orders")
+        .click("Next")
         .click("Next")
         .click("Next")
         .assert_see_in("#page-info", "Page 4 of 4")

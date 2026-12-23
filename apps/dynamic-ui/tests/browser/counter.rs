@@ -2,7 +2,7 @@ use crate::support::*;
 
 /// Clicking + and − moves the count, within ten either way.
 async fn counts(app: Application, increments: usize, decrements: usize, expected: i32) {
-    let page = app.visit("/counter");
+    let page = app.visit("/counter").await;
     for _ in 0..increments {
         page.click("#increment").await;
     }
@@ -26,7 +26,7 @@ cases!(counts {
 
 #[laravel::test]
 async fn the_increment_button_disables_at_the_limit(app: Application) {
-    let page = app.visit("/counter");
+    let page = app.visit("/counter").await;
     for _ in 0..10 {
         page.press("#increment").await;
     }
@@ -84,8 +84,10 @@ async fn the_count_is_lost_on_reload(app: Application) {
 
 #[laravel::test]
 async fn reading_the_count_with_text(app: Application) {
-    let page = app.visit("/counter");
-    page.press("#increment").press("#increment").await;
+    let page = app.visit("/counter")
+        .press("#increment")
+        .press("#increment")
+        .await;
 
     assert_eq!(page.text("#count").await, "2");
 }

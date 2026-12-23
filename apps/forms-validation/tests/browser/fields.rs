@@ -145,7 +145,7 @@ async fn focus_follows_clicks(app: Application) {
 
 #[laravel::test]
 async fn reading_values_with_getters(app: Application) {
-    let page = app.visit("/fields");
+    let page = app.visit("/fields").await;
 
     assert_eq!(page.value("enabled").await, "on");
     assert_eq!(page.value("size").await, "m");

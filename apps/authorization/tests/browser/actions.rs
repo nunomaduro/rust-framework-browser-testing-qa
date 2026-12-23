@@ -22,8 +22,8 @@ async fn an_author_publishes_a_draft(app: Application) {
 async fn a_published_draft_shows_to_a_viewer(app: Application) {
     let world = world().await;
 
-    app.visit("/docs/3").acting_as(&world.eddie).click("@publish-3").await;
-    app.visit("/docs")
+    let page = app.visit("/docs/3").acting_as(&world.eddie).click("@publish-3").await;
+    page.navigate("/docs")
         .press("Sign out")
         .navigate("/login")
         .fill("email", "vic@example.com")
@@ -67,8 +67,10 @@ async fn a_lock_takes_the_edit_button_from_the_author(app: Application) {
     let world = world().await;
     let mut doc = world.doc(2);
 
-    let page = app.visit("/docs").acting_as(&world.eddie);
-    page.assert_visible("@edit-2").await;
+    let page = app.visit("/docs")
+        .acting_as(&world.eddie)
+        .assert_visible("@edit-2")
+        .await;
     update!(doc { locked: true }).await.expect("the document should lock");
     page.refresh().assert_not_present("@edit-2").assert_see_in("@doc-2", "(locked)").await;
 }
@@ -176,8 +178,11 @@ async fn a_full_team_may_not_add_a_document(app: Application) {
 async fn a_team_that_fills_up_while_the_form_is_open_is_refused(app: Application) {
     let world = world().await;
 
-    let page = app.visit("/docs/create").acting_as(&world.eddie);
-    page.fill("title", "One too many").fill("body", "...").await;
+    let page = app.visit("/docs/create")
+        .acting_as(&world.eddie)
+        .fill("title", "One too many")
+        .fill("body", "...")
+        .await;
     let mut acme = Team::find(world.acme.id).await.expect("the team should load").expect("the team exists");
     update!(acme { doc_limit: 5 }).await.expect("the limit should change");
     page.press("Save")
@@ -190,8 +195,10 @@ async fn a_lock_while_the_form_is_open_refuses_the_save(app: Application) {
     let world = world().await;
     let mut doc = world.doc(2);
 
-    let page = app.visit("/docs/2/edit").acting_as(&world.eddie);
-    page.fill("title", "Too late").await;
+    let page = app.visit("/docs/2/edit")
+        .acting_as(&world.eddie)
+        .fill("title", "Too late")
+        .await;
     update!(doc { locked: true }).await.expect("the document should lock");
     page.press("Save")
         .assert_see_in("#status", "403")
@@ -206,8 +213,9 @@ async fn a_demotion_while_the_form_is_open_refuses_the_draft(app: Application) {
     let world = world().await;
     let mut eddie = world.eddie.clone();
 
-    let page = app.visit("/docs/create").acting_as(&world.eddie);
-    page.fill("title", "Sneaky")
+    let page = app.visit("/docs/create")
+        .acting_as(&world.eddie)
+        .fill("title", "Sneaky")
         .fill("body", "...")
         .await;
     update!(eddie { role: "viewer" }).await.expect("the role should change");
@@ -288,8 +296,10 @@ async fn quick_publish_after_a_suspension_is_refused(app: Application) {
     let world = world().await;
     let mut eddie = world.eddie.clone();
 
-    let page = app.visit("/docs/3").acting_as(&world.eddie);
-    page.assert_visible("#quick-publish").await;
+    let page = app.visit("/docs/3")
+        .acting_as(&world.eddie)
+        .assert_visible("#quick-publish")
+        .await;
     update!(eddie { suspended: true }).await.expect("the user should be suspended");
     page.click("Quick publish")
         .assert_see_in("#quick-result", "403: This action is unauthorized.")

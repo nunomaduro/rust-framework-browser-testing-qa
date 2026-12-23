@@ -4,8 +4,11 @@
 use crate::support::*;
 
 async fn tab_bar(app: Application, (width, height): (u32, u32), phone: bool) {
-    let page = app.visit("/blank");
-    page.resize(width, height).navigate("/").assert_present("#layout-mode").await;
+    let page = app.visit("/blank")
+        .resize(width, height)
+        .navigate("/")
+        .assert_present("#layout-mode")
+        .await;
     if phone {
         page.assert_visible("#tabbar").assert_missing("#top-nav").await;
     } else {

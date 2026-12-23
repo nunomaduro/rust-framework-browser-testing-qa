@@ -11,7 +11,7 @@ async fn each_test_starts_with_empty_storage(app: Application) {
 
 /// Added todos show in order, and count as left.
 async fn adds(app: Application, todos: &[&str]) {
-    let page = app.visit("/todos");
+    let page = app.visit("/todos").await;
     for todo in todos {
         page.fill("new-todo", todo).press("Add").await;
     }
@@ -109,8 +109,10 @@ async fn todos_are_stored_as_json(app: Application) {
         done: bool,
     }
 
-    let page = app.visit("/todos");
-    page.fill("new-todo", "Stored").press("Add").await;
+    let page = app.visit("/todos")
+        .fill("new-todo", "Stored")
+        .press("Add")
+        .await;
     let stored: Vec<Todo> = page.script("JSON.parse(localStorage.getItem('todos'))").await;
 
     assert_eq!(stored, [Todo { text: "Stored".to_owned(), done: false }]);

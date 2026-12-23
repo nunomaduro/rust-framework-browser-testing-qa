@@ -122,8 +122,10 @@ async fn a_demoted_admin_loses_the_admin_area_on_the_next_page(app: Application)
     let world = world().await;
     let mut ada = world.ada.clone();
 
-    let page = app.visit("/admin").acting_as(&world.ada);
-    page.assert_see("Admin area").await;
+    let page = app.visit("/admin")
+        .acting_as(&world.ada)
+        .assert_see("Admin area")
+        .await;
     update!(ada { role: "editor" }).await.expect("the role should change");
     page.click("Manage users")
         .assert_see_in("#status", "403")

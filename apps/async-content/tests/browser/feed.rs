@@ -80,7 +80,7 @@ async fn a_refresh_starts_the_feed_over(app: Application) {
 
 #[laravel::test]
 async fn the_text_getter_waits_for_the_items(app: Application) {
-    let first = app.visit("/feed?ms=1000").text("#items li").await;
+    let first = app.visit("/feed?ms=1000").await.text("#items li").await;
 
     assert_eq!(first, "Item 1");
 }

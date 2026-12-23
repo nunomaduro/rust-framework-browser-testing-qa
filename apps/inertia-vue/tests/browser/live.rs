@@ -9,8 +9,7 @@ fn polls(journal: &Journal) -> u64 {
 #[laravel::test]
 async fn polling_shows_the_servers_count(app: Application) {
     let journal = journal(&app);
-    let page = app.visit("/live");
-    page.assert_see_in("#visitors", "0 visitors").await;
+    let page = app.visit("/live").assert_see_in("#visitors", "0 visitors").await;
     journal.state().visitors = 7;
     page.assert_see_in("#visitors", "7 visitors").await;
     journal.state().visitors = 12;
@@ -21,8 +20,10 @@ async fn polling_shows_the_servers_count(app: Application) {
 #[laravel::test]
 async fn polling_keeps_the_layout_and_the_document(app: Application) {
     let journal = journal(&app);
-    let page = app.visit("/live");
-    page.execute("window.marker = 'kept'").type_in_slowly("scratch", "typing while polling").await;
+    let page = app.visit("/live")
+        .execute("window.marker = 'kept'")
+        .type_in_slowly("scratch", "typing while polling")
+        .await;
     journal.state().visitors = 3;
 
     page.assert_see_in("#visitors", "3 visitors")
@@ -36,8 +37,10 @@ async fn polling_keeps_the_layout_and_the_document(app: Application) {
 #[laravel::test]
 async fn pausing_stops_the_updates_until_resumed(app: Application) {
     let journal = journal(&app);
-    let page = app.visit("/live");
-    page.press("Pause updates").assert_see_in("#toggle-polling", "Resume updates").await;
+    let page = app.visit("/live")
+        .press("Pause updates")
+        .assert_see_in("#toggle-polling", "Resume updates")
+        .await;
     journal.state().visitors = 9;
 
     // Wait, so that a poll that would change the count has had the time to.

@@ -9,8 +9,11 @@ async fn the_carousel_starts_on_the_first_slide(app: Application) {
 }
 
 async fn next(app: Application, (width, height): (u32, u32), presses: usize, status: &str) {
-    let page = app.visit("/blank");
-    page.resize(width, height).navigate("/").assert_present("#layout-mode").await;
+    let page = app.visit("/blank")
+        .resize(width, height)
+        .navigate("/")
+        .assert_present("#layout-mode")
+        .await;
     for _ in 0..presses {
         page.press("Next").await;
     }
@@ -44,7 +47,7 @@ async fn slides_in_view(app: Application, (width, height): (u32, u32), visible: 
         .visit("/blank")
         .resize(width, height)
         .navigate("/")
-        .assert_present("#layout-mode")
+        .assert_present("#layout-mode").await
         .script(
             "(() => { const view = document.getElementById('slides').getBoundingClientRect(); \
              return [...document.querySelectorAll('.slide')].filter((slide) => { const box = slide.getBoundingClientRect(); \
@@ -162,7 +165,7 @@ async fn with_motion_on_autoplay_is_offered(app: Application) {
 }
 
 async fn transitions(app: Application, reduce: bool, duration: &str) {
-    let page = app.visit("/blank");
+    let page = app.visit("/blank").await;
     if reduce {
         page.resize(PHONE.0, PHONE.1)
             .navigate("/settings")
@@ -184,7 +187,7 @@ cases!(transitions {
 });
 
 async fn scrolling(app: Application, reduce: bool, behavior: &str) {
-    let page = app.visit("/blank");
+    let page = app.visit("/blank").await;
     if reduce {
         page.resize(PHONE.0, PHONE.1)
             .navigate("/settings")

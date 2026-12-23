@@ -2,8 +2,8 @@ use crate::support::*;
 
 /// Each event of the stream lands on the page, in order, then the stream finishes.
 async fn receives(app: Application, count: usize) {
-    let page = app.visit(&format!("/stream?count={count}"));
-    page.assert_see_in("#state", "Finished")
+    let page = app.visit(&format!("/stream?count={count}"))
+        .assert_see_in("#state", "Finished")
         .assert_count("#updates li", count)
         .assert_see_in("#count", &count.to_string())
         .await;

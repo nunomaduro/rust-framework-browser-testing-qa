@@ -118,7 +118,7 @@ cases!(bookmarks {
 
 #[laravel::test]
 async fn the_layout_shows_on_every_page(app: Application) {
-    let page = app.visit("/");
+    let page = app.visit("/").await;
     for path in ["/entries/5", "/entries/create", "/settings", "/live"] {
         page.navigate(path).assert_present("#sidebar").assert_present("#scratch").await;
     }

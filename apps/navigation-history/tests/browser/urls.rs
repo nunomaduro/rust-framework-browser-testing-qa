@@ -17,7 +17,7 @@ async fn the_url_leaves_out_the_query_and_fragment(app: Application) {
 
 #[laravel::test]
 async fn the_scheme_host_and_port(app: Application) {
-    let page = app.visit("/");
+    let page = app.visit("/").await;
     let port: u16 = page.script("Number(location.port)").await;
 
     page.assert_scheme_is("http")
@@ -69,7 +69,7 @@ async fn visiting_the_app_url_reaches_the_test_server(app: Application) {
 
 #[laravel::test]
 async fn the_url_getter_has_the_whole_url(app: Application) {
-    let url = app.visit("/search?q=fig#results").url().await;
+    let url = app.visit("/search?q=fig#results").await.url().await;
 
     assert!(url.starts_with("http://127.0.0.1:"), "unexpected URL {url}");
     assert!(url.ends_with("/search?q=fig#results"), "unexpected URL {url}");

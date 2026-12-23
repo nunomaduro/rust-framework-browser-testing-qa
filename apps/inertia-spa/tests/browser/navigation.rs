@@ -116,8 +116,8 @@ async fn forward_returns_to_the_next_page(app: Application) {
 
 /// Going back `steps` pages lands on the page visited that many links earlier.
 async fn goes_back(app: Application, steps: usize, path: &str) {
-    let page = app.visit("/");
-    page.click("Tasks")
+    let page = app.visit("/")
+        .click("Tasks")
         .click("New task")
         .click("About")
         .assert_path_is("/about")
@@ -151,6 +151,7 @@ async fn refreshing_a_client_side_url_loads_it_fresh(app: Application) {
     app.visit("/")
         .execute("window.marker = 'kept'")
         .click("About")
+        .assert_path_is("/about")
         .assert_script("window.marker", "kept")
         .refresh()
         .assert_path_is("/about")
@@ -182,7 +183,7 @@ async fn hovering_a_prefetch_link_then_clicking_it(app: Application) {
 
 #[laravel::test]
 async fn the_page_object_names_the_component(app: Application) {
-    let page = app.visit("/tasks");
+    let page = app.visit("/tasks").await;
     let component: String = page.script("JSON.parse(document.querySelector('script[data-page]').textContent).component").await;
 
     assert_eq!(component, "Tasks/Index");

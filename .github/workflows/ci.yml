@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       latest:
-        description: Test against the latest commit of the framework's browser-testing branch
+        description: Test against the latest commit of the framework's browser-testing-native branch
         type: boolean
         default: false
 
@@ -56,17 +56,17 @@ jobs:
         with:
           node-version: 24
 
-      - name: Install agent-browser and Chrome headless shell
+      # The second command only adds the system libraries that Chrome needs, which takes root.
+      - name: Install Chrome headless shell
         run: |
-          npm i -g agent-browser@0.45.1
-          agent-browser install --with-deps
-          npx --yes @puppeteer/browsers@3.3.3 install chrome-headless-shell@159.0.8154.112 --path ~/.agent-browser/browsers
+          npx --yes @puppeteer/browsers@3.3.3 install chrome-headless-shell@159.0.8154.112 --path ~/.laravel/browsers
+          sudo env "PATH=$PATH" npx --yes @puppeteer/browsers@3.3.3 install chrome-headless-shell@159.0.8154.112 --path ~/.laravel/browsers --install-deps
 
       - name: Use the latest framework commit
         if: github.event_name == 'schedule' || inputs.latest
         working-directory: ${{ matrix.app }}
         run: |
-          sed -i -E 's#(laravel-rust = \{ git = "[^"]+", )rev = "[^"]+"#\1branch = "browser-testing"#' Cargo.toml
+          sed -i -E 's#(laravel-rust = \{ git = "[^"]+", )rev = "[^"]+"#\1branch = "browser-testing-native"#' Cargo.toml
           cargo update -p laravel-rust
           grep 'laravel-rust' Cargo.toml
 
@@ -88,6 +88,6 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: screenshots-${{ strategy.job-index }}
-          path: ~/.agent-browser/laravel-rust-browsers/screenshots
+          path: ~/.laravel/browser-tests/screenshots
           include-hidden-files: true
           if-no-files-found: ignore

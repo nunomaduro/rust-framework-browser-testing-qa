@@ -2,8 +2,10 @@ use crate::support::*;
 
 /// The layout follows the viewport's width.
 async fn layout(app: Application, width: u32, height: u32, wide: bool) {
-    let page = app.visit("/responsive");
-    page.resize(width, height).assert_see_in("#size", &format!("{width}x{height}")).await;
+    let page = app.visit("/responsive")
+        .resize(width, height)
+        .assert_see_in("#size", &format!("{width}x{height}"))
+        .await;
     if wide {
         page.assert_visible("#wide").assert_missing("#narrow").assert_missing("#hamburger").await;
     } else {
@@ -69,7 +71,7 @@ async fn the_viewport_size_survives_a_reload(app: Application) {
 
 #[laravel::test]
 async fn each_test_starts_with_the_default_viewport(app: Application) {
-    let page = app.visit("/responsive");
+    let page = app.visit("/responsive").await;
     let width: u64 = page.script("innerWidth").await;
 
     assert!(width > 600, "the default viewport is {width} wide");

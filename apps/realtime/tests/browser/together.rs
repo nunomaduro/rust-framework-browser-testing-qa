@@ -6,14 +6,14 @@ use crate::support::*;
 #[laravel::test]
 async fn each_sees_the_other_online(app: Application) {
     let pair = pair(&app).await;
-    let ada = app.visit("/");
-    ada.fill("name", "Ada")
+    let ada = app.visit("/")
+        .fill("name", "Ada")
         .press("Join")
         .assert_path_is("/chat")
         .assert_data_attribute("#connection", "state", "live")
         .await;
-    let bob = pair.other.visit("/");
-    bob.fill("name", "Bob")
+    let bob = pair.other.visit("/")
+        .fill("name", "Bob")
         .press("Join")
         .assert_path_is("/chat")
         .assert_data_attribute("#connection", "state", "live")
@@ -26,14 +26,14 @@ async fn each_sees_the_other_online(app: Application) {
 #[laravel::test]
 async fn a_message_reaches_the_other_browser(app: Application) {
     let pair = pair(&app).await;
-    let ada = app.visit("/");
-    ada.fill("name", "Ada")
+    let ada = app.visit("/")
+        .fill("name", "Ada")
         .press("Join")
         .assert_path_is("/chat")
         .assert_data_attribute("#connection", "state", "live")
         .await;
-    let bob = pair.other.visit("/");
-    bob.fill("name", "Bob")
+    let bob = pair.other.visit("/")
+        .fill("name", "Bob")
         .press("Join")
         .assert_path_is("/chat")
         .assert_data_attribute("#connection", "state", "live")
@@ -45,14 +45,14 @@ async fn a_message_reaches_the_other_browser(app: Application) {
 
 async fn reaches(app: Application, body: &str) {
     let pair = pair(&app).await;
-    let ada = app.visit("/");
-    ada.fill("name", "Ada")
+    let ada = app.visit("/")
+        .fill("name", "Ada")
         .press("Join")
         .assert_path_is("/chat")
         .assert_data_attribute("#connection", "state", "live")
         .await;
-    let bob = pair.other.visit("/");
-    bob.fill("name", "Bob")
+    let bob = pair.other.visit("/")
+        .fill("name", "Bob")
         .press("Join")
         .assert_path_is("/chat")
         .assert_data_attribute("#connection", "state", "live")
@@ -72,14 +72,14 @@ cases!(reaches {
 #[laravel::test]
 async fn a_reply_comes_back(app: Application) {
     let pair = pair(&app).await;
-    let ada = app.visit("/");
-    ada.fill("name", "Ada")
+    let ada = app.visit("/")
+        .fill("name", "Ada")
         .press("Join")
         .assert_path_is("/chat")
         .assert_data_attribute("#connection", "state", "live")
         .await;
-    let bob = pair.other.visit("/");
-    bob.fill("name", "Bob")
+    let bob = pair.other.visit("/")
+        .fill("name", "Bob")
         .press("Join")
         .assert_path_is("/chat")
         .assert_data_attribute("#connection", "state", "live")
@@ -93,14 +93,14 @@ async fn a_reply_comes_back(app: Application) {
 #[laravel::test]
 async fn both_browsers_keep_the_same_order(app: Application) {
     let pair = pair(&app).await;
-    let ada = app.visit("/");
-    ada.fill("name", "Ada")
+    let ada = app.visit("/")
+        .fill("name", "Ada")
         .press("Join")
         .assert_path_is("/chat")
         .assert_data_attribute("#connection", "state", "live")
         .await;
-    let bob = pair.other.visit("/");
-    bob.fill("name", "Bob")
+    let bob = pair.other.visit("/")
+        .fill("name", "Bob")
         .press("Join")
         .assert_path_is("/chat")
         .assert_data_attribute("#connection", "state", "live")
@@ -125,14 +125,14 @@ async fn both_browsers_keep_the_same_order(app: Application) {
 #[laravel::test]
 async fn a_mention_lights_up_the_other_badge(app: Application) {
     let pair = pair(&app).await;
-    let ada = app.visit("/");
-    ada.fill("name", "Ada")
+    let ada = app.visit("/")
+        .fill("name", "Ada")
         .press("Join")
         .assert_path_is("/chat")
         .assert_data_attribute("#connection", "state", "live")
         .await;
-    let bob = pair.other.visit("/");
-    bob.fill("name", "Bob")
+    let bob = pair.other.visit("/")
+        .fill("name", "Bob")
         .press("Join")
         .assert_path_is("/chat")
         .assert_data_attribute("#connection", "state", "live")
@@ -148,14 +148,14 @@ async fn a_mention_lights_up_the_other_badge(app: Application) {
 #[laravel::test]
 async fn the_other_person_reads_the_mention(app: Application) {
     let pair = pair(&app).await;
-    let ada = app.visit("/");
-    ada.fill("name", "Ada")
+    let ada = app.visit("/")
+        .fill("name", "Ada")
         .press("Join")
         .assert_path_is("/chat")
         .assert_data_attribute("#connection", "state", "live")
         .await;
-    let bob = pair.other.visit("/");
-    bob.fill("name", "Bob")
+    let bob = pair.other.visit("/")
+        .fill("name", "Bob")
         .press("Join")
         .assert_path_is("/chat")
         .assert_data_attribute("#connection", "state", "live")
@@ -175,15 +175,15 @@ async fn the_other_person_reads_the_mention(app: Application) {
 async fn reading_in_one_browser_clears_the_badge_in_the_other(app: Application) {
     let pair = pair(&app).await;
     pair.hub.notify("Ada", "Deploy finished");
-    let laptop = app.visit("/");
-    laptop.fill("name", "Ada")
+    let laptop = app.visit("/")
+        .fill("name", "Ada")
         .press("Join")
         .assert_path_is("/chat")
         .assert_data_attribute("#connection", "state", "live")
         .assert_see_in("#badge", "1")
         .await;
-    let phone = pair.other.visit("/");
-    phone.fill("name", "Ada")
+    let phone = pair.other.visit("/")
+        .fill("name", "Ada")
         .press("Join")
         .assert_path_is("/chat")
         .assert_data_attribute("#connection", "state", "live")
@@ -198,16 +198,16 @@ async fn reading_in_one_browser_clears_the_badge_in_the_other(app: Application) 
 async fn reading_one_notice_shows_on_the_other_list(app: Application) {
     let pair = pair(&app).await;
     let notice = pair.hub.notify("Ada", "Review the release");
-    let laptop = app.visit("/");
-    laptop.fill("name", "Ada")
+    let laptop = app.visit("/")
+        .fill("name", "Ada")
         .press("Join")
         .assert_path_is("/chat")
         .assert_data_attribute("#connection", "state", "live")
         .click("#bell")
         .assert_data_attribute("#connection", "state", "live")
         .await;
-    let phone = pair.other.visit("/");
-    phone.fill("name", "Ada")
+    pair.other.visit("/")
+        .fill("name", "Ada")
         .press("Join")
         .assert_path_is("/chat")
         .assert_data_attribute("#connection", "state", "live")
@@ -224,8 +224,8 @@ async fn reading_one_notice_shows_on_the_other_list(app: Application) {
 #[laravel::test]
 async fn one_person_online_in_two_browsers_counts_once(app: Application) {
     let pair = pair(&app).await;
-    let laptop = app.visit("/");
-    laptop.fill("name", "Ada")
+    let laptop = app.visit("/")
+        .fill("name", "Ada")
         .press("Join")
         .assert_path_is("/chat")
         .assert_data_attribute("#connection", "state", "live")
@@ -244,14 +244,14 @@ async fn one_person_online_in_two_browsers_counts_once(app: Application) {
 #[laravel::test]
 async fn leaving_in_one_browser_keeps_the_other_online(app: Application) {
     let pair = pair(&app).await;
-    let laptop = app.visit("/");
-    laptop.fill("name", "Ada")
+    let laptop = app.visit("/")
+        .fill("name", "Ada")
         .press("Join")
         .assert_path_is("/chat")
         .assert_data_attribute("#connection", "state", "live")
         .await;
-    let bob = pair.other.visit("/");
-    bob.fill("name", "Bob")
+    let bob = pair.other.visit("/")
+        .fill("name", "Bob")
         .press("Join")
         .assert_path_is("/chat")
         .assert_data_attribute("#connection", "state", "live")
@@ -265,14 +265,14 @@ async fn leaving_in_one_browser_keeps_the_other_online(app: Application) {
 #[laravel::test]
 async fn typing_shows_in_the_other_browser(app: Application) {
     let pair = pair(&app).await;
-    let ada = app.visit("/");
-    ada.fill("name", "Ada")
+    let ada = app.visit("/")
+        .fill("name", "Ada")
         .press("Join")
         .assert_path_is("/chat")
         .assert_data_attribute("#connection", "state", "live")
         .await;
-    let bob = pair.other.visit("/");
-    bob.fill("name", "Bob")
+    let bob = pair.other.visit("/")
+        .fill("name", "Bob")
         .press("Join")
         .assert_path_is("/chat")
         .assert_data_attribute("#connection", "state", "live")
@@ -308,14 +308,14 @@ async fn a_late_joiner_sees_the_history(app: Application) {
 #[laravel::test]
 async fn the_server_and_two_people_talk_at_once(app: Application) {
     let pair = pair(&app).await;
-    let ada = app.visit("/");
-    ada.fill("name", "Ada")
+    let ada = app.visit("/")
+        .fill("name", "Ada")
         .press("Join")
         .assert_path_is("/chat")
         .assert_data_attribute("#connection", "state", "live")
         .await;
-    let bob = pair.other.visit("/");
-    bob.fill("name", "Bob")
+    let bob = pair.other.visit("/")
+        .fill("name", "Bob")
         .press("Join")
         .assert_path_is("/chat")
         .assert_data_attribute("#connection", "state", "live")
@@ -331,14 +331,14 @@ async fn the_server_and_two_people_talk_at_once(app: Application) {
 #[laravel::test]
 async fn sessions_stay_apart_between_the_browsers(app: Application) {
     let pair = pair(&app).await;
-    let ada = app.visit("/");
-    ada.fill("name", "Ada")
+    let ada = app.visit("/")
+        .fill("name", "Ada")
         .press("Join")
         .assert_path_is("/chat")
         .assert_data_attribute("#connection", "state", "live")
         .await;
-    let bob = pair.other.visit("/");
-    bob.fill("name", "Bob")
+    let bob = pair.other.visit("/")
+        .fill("name", "Bob")
         .press("Join")
         .assert_path_is("/chat")
         .assert_data_attribute("#connection", "state", "live")

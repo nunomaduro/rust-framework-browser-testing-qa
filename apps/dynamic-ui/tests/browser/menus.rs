@@ -84,8 +84,10 @@ cases!(chooses_action {
 
 #[laravel::test]
 async fn the_context_menu_opens_where_the_mouse_is(app: Application) {
-    let page = app.visit("/menus");
-    page.right_click("#canvas").assert_visible("#context").await;
+    let page = app.visit("/menus")
+        .right_click("#canvas")
+        .assert_visible("#context")
+        .await;
     let inside: bool = page
         .script("() => { const c = document.getElementById('canvas').getBoundingClientRect(); const m = document.getElementById('context').getBoundingClientRect(); return m.left >= c.left && m.left <= c.right && m.top >= c.top && m.top <= c.bottom; }")
         .await;
@@ -95,7 +97,7 @@ async fn the_context_menu_opens_where_the_mouse_is(app: Application) {
 
 /// Left clicks count, and close the context menu.
 async fn counts_clicks(app: Application, clicks: usize) {
-    let page = app.visit("/menus");
+    let page = app.visit("/menus").await;
     for _ in 0..clicks {
         page.click("#canvas").await;
     }

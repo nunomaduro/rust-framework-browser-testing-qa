@@ -28,7 +28,7 @@ async fn one_row_makes_select_all_indeterminate(app: Application) {
 
 async fn some_rows(app: Application, numbers: &[&str], count: &str, total: &str) {
     app::seed(37).await.expect("the orders should be seeded");
-    let page = app.visit("/orders");
+    let page = app.visit("/orders").await;
     for number in numbers {
         page.check(&select_box(number)).await;
     }
@@ -47,7 +47,7 @@ cases!(some_rows {
 #[laravel::test]
 async fn every_row_checks_select_all(app: Application) {
     app::seed(37).await.expect("the orders should be seeded");
-    let page = app.visit("/orders");
+    let page = app.visit("/orders").await;
     for number in 1001..=1010 {
         page.check(&select_box(&format!("A-{number}"))).await;
     }

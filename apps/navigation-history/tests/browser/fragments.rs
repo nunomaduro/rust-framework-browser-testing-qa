@@ -18,7 +18,7 @@ cases!(jumps {
 
 #[laravel::test]
 async fn a_jump_scrolls_the_section_into_view(app: Application) {
-    let scrolled: f64 = app.visit("/docs/intro").assert_script("window.scrollY", 0).click("FAQ").script("() => window.scrollY").await;
+    let scrolled: f64 = app.visit("/docs/intro").assert_script("window.scrollY", 0).click("FAQ").await.script("() => window.scrollY").await;
 
     assert!(scrolled > 100.0, "the page should scroll, but scrollY is {scrolled}");
 }

@@ -91,7 +91,7 @@ async fn back_from_another_origin(app: Application) {
 
 #[laravel::test]
 async fn many_steps_back_and_forth(app: Application) {
-    let page = app.visit("/docs/intro");
+    let page = app.visit("/docs/intro").await;
     for _ in 0..3 {
         page.click("#pager a[rel=next]")
             .assert_path_is("/docs/install")

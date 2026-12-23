@@ -42,7 +42,7 @@ async fn rejects(app: Application, mode: Mode, author: &str, body: &str, errors:
     let page = match mode {
         Script => app.visit("/recipes/1"),
         Plain => app.visit("/recipes/1").cookie("js", "off"),
-    };
+    }.await;
     page.assert_attribute(":is(html)", "data-enhanced", if mode == Script { "yes" } else { "no" })
         .fill("author", author)
         .fill("body", body)
@@ -165,7 +165,7 @@ async fn keeps_the_order(app: Application, mode: Mode) {
     let page = match mode {
         Script => app.visit("/recipes/1"),
         Plain => app.visit("/recipes/1").cookie("js", "off"),
-    };
+    }.await;
     page.assert_attribute(":is(html)", "data-enhanced", if mode == Script { "yes" } else { "no" }).await;
     for n in 1..=3 {
         page.fill("author", "Ada")
@@ -257,8 +257,13 @@ async fn posting_shows_that_its_on_the_way(app: Application) {
 
 #[laravel::test]
 async fn a_posted_comment_matches_the_servers_markup(app: Application) {
-    let page = app.visit("/recipes/1");
-    page.assert_attribute(":is(html)", "data-enhanced", "yes").fill("author", "Ada").fill("body", "Same either way").press("Post comment").assert_see_in("#comment-count", "1").await;
+    let page = app.visit("/recipes/1")
+        .assert_attribute(":is(html)", "data-enhanced", "yes")
+        .fill("author", "Ada")
+        .fill("body", "Same either way")
+        .press("Post comment")
+        .assert_see_in("#comment-count", "1")
+        .await;
     let markup = "document.getElementById('comment-1').outerHTML";
     let added: String = page.script(markup).await;
     page.refresh().assert_see_in("#comment-count", "1").await;
@@ -278,7 +283,7 @@ async fn deletes(app: Application, mode: Mode, id: u64, left: &[&str]) {
     let page = match mode {
         Script => app.visit("/recipes/1"),
         Plain => app.visit("/recipes/1").cookie("js", "off"),
-    };
+    }.await;
     page.assert_attribute(":is(html)", "data-enhanced", if mode == Script { "yes" } else { "no" })
         .execute("window.marker = 'kept'")
         .click(&format!("#comment-{id} button"))
@@ -372,8 +377,11 @@ async fn a_put_back_comment_can_be_deleted_later(app: Application) {
     let kitchen = kitchen(&app);
     seed(&kitchen);
     kitchen.fail(true);
-    let page = app.visit("/recipes/1");
-    page.assert_attribute(":is(html)", "data-enhanced", "yes").click("#comment-2 button").assert_see_in("#error", BUSY).await;
+    let page = app.visit("/recipes/1")
+        .assert_attribute(":is(html)", "data-enhanced", "yes")
+        .click("#comment-2 button")
+        .assert_see_in("#error", BUSY)
+        .await;
     kitchen.fail(false);
 
     page.click("#comment-2 button")

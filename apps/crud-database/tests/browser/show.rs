@@ -60,7 +60,7 @@ async fn returning_marks_the_book_available_again(app: Application) {
 /// Each press toggles the book: an odd number of presses leaves it lent out.
 async fn toggles(app: Application, presses: usize) {
     let books = catalogue().await;
-    let page = app.visit(&format!("/books/{}", books[3].id));
+    let page = app.visit(&format!("/books/{}", books[3].id)).await;
 
     for press in 0..presses {
         let label = if press % 2 == 0 { "Lend" } else { "Return" };

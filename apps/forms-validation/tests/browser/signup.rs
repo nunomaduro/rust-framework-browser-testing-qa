@@ -225,8 +225,8 @@ cases!(chooses_roles {
 
 /// Checking several boxes sends them all, in the page's order.
 async fn checks_interests(app: Application, interests: &[&str], shown: &str) {
-    let page = app.visit("/signup");
-    page.fill("name", "Taylor")
+    let page = app.visit("/signup")
+        .fill("name", "Taylor")
         .fill("email", "taylor@example.com")
         .fill("age", "30")
         .select("plan", "pro")

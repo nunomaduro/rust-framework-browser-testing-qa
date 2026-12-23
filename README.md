@@ -101,7 +101,7 @@ The first ten apps found these bugs in the framework at `be445a8`. Commits [`0a9
 
 ### Open bugs
 
-None are open at the pinned commit, [`a8b5185`](https://github.com/nunomaduro/rust-framework/commit/a8b5185d6e1bffd8f6de19aa002845f43cdd087a).
+None are open at the pinned commit, [`4106941`](https://github.com/nunomaduro/rust-framework/commit/41069413ea15aaccc9bd620e2d2b86cc6ef72b60) on `browser-testing-native`.
 
 ### Reporting a new bug
 
@@ -109,15 +109,14 @@ When an app finds a framework bug, add a test that reproduces it with `#[ignore 
 
 ## Running
 
-Browser tests need `agent-browser` and Chrome headless shell:
+Browser tests need Chrome headless shell:
 
 ```shell
-npm i -g agent-browser@0.45.1 && agent-browser install --with-deps
-npx --yes @puppeteer/browsers@3.3.3 install chrome-headless-shell@159.0.8154.112 --path ~/.agent-browser/browsers
+npx --yes @puppeteer/browsers@3.3.3 install chrome-headless-shell@159.0.8154.112 --path ~/.laravel/browsers
 ```
 
 Then run an application's browser tests from its directory with `cargo test --test browser`. For the benchmark, run `benchmarks/browser/setup.sh` once, then `benchmarks/browser/bench.sh` or `scale.sh`.
 
 ## CI
 
-`.github/workflows/ci.yml` runs every application's browser tests, one job per application, on each push and pull request, against the pinned commits. Every Monday it runs them against the latest commit of the framework's `browser-testing` branch, so a regression shows up within a week of reaching it.
+`.github/workflows/ci.yml` runs every application's browser tests, one job per application, on each push and pull request, against the pinned commits. Every Monday it runs them against the latest commit of the framework's `browser-testing-native` branch, so a regression shows up within a week of reaching it.

@@ -100,8 +100,11 @@ cases!(headline {
 });
 
 async fn trails(app: Application, (width, height): (u32, u32), cards: bool) {
-    let page = app.visit("/blank");
-    page.resize(width, height).navigate("/trails").assert_present("#layout-mode").await;
+    let page = app.visit("/blank")
+        .resize(width, height)
+        .navigate("/trails")
+        .assert_present("#layout-mode")
+        .await;
     if cards {
         page.assert_missing("#trails thead")
             .assert_script("getComputedStyle(document.querySelector('#ridge td'), '::before').content", "\"Trail: \"")
@@ -129,7 +132,7 @@ async fn the_cards_label_each_value(app: Application) {
         .visit("/blank")
         .resize(PHONE.0, PHONE.1)
         .navigate("/trails")
-        .assert_present("#layout-mode")
+        .assert_present("#layout-mode").await
         .script("[...document.querySelectorAll('#lake td')].map((cell) => getComputedStyle(cell, '::before').content).join(' ')")
         .await;
 
@@ -142,7 +145,7 @@ async fn the_cards_keep_the_rows_order(app: Application) {
         .visit("/blank")
         .resize(PHONE.0, PHONE.1)
         .navigate("/trails")
-        .assert_present("#layout-mode")
+        .assert_present("#layout-mode").await
         .script("[...document.querySelectorAll('#trails tbody tr')].sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top).map((row) => row.id).join(' ')")
         .await;
 
@@ -168,12 +171,12 @@ cases!(profiles {
 
 #[laravel::test]
 async fn the_same_component_follows_its_container_not_the_window(app: Application) {
-    let page = app.visit("/blank");
-    let widths: (bool, bool) = page
+    let page = app.visit("/blank")
         .resize(DESKTOP.0, DESKTOP.1)
         .navigate("/components")
         .assert_present("#layout-mode")
-        .script("['narrow-column', 'wide-column'].map((id) => document.getElementById(id).getBoundingClientRect().width > 420)").await;
+        .await;
+    let widths: (bool, bool) = page.script("['narrow-column', 'wide-column'].map((id) => document.getElementById(id).getBoundingClientRect().width > 420)").await;
 
     assert_eq!(widths, (false, true));
     page.assert_script("innerWidth", 1280).await;
@@ -199,7 +202,7 @@ async fn touch_targets(app: Application, url: &str, selector: &str) {
         .visit("/blank")
         .resize(PHONE.0, PHONE.1)
         .navigate(url)
-        .assert_present("#layout-mode")
+        .assert_present("#layout-mode").await
         .script(&SMALLEST.replace("SELECTOR", &format!("'{selector}'")))
         .await;
 
@@ -219,7 +222,7 @@ async fn desktop_links_are_smaller_than_a_touch_target(app: Application) {
         .visit("/blank")
         .resize(DESKTOP.0, DESKTOP.1)
         .navigate("/")
-        .assert_present("#layout-mode")
+        .assert_present("#layout-mode").await
         .script(&SMALLEST.replace("SELECTOR", "'#top-nav a'"))
         .await;
 

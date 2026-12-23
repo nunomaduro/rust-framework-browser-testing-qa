@@ -46,7 +46,7 @@ async fn a_suspension_shows_on_the_members_next_login(app: Application) {
 async fn three_users_log_in_one_after_another(app: Application) {
     world().await;
 
-    let page = app.visit("/");
+    let page = app.visit("/").await;
     for (email, who, rows) in [
         ("vic@example.com", "Vic (viewer)", 4),
         ("eddie@example.com", "Eddie (editor)", 5),

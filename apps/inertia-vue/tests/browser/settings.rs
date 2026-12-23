@@ -90,7 +90,7 @@ cases!(digests {
 });
 
 async fn topics(app: Application, check: &[&str], uncheck: &[&str], outcome: Result<&str, &str>) {
-    let page = app.visit("/settings");
+    let page = app.visit("/settings").await;
     for topic in check {
         page.check(topic).await;
     }
@@ -114,7 +114,7 @@ cases!(topics {
 
 async fn newsletter(app: Application, on: bool) {
     let journal = journal(&app);
-    let page = app.visit("/settings");
+    let page = app.visit("/settings").await;
     if on { page.check("newsletter").await } else { page.check("newsletter").uncheck("newsletter").await };
 
     page.press("Save settings")

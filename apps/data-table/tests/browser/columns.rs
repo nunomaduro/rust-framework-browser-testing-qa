@@ -95,8 +95,7 @@ async fn showing_every_column_again(app: Application) {
 #[laravel::test]
 async fn hiding_every_optional_column_leaves_the_number(app: Application) {
     app::seed(37).await.expect("the orders should be seeded");
-    let page = app.visit("/orders");
-    page.press("Columns").await;
+    let page = app.visit("/orders").press("Columns").await;
     for key in ["customer", "email", "status", "total", "placed_on"] {
         page.uncheck(&format!("col-{key}")).await;
     }

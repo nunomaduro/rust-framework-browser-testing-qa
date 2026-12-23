@@ -9,7 +9,7 @@ async fn hero(app: Application, (width, height): (u32, u32), image: &str) {
         .visit("/blank")
         .resize(width, height)
         .navigate("/")
-        .assert_present("#layout-mode")
+        .assert_present("#layout-mode").await
         .script(&shown_image("#hero-image"))
         .await;
 
@@ -33,7 +33,7 @@ async fn card(app: Application, (width, height): (u32, u32), image: &str) {
         .visit("/blank")
         .resize(width, height)
         .navigate("/")
-        .assert_present("#layout-mode")
+        .assert_present("#layout-mode").await
         .script(&shown_image("#card"))
         .await;
 
@@ -52,13 +52,17 @@ cases!(card {
 
 #[laravel::test]
 async fn widening_the_window_swaps_the_hero(app: Application) {
-    let page = app.visit("/blank");
-    let shown: String = page.resize(PHONE.0, PHONE.1).navigate("/").assert_present("#layout-mode").script(&shown_image("#hero-image")).await;
+    let page = app.visit("/blank")
+        .resize(PHONE.0, PHONE.1)
+        .navigate("/")
+        .assert_present("#layout-mode")
+        .await;
+    let shown: String = page.script(&shown_image("#hero-image")).await;
     assert_eq!(shown, "hero-portrait.svg");
 
     let shown: String = page
         .resize(1280, 800)
-        .assert_script("document.getElementById('hero-image').currentSrc.endsWith('hero-wide.svg')", true)
+        .assert_script("document.getElementById('hero-image').currentSrc.endsWith('hero-wide.svg')", true).await
         .script(&shown_image("#hero-image"))
         .await;
     assert_eq!(shown, "hero-wide.svg");
@@ -66,8 +70,12 @@ async fn widening_the_window_swaps_the_hero(app: Application) {
 
 #[laravel::test]
 async fn narrowing_the_window_swaps_the_hero(app: Application) {
-    let page = app.visit("/blank");
-    let shown: String = page.resize(DESKTOP.0, DESKTOP.1).navigate("/").assert_present("#layout-mode").script(&shown_image("#hero-image")).await;
+    let page = app.visit("/blank")
+        .resize(DESKTOP.0, DESKTOP.1)
+        .navigate("/")
+        .assert_present("#layout-mode")
+        .await;
+    let shown: String = page.script(&shown_image("#hero-image")).await;
     assert_eq!(shown, "hero-wide.svg");
 
     page.resize(375, 667).assert_script("document.getElementById('hero-image').currentSrc.endsWith('hero-portrait.svg')", true).await;
@@ -83,8 +91,11 @@ async fn the_hero_always_has_its_alternative_text(app: Application) {
 #[laravel::test]
 async fn lazy_images_wait_until_they_are_near(app: Application) {
     let downloads = downloads(&app);
-    let page = app.visit("/blank");
-    page.resize(DESKTOP.0, DESKTOP.1).navigate("/").assert_present("#layout-mode").await;
+    let page = app.visit("/blank")
+        .resize(DESKTOP.0, DESKTOP.1)
+        .navigate("/")
+        .assert_present("#layout-mode")
+        .await;
     // Wait, so that an image that would download by itself has had the time to.
     tokio::time::sleep(std::time::Duration::from_millis(500)).await;
     assert!(!downloads.all().iter().any(|name| name.starts_with("lazy")), "{:?}", downloads.all());

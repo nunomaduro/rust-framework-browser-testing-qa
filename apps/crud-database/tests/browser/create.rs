@@ -44,8 +44,7 @@ cases!(adds {
 async fn the_form_lists_the_authors_in_order(app: Application) {
     author("Zadie Smith").await;
     author("Chinua Achebe").await;
-    let page = app.visit("/books/create");
-    page.assert_count("#author_id option", 3).await;
+    let page = app.visit("/books/create").assert_count("#author_id option", 3).await;
 
     assert_eq!(page.text("#author_id option:nth-child(2)").await, "Chinua Achebe");
     assert_eq!(page.text("#author_id option:nth-child(3)").await, "Zadie Smith");
@@ -69,8 +68,10 @@ async fn is_rejected(app: Application, title: &str, genre: &str, year: &str, pag
     author("Ursula K. Le Guin").await;
     let existing = author("Existing Author").await;
     book(&existing, "Taken Title", Genre::Fiction, 2000, 100).await;
-    let page = app.visit("/books/create");
-    page.fill("title", title).select("author_id", "Ursula K. Le Guin").await;
+    let page = app.visit("/books/create")
+        .fill("title", title)
+        .select("author_id", "Ursula K. Le Guin")
+        .await;
     if !genre.is_empty() {
         page.radio("genre", genre).await;
     }

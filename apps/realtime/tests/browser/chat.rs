@@ -208,8 +208,8 @@ async fn messages_stay_after_a_reload(app: Application) {
 
 async fn from_the_server(app: Application, author: &str, body: &str) {
     let hub = hub(&app);
-    let page = app.visit("/");
-    page.fill("name", "Ada")
+    let page = app.visit("/")
+        .fill("name", "Ada")
         .press("Join")
         .assert_path_is("/chat")
         .assert_data_attribute("#connection", "state", "live")
@@ -234,8 +234,8 @@ cases!(from_the_server {
 #[laravel::test]
 async fn messages_arrive_in_order(app: Application) {
     let hub = hub(&app);
-    let page = app.visit("/");
-    page.fill("name", "Ada")
+    let page = app.visit("/")
+        .fill("name", "Ada")
         .press("Join")
         .assert_path_is("/chat")
         .assert_data_attribute("#connection", "state", "live")
@@ -268,8 +268,8 @@ async fn messages_sent_before_joining_show_at_once(app: Application) {
 #[laravel::test]
 async fn someone_typing_shows_and_fades(app: Application) {
     let hub = hub(&app);
-    let page = app.visit("/");
-    page.fill("name", "Ada")
+    let page = app.visit("/")
+        .fill("name", "Ada")
         .press("Join")
         .assert_path_is("/chat")
         .assert_data_attribute("#connection", "state", "live")
@@ -283,8 +283,8 @@ async fn someone_typing_shows_and_fades(app: Application) {
 
 async fn typing_from(app: Application, name: &str) {
     let hub = hub(&app);
-    let page = app.visit("/");
-    page.fill("name", "Ada")
+    let page = app.visit("/")
+        .fill("name", "Ada")
         .press("Join")
         .assert_path_is("/chat")
         .assert_data_attribute("#connection", "state", "live")
@@ -303,8 +303,8 @@ cases!(typing_from {
 #[laravel::test]
 async fn the_latest_typist_replaces_the_last(app: Application) {
     let hub = hub(&app);
-    let page = app.visit("/");
-    page.fill("name", "Ada")
+    let page = app.visit("/")
+        .fill("name", "Ada")
         .press("Join")
         .assert_path_is("/chat")
         .assert_data_attribute("#connection", "state", "live")
@@ -319,8 +319,8 @@ async fn the_latest_typist_replaces_the_last(app: Application) {
 #[laravel::test]
 async fn a_message_ends_the_typing_note(app: Application) {
     let hub = hub(&app);
-    let page = app.visit("/");
-    page.fill("name", "Ada")
+    let page = app.visit("/")
+        .fill("name", "Ada")
         .press("Join")
         .assert_path_is("/chat")
         .assert_data_attribute("#connection", "state", "live")
@@ -335,8 +335,8 @@ async fn a_message_ends_the_typing_note(app: Application) {
 #[laravel::test]
 async fn your_own_typing_shows_nothing(app: Application) {
     let hub = hub(&app);
-    let page = app.visit("/");
-    page.fill("name", "Ada")
+    let page = app.visit("/")
+        .fill("name", "Ada")
         .press("Join")
         .assert_path_is("/chat")
         .assert_data_attribute("#connection", "state", "live")
@@ -375,8 +375,8 @@ async fn typing_tells_the_others(app: Application) {
 #[laravel::test]
 async fn someone_else_coming_online_shows(app: Application) {
     let hub = hub(&app);
-    let page = app.visit("/");
-    page.fill("name", "Ada")
+    let page = app.visit("/")
+        .fill("name", "Ada")
         .press("Join")
         .assert_path_is("/chat")
         .assert_data_attribute("#connection", "state", "live")
@@ -390,8 +390,8 @@ async fn someone_else_coming_online_shows(app: Application) {
 
 async fn presence(app: Application, others: &[&str], online: &str) {
     let hub = hub(&app);
-    let page = app.visit("/");
-    page.fill("name", "Ada")
+    let page = app.visit("/")
+        .fill("name", "Ada")
         .press("Join")
         .assert_path_is("/chat")
         .assert_data_attribute("#connection", "state", "live")
@@ -412,8 +412,8 @@ cases!(presence {
 #[laravel::test]
 async fn someone_with_two_pages_stays_online_when_one_closes(app: Application) {
     let hub = hub(&app);
-    let page = app.visit("/");
-    page.fill("name", "Ada")
+    let page = app.visit("/")
+        .fill("name", "Ada")
         .press("Join")
         .assert_path_is("/chat")
         .assert_data_attribute("#connection", "state", "live")
@@ -429,8 +429,8 @@ async fn someone_with_two_pages_stays_online_when_one_closes(app: Application) {
 #[laravel::test]
 async fn leaving_the_chat_goes_offline(app: Application) {
     let hub = hub(&app);
-    let page = app.visit("/");
-    page.fill("name", "Ada")
+    let page = app.visit("/")
+        .fill("name", "Ada")
         .press("Join")
         .assert_path_is("/chat")
         .assert_data_attribute("#connection", "state", "live")
@@ -466,8 +466,8 @@ async fn a_reload_keeps_you_online(app: Application) {
 #[laravel::test]
 async fn the_page_receives_each_kind_of_event(app: Application) {
     let hub = hub(&app);
-    let page = app.visit("/");
-    page.fill("name", "Ada")
+    let page = app.visit("/")
+        .fill("name", "Ada")
         .press("Join")
         .assert_path_is("/chat")
         .assert_data_attribute("#connection", "state", "live")

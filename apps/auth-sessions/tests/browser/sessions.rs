@@ -25,8 +25,10 @@ async fn a_flashed_message_is_gone_after_navigating(app: Application) {
 /// The dashboard counts the visits of this session: each refresh adds one.
 async fn counts_visits(app: Application, refreshes: usize) {
     let taylor = user("Taylor", "taylor@example.com").await;
-    let page = app.visit("/dashboard").acting_as(&taylor);
-    page.assert_see("Visits this session: 1").await;
+    let page = app.visit("/dashboard")
+        .acting_as(&taylor)
+        .assert_see("Visits this session: 1")
+        .await;
 
     for _ in 0..refreshes {
         page.refresh().await;
@@ -86,7 +88,7 @@ async fn each_test_starts_with_a_fresh_session(app: Application) {
 }
 
 async fn adds_notes(app: Application, notes: &[&str]) {
-    let page = app.visit("/notes");
+    let page = app.visit("/notes").await;
 
     for note in notes {
         page.fill("note", note).press("Add note").assert_see("Note added.").await;
@@ -112,8 +114,8 @@ cases!(adds_notes {
 
 #[laravel::test]
 async fn notes_keep_their_order(app: Application) {
-    let page = app.visit("/notes");
-    page.fill("note", "first")
+    let page = app.visit("/notes")
+        .fill("note", "first")
         .press("Add note")
         .fill("note", "second")
         .press("Add note")

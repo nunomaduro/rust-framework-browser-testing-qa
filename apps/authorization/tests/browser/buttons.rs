@@ -8,7 +8,7 @@ async fn button(app: Application, who: &str, button: &str, shown: bool) {
     let page = match world.user(who) {
         Some(user) => app.visit("/docs").acting_as(user),
         None => app.visit("/docs"),
-    };
+    }.await;
     page.assert_see("Documents").await;
 
     if shown {
@@ -67,7 +67,7 @@ async fn nav(app: Application, who: &str, link: &str, shown: bool) {
     let page = match world.user(who) {
         Some(user) => app.visit("/").acting_as(user),
         None => app.visit("/"),
-    };
+    }.await;
     page.assert_see("Team wiki").await;
 
     if shown {

@@ -108,7 +108,7 @@ async fn starring_reloads_only_the_stars(app: Application) {
 
 #[laravel::test]
 async fn a_visit_resets_the_sidebar_scroll(app: Application) {
-    let page = app.visit("/");
+    let page = app.visit("/").await;
     let top: u32 = page.script(&format!("{SCROLL_SIDEBAR_TO}(19)")).await;
 
     page.assert_script(&format!("Math.abs(document.getElementById('sidebar').scrollTop - {top}) <= 1"), true)
@@ -121,7 +121,7 @@ async fn a_visit_resets_the_sidebar_scroll(app: Application) {
 }
 
 async fn back_restores_the_sidebar(app: Application, bookmark: u32) {
-    let page = app.visit("/");
+    let page = app.visit("/").await;
     let top: u32 = page.script(&format!("{SCROLL_SIDEBAR_TO}({})", bookmark - 1)).await;
     // Inertia saves the position in the history entry a moment after the scroll.
     page.assert_script(&format!("Math.abs(document.getElementById('sidebar').scrollTop - {top}) <= 1"), true).assert_script("history.state.scrollRegions[0].top", top).await;
@@ -144,7 +144,7 @@ cases!(back_restores_the_sidebar {
 
 #[laravel::test]
 async fn back_restores_both_scrolls_at_once(app: Application) {
-    let page = app.visit("/");
+    let page = app.visit("/").await;
     let top: u32 = page.script(&format!("{SCROLL_SIDEBAR_TO}(24)")).await;
 
     page.assert_script(&format!("Math.abs(document.getElementById('sidebar').scrollTop - {top}) <= 1"), true)
@@ -170,8 +170,7 @@ async fn clicking_a_bookmark_below_the_sidebars_fold(app: Application) {
 }
 
 async fn loads_more(app: Application, clicks: usize, shown: usize, last: usize) {
-    let page = app.visit("/");
-    page.execute("window.marker = 'kept'").await;
+    let page = app.visit("/").execute("window.marker = 'kept'").await;
     for _ in 0..clicks {
         page.click("Load more").await;
     }

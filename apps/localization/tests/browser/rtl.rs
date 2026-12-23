@@ -102,8 +102,11 @@ async fn switching_to_arabic_mirrors_the_page_at_once(app: Application) {
 
 #[laravel::test]
 async fn arabic_pages_fit_the_window(app: Application) {
-    let page = app.visit("/?lang=ar");
-    page.assert_attribute(":is(html)", "lang", "ar").assert_path_is("/").assert_query_string_missing("lang").await;
+    let page = app.visit("/?lang=ar")
+        .assert_attribute(":is(html)", "lang", "ar")
+        .assert_path_is("/")
+        .assert_query_string_missing("lang")
+        .await;
     for url in ["/", "/book"] {
         page.navigate(url)
             .assert_script("document.documentElement.scrollWidth <= window.innerWidth", true)

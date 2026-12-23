@@ -30,8 +30,8 @@ async fn the_review_shows_every_answer(app: Application) {
 
 /// Delivery, country, and gift wrap decide the total; the subtotal is always €40.00.
 async fn prices(app: Application, country: &str, method: &str, gift: bool, shipping: &str, wrap: &str, total: &str) {
-    let page = app.visit("/checkout/account");
-    page.fill("name", "Taylor")
+    let page = app.visit("/checkout/account")
+        .fill("name", "Taylor")
         .fill("email", "taylor@example.com")
         .press("Continue")
         .assert_path_is("/checkout/shipping")
@@ -249,7 +249,7 @@ async fn placing_an_order_clears_the_checkout(app: Application) {
 
 #[laravel::test]
 async fn a_second_order_gets_the_next_number(app: Application) {
-    app.visit("/checkout/account")
+    let page = app.visit("/checkout/account")
         .fill("name", "Taylor")
         .fill("email", "taylor@example.com")
         .press("Continue")
@@ -270,7 +270,7 @@ async fn a_second_order_gets_the_next_number(app: Application) {
         .assert_see("Order #1001")
         .await;
 
-    app.visit("/checkout/account")
+    page.navigate("/checkout/account")
         .fill("name", "Taylor")
         .fill("email", "taylor@example.com")
         .press("Continue")
@@ -369,8 +369,8 @@ async fn the_review_lists_the_country_code(app: Application) {
 
 /// Each kind of order is placed and thanks the user.
 async fn places(app: Application, country: &str, method: &str, gift: bool) {
-    let page = app.visit("/checkout/account");
-    page.fill("name", "Taylor")
+    let page = app.visit("/checkout/account")
+        .fill("name", "Taylor")
         .fill("email", "taylor@example.com")
         .press("Continue")
         .assert_path_is("/checkout/shipping")

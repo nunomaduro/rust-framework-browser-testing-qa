@@ -55,8 +55,8 @@ cases!(author_is_rejected {
 
 #[laravel::test]
 async fn a_new_author_appears_in_the_book_form(app: Application) {
-    let page = app.visit("/authors");
-    page.fill("name", "Octavia Butler")
+    let page = app.visit("/authors")
+        .fill("name", "Octavia Butler")
         .press("Add author")
         .assert_see("Octavia Butler was added.")
         .await;

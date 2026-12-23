@@ -114,7 +114,7 @@ async fn every_log_is_counted(app: Application) {
 }
 
 #[laravel::test]
-#[should_panic(expected = "Console errors:")]
+#[should_panic(expected = "Console messages:")]
 async fn a_failure_report_lists_the_console_errors(app: Application) {
     app.visit("/console/error").assert_see("Not on the page").await;
 }

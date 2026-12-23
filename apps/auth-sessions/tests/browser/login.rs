@@ -137,7 +137,7 @@ async fn a_corrected_login_succeeds_after_a_failure(app: Application) {
 #[laravel::test]
 async fn the_sixth_attempt_in_a_minute_is_throttled(app: Application) {
     user("Taylor", "taylor@example.com").await;
-    let page = app.visit("/login");
+    let page = app.visit("/login").await;
 
     for _ in 0..5 {
         page.fill("email", "taylor@example.com")
@@ -159,7 +159,7 @@ async fn the_sixth_attempt_in_a_minute_is_throttled(app: Application) {
 async fn throttling_counts_each_email_on_its_own(app: Application) {
     user("Taylor", "taylor@example.com").await;
     user("Abigail", "abigail@example.com").await;
-    let page = app.visit("/login");
+    let page = app.visit("/login").await;
 
     for _ in 0..5 {
         page.fill("email", "taylor@example.com")
@@ -196,7 +196,7 @@ async fn a_same_origin_form_passes_on_its_fetch_metadata(app: Application) {
 async fn a_cross_site_form_with_a_forged_token_is_refused(app: Application) {
     user("Taylor", "taylor@example.com").await;
 
-    let page = app.visit("/login");
+    let page = app.visit("/login").await;
     let origin: String = page.script("location.origin").await;
     page.navigate(&format!("{}/login", origin.replace("127.0.0.1", "localhost")))
         .assert_host_is("localhost")

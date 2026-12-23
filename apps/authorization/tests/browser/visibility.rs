@@ -8,7 +8,7 @@ async fn lists(app: Application, who: &str, title: &str, listed: bool) {
     let page = match world.user(who) {
         Some(user) => app.visit("/docs").acting_as(user),
         None => app.visit("/docs"),
-    };
+    }.await;
     page.assert_see("Documents").await;
 
     if listed {

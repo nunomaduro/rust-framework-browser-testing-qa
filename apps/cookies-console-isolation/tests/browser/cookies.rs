@@ -49,9 +49,9 @@ cases!(saves_theme {
 
 #[laravel::test]
 async fn a_saved_theme_survives_a_refresh_and_a_new_visit(app: Application) {
-    app.visit("/").select("theme", "dark").press("Save theme").refresh().assert_see_in("#server-theme", "dark").await;
+    let page = app.visit("/").select("theme", "dark").press("Save theme").refresh().assert_see_in("#server-theme", "dark").await;
 
-    app.visit("/").assert_see_in("#server-theme", "dark").await;
+    page.navigate("/").assert_see_in("#server-theme", "dark").await;
 }
 
 /// A theme set before the visit reaches the server and the page's scripts.
@@ -126,7 +126,7 @@ async fn a_preset_cookie_can_be_replaced_by_the_app(app: Application) {
 
 /// The encrypted visit counter counts each load of the home page.
 async fn counts(app: Application, refreshes: usize) {
-    let page = app.visit("/");
+    let page = app.visit("/").await;
     for _ in 0..refreshes {
         page.refresh().await;
     }

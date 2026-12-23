@@ -47,7 +47,7 @@ async fn a_row_shows_every_column(app: Application) {
 #[laravel::test]
 async fn books_are_sorted_by_title_by_default(app: Application) {
     catalogue().await;
-    let page = app.visit("/books");
+    let page = app.visit("/books").await;
 
     assert_eq!(page.text("#books tbody tr:first-child td:first-child").await, "And Then There Were None");
     assert_eq!(page.text("#books tbody tr:last-child td:first-child").await, "Pale Blue Dot");
@@ -56,8 +56,8 @@ async fn books_are_sorted_by_title_by_default(app: Application) {
 /// Sorting puts `first` at the top and `last` at the bottom.
 async fn sorts(app: Application, sort: &str, first: &str, last: &str) {
     catalogue().await;
-    let page = app.visit("/books");
-    page.select("sort", sort)
+    let page = app.visit("/books")
+        .select("sort", sort)
         .press("Filter")
         .assert_query_string_has("sort", sort)
         .assert_selected("sort", sort)
@@ -77,8 +77,7 @@ cases!(sorts {
 #[laravel::test]
 async fn an_unknown_sort_falls_back_to_title(app: Application) {
     catalogue().await;
-    let page = app.visit("/books?sort=bogus");
-    page.assert_count("#books tbody tr", 6).await;
+    let page = app.visit("/books?sort=bogus").assert_count("#books tbody tr", 6).await;
 
     assert_eq!(page.text("#books tbody tr:first-child td:first-child").await, "And Then There Were None");
 }
@@ -86,8 +85,8 @@ async fn an_unknown_sort_falls_back_to_title(app: Application) {
 /// Searching the titles finds the books that contain `query`.
 async fn searches(app: Application, query: &str, expected: &[&str]) {
     catalogue().await;
-    let page = app.visit("/books");
-    page.fill("q", query)
+    let page = app.visit("/books")
+        .fill("q", query)
         .press("Filter")
         .assert_query_string_has("q", query)
         .assert_value("q", query)
@@ -130,8 +129,8 @@ async fn pressing_enter_in_the_search_box_searches(app: Application) {
 /// Filtering by genre lists only that genre's books.
 async fn filters_by_genre(app: Application, genre: &str, count: usize) {
     catalogue().await;
-    let page = app.visit("/books");
-    page.select("genre", genre)
+    let page = app.visit("/books")
+        .select("genre", genre)
         .press("Filter")
         .assert_query_string_has("genre", genre)
         .assert_selected("genre", genre)
@@ -188,8 +187,11 @@ async fn search_and_genre_combine(app: Application) {
 #[laravel::test]
 async fn genre_and_sort_combine(app: Application) {
     catalogue().await;
-    let page = app.visit("/books");
-    page.select("genre", "science").select("sort", "oldest").press("Filter").await;
+    let page = app.visit("/books")
+        .select("genre", "science")
+        .select("sort", "oldest")
+        .press("Filter")
+        .await;
 
     assert_eq!(page.text("#books tbody tr:first-child td:first-child").await, "Cosmos");
     assert_eq!(page.text("#books tbody tr:last-child td:first-child").await, "Pale Blue Dot");

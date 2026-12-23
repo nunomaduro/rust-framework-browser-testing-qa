@@ -27,7 +27,7 @@ async fn searches(app: Application, mode: Mode, query: &str, summary: &str, show
     let page = match mode {
         Script => app.visit("/"),
         Plain => app.visit("/").cookie("js", "off"),
-    };
+    }.await;
     page.assert_attribute(":is(html)", "data-enhanced", if mode == Script { "yes" } else { "no" })
         .execute("window.marker = 'kept'")
         .fill("q", query)
@@ -171,7 +171,7 @@ async fn loads_more(app: Application, mode: Mode, url: &str, after: &[(usize, &s
     let page = match mode {
         Script => app.visit(url),
         Plain => app.visit(url).cookie("js", "off"),
-    };
+    }.await;
     page.assert_attribute(":is(html)", "data-enhanced", if mode == Script { "yes" } else { "no" }).execute("window.marker = 'kept'").await;
     for (index, (count, last)) in after.iter().enumerate() {
         page.click("Load more").assert_count("#list li", *count).assert_see_in("#list li:last-child", last).await;

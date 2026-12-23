@@ -118,8 +118,10 @@ async fn opening_the_modal_focuses_its_field(app: Application) {
 
 /// The confirm button enables only when the typed text is exactly `DELETE`.
 async fn confirm_button(app: Application, typed: &str, enabled: bool) {
-    let page = app.visit("/modal");
-    page.press("Delete account").fill("confirm-text", typed).await;
+    let page = app.visit("/modal")
+        .press("Delete account")
+        .fill("confirm-text", typed)
+        .await;
     if enabled {
         page.assert_button_enabled("#confirm").await;
     } else {

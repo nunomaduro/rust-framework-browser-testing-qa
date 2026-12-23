@@ -65,7 +65,7 @@ cases!(dates {
 
 #[laravel::test]
 async fn every_month_matches_intl_in_every_language(app: Application) {
-    let page = app.visit("/");
+    let page = app.visit("/").await;
     for lang in ["en", "fr", "de", "pl", "ar"] {
         page.navigate(format!("/?lang={lang}")).assert_attribute(":is(html)", "lang", lang).await;
         let dates: Vec<String> = page

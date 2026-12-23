@@ -2,8 +2,9 @@ use crate::support::*;
 
 #[laravel::test]
 async fn local_state_survives_a_partial_reload(app: Application) {
-    let page = app.visit("/");
-    page.press("Click me").press("Click me")
+    let page = app.visit("/")
+        .press("Click me")
+        .press("Click me")
         .assert_see_in("#clicks", "Clicked 2 times")
         .await;
     let before = page.text("#time").await;
@@ -27,8 +28,7 @@ async fn a_partial_reload_keeps_the_other_props(app: Application) {
 #[laravel::test]
 async fn a_full_reload_picks_up_new_data(app: Application) {
     let tasks = app.swap(app::Tasks::seeded());
-    let page = app.visit("/");
-    page.execute("window.marker = 'kept'").await;
+    let page = app.visit("/").execute("window.marker = 'kept'").await;
     tasks.all().iter_mut().for_each(|task| task.done = true);
 
     page.assert_see_in("#summary", "2 open, 1 done")

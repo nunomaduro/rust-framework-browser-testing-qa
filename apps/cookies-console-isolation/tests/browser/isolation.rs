@@ -68,9 +68,9 @@ cases!(noisy_then_clean {
 
 #[laravel::test]
 async fn visits_in_one_test_share_cookies_and_the_session(app: Application) {
-    app.visit("/isolation").press("Leave a mess").await;
+    let page = app.visit("/isolation").press("Leave a mess").await;
 
-    app.visit("/isolation")
+    page.navigate("/isolation")
         .assert_see_in("#views", "2")
         .assert_see_in("#theme", "dark")
         .assert_see_in("#local", "draft")

@@ -62,8 +62,7 @@ async fn a_mood_the_server_doesnt_know_is_rejected(app: Application) {
 }
 
 async fn tags(app: Application, checks: &[&str], shown: &str) {
-    let page = app.visit("/entries/create");
-    page.fill("title", "Tagged").await;
+    let page = app.visit("/entries/create").fill("title", "Tagged").await;
     for tag in checks {
         page.check(tag).await;
     }
@@ -95,8 +94,10 @@ async fn unchecking_a_tag_leaves_it_out(app: Application) {
 }
 
 async fn ratings(app: Application, rating: &str, outcome: Result<&str, &str>) {
-    let page = app.visit("/entries/create");
-    page.fill("title", "Rated").fill("rating", rating).await;
+    let page = app.visit("/entries/create")
+        .fill("title", "Rated")
+        .fill("rating", rating)
+        .await;
     if !rating.is_empty() {
         page.assert_see_in("#rating-type", "number").await;
     }
@@ -168,8 +169,11 @@ async fn notes_are_saved(app: Application) {
 
 async fn attaches(app: Application, test: &str, name: &str, size: usize, outcome: Result<(), &str>) {
     let file = fixture(test, name, size);
-    let page = app.visit("/entries/create");
-    page.fill("title", "With a file").attach("attachment", file).press("Save entry").await;
+    let page = app.visit("/entries/create")
+        .fill("title", "With a file")
+        .attach("attachment", file)
+        .press("Save entry")
+        .await;
 
     match outcome {
         Ok(()) => page.assert_see_in("#attachment", &format!("{name} ({size} bytes)")).await,
@@ -286,7 +290,7 @@ async fn errors_come_back_with_the_draft(app: Application) {
 }
 
 async fn neighbours(app: Application, id: u32, previous: bool, next: bool) {
-    let page = app.visit(&format!("/entries/{id}"));
+    let page = app.visit(&format!("/entries/{id}")).await;
     if previous { page.assert_present("#previous").await } else { page.assert_not_present("#previous").await };
     if next { page.assert_present("#next").await } else { page.assert_not_present("#next").await };
 }

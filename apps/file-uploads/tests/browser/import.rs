@@ -16,8 +16,11 @@ async fn importing_with_a_header_skips_it(app: Application) {
 
 #[laravel::test]
 async fn importing_without_skipping_keeps_the_header_row(app: Application) {
-    let page = app.visit("/import");
-    page.attach("contacts", fixture("contacts.csv")).press("Import contacts").assert_see("Imported 4 contacts").await;
+    let page = app.visit("/import")
+        .attach("contacts", fixture("contacts.csv"))
+        .press("Import contacts")
+        .assert_see("Imported 4 contacts")
+        .await;
 
     assert_eq!(page.text("#contacts tr:first-child .name").await, "name");
     assert_eq!(page.text("#contacts tr:last-child .email").await, "jess@example.com");
@@ -37,8 +40,7 @@ async fn importing_another_file_starts_over(app: Application) {
 
 /// A file that isn't a CSV by name, or holds no rows, is refused.
 async fn rejects(app: Application, file: &str, skip: bool, message: &str) {
-    let page = app.visit("/import");
-    page.attach("contacts", fixture(file)).await;
+    let page = app.visit("/import").attach("contacts", fixture(file)).await;
     if skip {
         page.check("skip_header").await;
     }
@@ -112,7 +114,7 @@ cases!(imports {
     importing_one_row: ("one.csv", 1, "Solo", "solo@example.com"),
     importing_twenty_five_rows: ("many.csv", 25, "Person 25", "person25@example.com"),
     importing_markup_shows_it_as_text: ("markup.csv", 1, "<b>Bold</b>", "bold@example.com"),
-    importing_an_uppercase_extension: ("CONTACTS.CSV", 1, "Taylor", "taylor@example.com"),
+    importing_an_uppercase_extension: ("UPPERCASE.CSV", 1, "Taylor", "taylor@example.com"),
     importing_a_row_without_an_email: ("no-email.csv", 1, "No Email", "No Email"),
 });
 
@@ -167,8 +169,11 @@ async fn going_back_from_the_result_returns_to_the_form(app: Application) {
 
 #[laravel::test]
 async fn reading_the_imported_rows_in_order(app: Application) {
-    let page = app.visit("/import");
-    page.attach("contacts", fixture("many.csv")).check("skip_header").press("Import contacts").await;
+    let page = app.visit("/import")
+        .attach("contacts", fixture("many.csv"))
+        .check("skip_header")
+        .press("Import contacts")
+        .await;
 
     assert_eq!(page.text("#contacts tr:first-child .name").await, "Person 01");
     assert_eq!(page.text("#contacts tr:nth-child(13) .email").await, "person13@example.com");

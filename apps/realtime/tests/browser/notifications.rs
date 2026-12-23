@@ -5,8 +5,8 @@ use crate::support::*;
 
 async fn badge(app: Application, count: usize) {
     let hub = hub(&app);
-    let page = app.visit("/");
-    page.fill("name", "Ada")
+    let page = app.visit("/")
+        .fill("name", "Ada")
         .press("Join")
         .assert_path_is("/chat")
         .assert_data_attribute("#connection", "state", "live")
@@ -33,8 +33,8 @@ cases!(badge {
 #[laravel::test]
 async fn a_notice_for_someone_else_doesnt_count(app: Application) {
     let hub = hub(&app);
-    let page = app.visit("/");
-    page.fill("name", "Ada")
+    let page = app.visit("/")
+        .fill("name", "Ada")
         .press("Join")
         .assert_path_is("/chat")
         .assert_data_attribute("#connection", "state", "live")
@@ -52,8 +52,8 @@ async fn a_notice_for_someone_else_doesnt_count(app: Application) {
 #[laravel::test]
 async fn a_mention_notifies_the_person_mentioned(app: Application) {
     let hub = hub(&app);
-    let page = app.visit("/");
-    page.fill("name", "Ada")
+    let page = app.visit("/")
+        .fill("name", "Ada")
         .press("Join")
         .assert_path_is("/chat")
         .assert_data_attribute("#connection", "state", "live")
@@ -98,8 +98,8 @@ cases!(mentions {
 
 async fn toast(app: Application, text: &str) {
     let hub = hub(&app);
-    let page = app.visit("/");
-    page.fill("name", "Ada")
+    let page = app.visit("/")
+        .fill("name", "Ada")
         .press("Join")
         .assert_path_is("/chat")
         .assert_data_attribute("#connection", "state", "live")
@@ -120,8 +120,8 @@ async fn reading_on_the_server_lowers_the_chat_badge(app: Application) {
     let hub = hub(&app);
     let first = hub.notify("Ada", "First");
     hub.notify("Ada", "Second");
-    let page = app.visit("/");
-    page.fill("name", "Ada")
+    let page = app.visit("/")
+        .fill("name", "Ada")
         .press("Join")
         .assert_path_is("/chat")
         .assert_data_attribute("#connection", "state", "live")
@@ -179,8 +179,8 @@ async fn marking_an_already_read_notice_again_succeeds(app: Application) {
 #[laravel::test]
 async fn the_badge_survives_a_reload(app: Application) {
     let hub = hub(&app);
-    let page = app.visit("/");
-    page.fill("name", "Ada")
+    let page = app.visit("/")
+        .fill("name", "Ada")
         .press("Join")
         .assert_path_is("/chat")
         .assert_data_attribute("#connection", "state", "live")
@@ -270,8 +270,8 @@ async fn marking_all_read_clears_the_badge(app: Application) {
 async fn a_notice_arriving_on_the_list_goes_on_top(app: Application) {
     let hub = hub(&app);
     hub.notify("Ada", "Already here");
-    let page = app.visit("/");
-    page.fill("name", "Ada")
+    let page = app.visit("/")
+        .fill("name", "Ada")
         .press("Join")
         .assert_path_is("/chat")
         .assert_data_attribute("#connection", "state", "live")
@@ -291,8 +291,8 @@ async fn a_notice_arriving_on_the_list_goes_on_top(app: Application) {
 #[laravel::test]
 async fn the_first_notice_on_an_empty_list_hides_the_empty_note(app: Application) {
     let hub = hub(&app);
-    let page = app.visit("/");
-    page.fill("name", "Ada")
+    let page = app.visit("/")
+        .fill("name", "Ada")
         .press("Join")
         .assert_path_is("/chat")
         .assert_data_attribute("#connection", "state", "live")
@@ -309,8 +309,8 @@ async fn marking_read_from_the_server_updates_the_page(app: Application) {
     let hub = hub(&app);
     let first = hub.notify("Ada", "First");
     hub.notify("Ada", "Second");
-    let page = app.visit("/");
-    page.fill("name", "Ada")
+    let page = app.visit("/")
+        .fill("name", "Ada")
         .press("Join")
         .assert_path_is("/chat")
         .assert_data_attribute("#connection", "state", "live")

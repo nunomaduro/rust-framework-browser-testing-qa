@@ -5,8 +5,9 @@ use crate::support::*;
 
 async fn sorted_by(app: Application, path: &str, first: [&str; 3], column: &str, sorted: &str) {
     app::seed(37).await.expect("the orders should be seeded");
-    let page = app.visit(path);
-    page.assert_attribute(&format!("#orders th[data-col={column}]"), "aria-sort", sorted).await;
+    let page = app.visit(path)
+        .assert_attribute(&format!("#orders th[data-col={column}]"), "aria-sort", sorted)
+        .await;
 
     assert_eq!(&page.script::<Vec<String>>(NUMBERS).await[..3], &first);
 }
@@ -25,7 +26,7 @@ cases!(sorted_by {
 
 async fn clicking(app: Application, heading: &str, column: &str, times: usize, first: &str, sorted: &str) {
     app::seed(37).await.expect("the orders should be seeded");
-    let page = app.visit("/orders");
+    let page = app.visit("/orders").await;
     for _ in 0..times {
         page.click(&format!("#orders th[data-col={column}] a")).assert_see_in(&format!("#orders th[data-col={column}]"), heading).await;
     }
@@ -66,8 +67,8 @@ async fn sorting_returns_to_the_first_page(app: Application) {
 #[laravel::test]
 async fn sorting_keeps_the_filters(app: Application) {
     app::seed(37).await.expect("the orders should be seeded");
-    let page = app.visit("/orders?status=pending");
-    page.click("#orders th[data-col=total] a")
+    let page = app.visit("/orders?status=pending")
+        .click("#orders th[data-col=total] a")
         .assert_query_string_has("status", "pending")
         .assert_query_string_has("sort", "total")
         .assert_count("#orders tbody tr", 9)
@@ -79,8 +80,8 @@ async fn sorting_keeps_the_filters(app: Application) {
 #[laravel::test]
 async fn the_next_page_keeps_the_sort(app: Application) {
     app::seed(37).await.expect("the orders should be seeded");
-    let page = app.visit("/orders?sort=total&dir=desc");
-    page.click("#pager a[rel=next]")
+    let page = app.visit("/orders?sort=total&dir=desc")
+        .click("#pager a[rel=next]")
         .assert_query_string_has("sort", "total")
         .assert_query_string_has("dir", "desc")
         .assert_query_string_has("page", "2")
@@ -92,8 +93,8 @@ async fn the_next_page_keeps_the_sort(app: Application) {
 /// `#[laravel::query]` drops a value its rules refuse, so a stale or forged link still shows a table.
 async fn falls_back(app: Application, path: &str, column: &str, sorted: &str, first: &str) {
     app::seed(37).await.expect("the orders should be seeded");
-    let page = app.visit(path);
-    page.assert_attribute(&format!("#orders th[data-col={column}]"), "aria-sort", sorted)
+    let page = app.visit(path)
+        .assert_attribute(&format!("#orders th[data-col={column}]"), "aria-sort", sorted)
         .await;
 
     assert_eq!(page.script::<Vec<String>>(NUMBERS).await[0], first);

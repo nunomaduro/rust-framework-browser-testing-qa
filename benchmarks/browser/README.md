@@ -26,7 +26,7 @@ both commits. macOS needs Homebrew, and measures only time: CPU and memory need 
 | --- | --- |
 | `php-app/` | Laravel 13.48 with Pest 5.4 and pest-plugin-browser 5.3. Pages in `routes/web.php`, scenarios in `tests/Pest.php`, 60 tests in `tests/Browser/Batch01Test.php` to `Batch10Test.php`. |
 | `dusk-app/` | The same Laravel app with Laravel Dusk 8.9 and the same 60 tests in `tests/Browser/`, run serially against `php artisan serve` on ChromeDriver 159 and the same Chrome headless shell as Rust. |
-| `rust-app/` | A Laravel for Rust app on nunomaduro/rust-framework, pinned to a commit of `browser-testing` in `Cargo.toml`. Pages in `src/lib.rs`, scenarios and 60 tests in `tests/browser.rs`. |
+| `rust-app/` | A Laravel for Rust app on nunomaduro/rust-framework, pinned to a commit of `browser-testing-native` in `Cargo.toml`. Pages in `src/lib.rs`, scenarios and 60 tests in `tests/browser.rs`. |
 | `setup.sh` | Installs PHP, Composer, both apps' dependencies, Playwright's Chromium and agent-browser's Chrome. |
 | `bench.sh` | Reruns the benchmark: `RUNS=5 ./bench.sh`, with `CLEAN_BUILD=1` to also time a clean Rust build. |
 | `summarize.py` | Turns `results/raw.csv` and `results/per-test.csv` into `results/summary.md`. |

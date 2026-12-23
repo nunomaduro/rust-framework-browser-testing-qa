@@ -197,7 +197,7 @@ async fn the_widget_on_its_own_is_fully_reachable(app: Application) {
 
 #[laravel::test]
 async fn the_other_origin_is_the_same_server(app: Application) {
-    let page = app.visit("/frames");
+    let page = app.visit("/frames").await;
     let other = page
         .attribute("#other", "src")
         .await
@@ -218,7 +218,7 @@ async fn the_frames_page_links_from_home(app: Application) {
 }
 
 async fn frame_source(app: Application, frame: &str, path: &str) {
-    let page = app.visit("/frames");
+    let page = app.visit("/frames").await;
     let src = page
         .attribute(frame, "src")
         .await

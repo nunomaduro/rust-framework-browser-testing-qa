@@ -162,7 +162,7 @@ async fn the_switcher_names_each_language_in_itself(app: Application) {
     let names: String = app.visit("/?lang=de")
         .assert_attribute(":is(html)", "lang", "de")
         .assert_path_is("/")
-        .assert_query_string_missing("lang")
+        .assert_query_string_missing("lang").await
         .script("[...document.querySelectorAll('#locale option')].map((option) => option.textContent).join(', ')")
         .await;
 

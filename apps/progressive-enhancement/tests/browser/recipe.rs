@@ -102,7 +102,7 @@ async fn recovers(app: Application, mode: Mode) {
     let page = match mode {
         Script => app.visit("/recipes/1"),
         Plain => app.visit("/recipes/1").cookie("js", "off"),
-    };
+    }.await;
     page.assert_attribute(":is(html)", "data-enhanced", if mode == Script { "yes" } else { "no" })
         .click("#like")
         .assert_see_in("#error", BUSY)
@@ -175,7 +175,7 @@ async fn saves(app: Application, mode: Mode) {
     let page = match mode {
         Script => app.visit("/recipes/4"),
         Plain => app.visit("/recipes/4").cookie("js", "off"),
-    };
+    }.await;
     page.assert_attribute(":is(html)", "data-enhanced", if mode == Script { "yes" } else { "no" })
         .assert_see_in("#save", "Save")
         .assert_aria_attribute("#save", "pressed", "false")

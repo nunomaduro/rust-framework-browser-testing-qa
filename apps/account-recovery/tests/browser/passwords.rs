@@ -60,8 +60,11 @@ async fn a_request_after_a_minute_sends_a_new_link(app: Application) {
     let mail = mail::fake();
     user("Ada", "ada@example.com", true).await;
 
-    let page = app.visit("/");
-    page.navigate("/forgot-password").fill("email", "ada@example.com").press("Email me a reset link").await;
+    let page = app.visit("/")
+        .navigate("/forgot-password")
+        .fill("email", "ada@example.com")
+        .press("Email me a reset link")
+        .await;
     app.travel(61.seconds());
     page.navigate("/forgot-password").fill("email", "ada@example.com").press("Email me a reset link").await;
     mail.assert_queued_times::<ResetPasswordEmail>(2);
@@ -71,7 +74,7 @@ async fn a_request_after_a_minute_sends_a_new_link(app: Application) {
 async fn the_forgot_form_is_throttled_after_five_tries(app: Application) {
     let _mail = mail::fake();
 
-    let page = app.visit("/");
+    let page = app.visit("/").await;
     for _ in 0..5 {
         page.navigate("/forgot-password").fill("email", "nobody@example.com").press("Email me a reset link").assert_see(SENT).await;
     }
@@ -99,8 +102,11 @@ async fn the_button_in_the_email_opens_the_reset_form(app: Application) {
     let mail = mail::fake();
     user("Ada", "ada@example.com", true).await;
 
-    let page = app.visit("/");
-    page.navigate("/forgot-password").fill("email", "ada@example.com").press("Email me a reset link").await;
+    let page = app.visit("/")
+        .navigate("/forgot-password")
+        .fill("email", "ada@example.com")
+        .press("Email me a reset link")
+        .await;
     page.navigate(&email_page(&latest_html::<ResetPasswordEmail>(&mail)))
         .click("Reset password")
         .assert_path_begins_with("/reset-password/")
@@ -116,8 +122,11 @@ async fn a_reset_password_signs_in_and_the_old_one_doesnt(app: Application) {
     let mail = mail::fake();
     user("Ada", "ada@example.com", true).await;
 
-    let page = app.visit("/");
-    page.navigate("/forgot-password").fill("email", "ada@example.com").press("Email me a reset link").await;
+    let page = app.visit("/")
+        .navigate("/forgot-password")
+        .fill("email", "ada@example.com")
+        .press("Email me a reset link")
+        .await;
     page.navigate(&email_page(&latest_html::<ResetPasswordEmail>(&mail)))
         .click("Reset password")
         .fill("password", "brand-new-secret")
@@ -144,8 +153,11 @@ async fn a_used_link_shows_that_it_expired(app: Application) {
     let mail = mail::fake();
     user("Ada", "ada@example.com", true).await;
 
-    let page = app.visit("/");
-    page.navigate("/forgot-password").fill("email", "ada@example.com").press("Email me a reset link").await;
+    let page = app.visit("/")
+        .navigate("/forgot-password")
+        .fill("email", "ada@example.com")
+        .press("Email me a reset link")
+        .await;
     page.navigate(&email_page(&latest_html::<ResetPasswordEmail>(&mail)))
         .click("Reset password")
         .fill("password", "brand-new-secret")
@@ -164,8 +176,11 @@ async fn a_used_token_submitted_again_shows_that_it_expired(app: Application) {
     let mail = mail::fake();
     user("Ada", "ada@example.com", true).await;
 
-    let page = app.visit("/");
-    page.navigate("/forgot-password").fill("email", "ada@example.com").press("Email me a reset link").await;
+    let page = app.visit("/")
+        .navigate("/forgot-password")
+        .fill("email", "ada@example.com")
+        .press("Email me a reset link")
+        .await;
     page.navigate(&email_page(&latest_html::<ResetPasswordEmail>(&mail)))
         .click("Reset password")
         .execute("window.form = document.querySelector('form').outerHTML")
@@ -192,8 +207,11 @@ async fn reset_at(app: Application, minutes: i64, works: bool) {
     let mail = mail::fake();
     user("Ada", "ada@example.com", true).await;
 
-    let page = app.visit("/");
-    page.navigate("/forgot-password").fill("email", "ada@example.com").press("Email me a reset link").await;
+    let page = app.visit("/")
+        .navigate("/forgot-password")
+        .fill("email", "ada@example.com")
+        .press("Email me a reset link")
+        .await;
     app.travel(minutes.minutes());
     page.navigate(&reset_link(&mail)).await;
     if works {
@@ -214,8 +232,11 @@ async fn a_link_that_expires_while_the_form_is_open_shows_that_it_expired(app: A
     let mail = mail::fake();
     user("Ada", "ada@example.com", true).await;
 
-    let page = app.visit("/");
-    page.navigate("/forgot-password").fill("email", "ada@example.com").press("Email me a reset link").await;
+    let page = app.visit("/")
+        .navigate("/forgot-password")
+        .fill("email", "ada@example.com")
+        .press("Email me a reset link")
+        .await;
     page.navigate(&email_page(&latest_html::<ResetPasswordEmail>(&mail)))
         .click("Reset password")
         .await;
@@ -240,8 +261,11 @@ async fn tampered(app: Application, tamper: fn(&str) -> String) {
     user("Ada", "ada@example.com", true).await;
     user("Bob", "bob@example.com", true).await;
 
-    let page = app.visit("/");
-    page.navigate("/forgot-password").fill("email", "ada@example.com").press("Email me a reset link").await;
+    let page = app.visit("/")
+        .navigate("/forgot-password")
+        .fill("email", "ada@example.com")
+        .press("Email me a reset link")
+        .await;
     page.navigate(&tamper(&reset_link(&mail)))
         .assert_title("Link expired")
         .await;
@@ -258,8 +282,11 @@ async fn a_newer_link_replaces_the_older_one(app: Application) {
     let mail = mail::fake();
     user("Ada", "ada@example.com", true).await;
 
-    let page = app.visit("/");
-    page.navigate("/forgot-password").fill("email", "ada@example.com").press("Email me a reset link").await;
+    let page = app.visit("/")
+        .navigate("/forgot-password")
+        .fill("email", "ada@example.com")
+        .press("Email me a reset link")
+        .await;
     let older = reset_link(&mail);
     app.travel(61.seconds());
     page.navigate("/forgot-password").fill("email", "ada@example.com").press("Email me a reset link").await;
@@ -276,8 +303,11 @@ async fn reset_rejects(app: Application, password: &str, confirmation: &str, err
     let mail = mail::fake();
     user("Ada", "ada@example.com", true).await;
 
-    let page = app.visit("/");
-    page.navigate("/forgot-password").fill("email", "ada@example.com").press("Email me a reset link").await;
+    let page = app.visit("/")
+        .navigate("/forgot-password")
+        .fill("email", "ada@example.com")
+        .press("Email me a reset link")
+        .await;
     page.navigate(&email_page(&latest_html::<ResetPasswordEmail>(&mail)))
         .click("Reset password")
         .fill("password", password)
@@ -300,8 +330,11 @@ async fn a_rejected_reset_keeps_the_token(app: Application) {
     let mail = mail::fake();
     user("Ada", "ada@example.com", true).await;
 
-    let page = app.visit("/");
-    page.navigate("/forgot-password").fill("email", "ada@example.com").press("Email me a reset link").await;
+    let page = app.visit("/")
+        .navigate("/forgot-password")
+        .fill("email", "ada@example.com")
+        .press("Email me a reset link")
+        .await;
     page.navigate(&email_page(&latest_html::<ResetPasswordEmail>(&mail)))
         .click("Reset password")
         .fill("password", "short")
@@ -319,8 +352,11 @@ async fn a_signed_in_user_skips_the_reset_form(app: Application) {
     let mail = mail::fake();
     let ada = user("Ada", "ada@example.com", true).await;
 
-    let page = app.visit("/");
-    page.navigate("/forgot-password").fill("email", "ada@example.com").press("Email me a reset link").await;
+    let page = app.visit("/")
+        .navigate("/forgot-password")
+        .fill("email", "ada@example.com")
+        .press("Email me a reset link")
+        .await;
     let link = reset_link(&mail);
     drop(page);
     app.visit("/dashboard")

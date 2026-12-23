@@ -101,8 +101,10 @@ async fn a_forged_empty_selection_is_refused(app: Application) {
 #[laravel::test]
 async fn a_deleted_order_in_the_selection_is_ignored(app: Application) {
     app::seed(37).await.expect("the orders should be seeded");
-    let page = app.visit("/orders");
-    page.check(&select_box("A-1001")).check(&select_box("A-1002")).await;
+    let page = app.visit("/orders")
+        .check(&select_box("A-1001"))
+        .check(&select_box("A-1002"))
+        .await;
     Order::find(1).await.expect("the order should load").expect("it exists").delete().await.expect("the order should delete");
     page.press("Cancel orders")
         .assert_see_in("#flash", "Marked 0 orders as cancelled. Skipped 1 order already shipped.")

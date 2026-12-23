@@ -789,6 +789,17 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4bdf85a5bc8b49a7a104626cda0d7687a65acf630529b5486b88f92a0d1160c1"
 
 [[package]]
+name = "fixed_decimal"
+version = "0.7.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2214fb00f669ee96bee5bb29dfb1ddabe058b2bc426817efc79afa03c9bc55ae"
+dependencies = [
+ "displaydoc",
+ "smallvec",
+ "writeable",
+]
+
+[[package]]
 name = "fnv"
 version = "1.0.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1134,6 +1145,25 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "20f0088bfb7441f7a37fa0c9e20cb1e9cba1cac6b9ce8cd2a6dc44294f8e8cbc"
 
 [[package]]
+name = "icu_plurals"
+version = "2.4.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2ef046647b445acf95ce0f8083fa292467d3df649959fa9a20f3f8abfd957c5d"
+dependencies = [
+ "fixed_decimal",
+ "icu_locale_fallback",
+ "icu_plurals_data",
+ "icu_provider",
+ "zerovec",
+]
+
+[[package]]
+name = "icu_plurals_data"
+version = "2.4.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d43ff7df2c1a1d41588a6ddcba354d513d4a3e10eec22c06fe56d13c12a848ea"
+
+[[package]]
 name = "icu_properties"
 version = "2.4.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1464,8 +1494,8 @@ dependencies = [
 
 [[package]]
 name = "laravel-rust"
-version = "0.4.0"
-source = "git+https://github.com/nunomaduro/rust-framework?rev=a8b5185d6e1bffd8f6de19aa002845f43cdd087a#a8b5185d6e1bffd8f6de19aa002845f43cdd087a"
+version = "0.5.0"
+source = "git+https://github.com/nunomaduro/rust-framework?rev=41069413ea15aaccc9bd620e2d2b86cc6ef72b60#41069413ea15aaccc9bd620e2d2b86cc6ef72b60"
 dependencies = [
  "anyhow",
  "axum",
@@ -1535,8 +1565,8 @@ dependencies = [
 
 [[package]]
 name = "laravel-rust-ai"
-version = "0.4.0"
-source = "git+https://github.com/nunomaduro/rust-framework?rev=a8b5185d6e1bffd8f6de19aa002845f43cdd087a#a8b5185d6e1bffd8f6de19aa002845f43cdd087a"
+version = "0.5.0"
+source = "git+https://github.com/nunomaduro/rust-framework?rev=41069413ea15aaccc9bd620e2d2b86cc6ef72b60#41069413ea15aaccc9bd620e2d2b86cc6ef72b60"
 dependencies = [
  "base64",
  "futures-util",
@@ -1565,8 +1595,8 @@ dependencies = [
 
 [[package]]
 name = "laravel-rust-ai-macros"
-version = "0.4.0"
-source = "git+https://github.com/nunomaduro/rust-framework?rev=a8b5185d6e1bffd8f6de19aa002845f43cdd087a#a8b5185d6e1bffd8f6de19aa002845f43cdd087a"
+version = "0.5.0"
+source = "git+https://github.com/nunomaduro/rust-framework?rev=41069413ea15aaccc9bd620e2d2b86cc6ef72b60#41069413ea15aaccc9bd620e2d2b86cc6ef72b60"
 dependencies = [
  "laravel-rust-macro-support",
  "proc-macro2",
@@ -1576,8 +1606,8 @@ dependencies = [
 
 [[package]]
 name = "laravel-rust-cache"
-version = "0.4.0"
-source = "git+https://github.com/nunomaduro/rust-framework?rev=a8b5185d6e1bffd8f6de19aa002845f43cdd087a#a8b5185d6e1bffd8f6de19aa002845f43cdd087a"
+version = "0.5.0"
+source = "git+https://github.com/nunomaduro/rust-framework?rev=41069413ea15aaccc9bd620e2d2b86cc6ef72b60#41069413ea15aaccc9bd620e2d2b86cc6ef72b60"
 dependencies = [
  "futures-util",
  "getrandom 0.4.4",
@@ -1596,8 +1626,8 @@ dependencies = [
 
 [[package]]
 name = "laravel-rust-client"
-version = "0.4.0"
-source = "git+https://github.com/nunomaduro/rust-framework?rev=a8b5185d6e1bffd8f6de19aa002845f43cdd087a#a8b5185d6e1bffd8f6de19aa002845f43cdd087a"
+version = "0.5.0"
+source = "git+https://github.com/nunomaduro/rust-framework?rev=41069413ea15aaccc9bd620e2d2b86cc6ef72b60#41069413ea15aaccc9bd620e2d2b86cc6ef72b60"
 dependencies = [
  "base64",
  "bytes",
@@ -1621,8 +1651,8 @@ dependencies = [
 
 [[package]]
 name = "laravel-rust-console"
-version = "0.4.0"
-source = "git+https://github.com/nunomaduro/rust-framework?rev=a8b5185d6e1bffd8f6de19aa002845f43cdd087a#a8b5185d6e1bffd8f6de19aa002845f43cdd087a"
+version = "0.5.0"
+source = "git+https://github.com/nunomaduro/rust-framework?rev=41069413ea15aaccc9bd620e2d2b86cc6ef72b60#41069413ea15aaccc9bd620e2d2b86cc6ef72b60"
 dependencies = [
  "clap",
  "cliclack",
@@ -1637,6 +1667,7 @@ dependencies = [
  "laravel-rust-core",
  "laravel-rust-macros",
  "log",
+ "shlex",
  "signal-hook",
  "thiserror",
  "tokio",
@@ -1645,8 +1676,8 @@ dependencies = [
 
 [[package]]
 name = "laravel-rust-core"
-version = "0.4.0"
-source = "git+https://github.com/nunomaduro/rust-framework?rev=a8b5185d6e1bffd8f6de19aa002845f43cdd087a#a8b5185d6e1bffd8f6de19aa002845f43cdd087a"
+version = "0.5.0"
+source = "git+https://github.com/nunomaduro/rust-framework?rev=41069413ea15aaccc9bd620e2d2b86cc6ef72b60#41069413ea15aaccc9bd620e2d2b86cc6ef72b60"
 dependencies = [
  "aes",
  "aes-gcm",
@@ -1662,12 +1693,16 @@ dependencies = [
  "cookie",
  "deunicode",
  "dotenvy",
+ "fixed_decimal",
  "futures-util",
  "getrandom 0.4.4",
  "hex",
  "hmac",
  "http",
  "http-body",
+ "icu_locale_core",
+ "icu_locale_fallback",
+ "icu_plurals",
  "idna",
  "indexmap",
  "inventory",
@@ -1692,8 +1727,8 @@ dependencies = [
 
 [[package]]
 name = "laravel-rust-database"
-version = "0.4.0"
-source = "git+https://github.com/nunomaduro/rust-framework?rev=a8b5185d6e1bffd8f6de19aa002845f43cdd087a#a8b5185d6e1bffd8f6de19aa002845f43cdd087a"
+version = "0.5.0"
+source = "git+https://github.com/nunomaduro/rust-framework?rev=41069413ea15aaccc9bd620e2d2b86cc6ef72b60#41069413ea15aaccc9bd620e2d2b86cc6ef72b60"
 dependencies = [
  "anyhow",
  "base64",
@@ -1721,8 +1756,8 @@ dependencies = [
 
 [[package]]
 name = "laravel-rust-database-macros"
-version = "0.4.0"
-source = "git+https://github.com/nunomaduro/rust-framework?rev=a8b5185d6e1bffd8f6de19aa002845f43cdd087a#a8b5185d6e1bffd8f6de19aa002845f43cdd087a"
+version = "0.5.0"
+source = "git+https://github.com/nunomaduro/rust-framework?rev=41069413ea15aaccc9bd620e2d2b86cc6ef72b60#41069413ea15aaccc9bd620e2d2b86cc6ef72b60"
 dependencies = [
  "laravel-rust-macro-support",
  "proc-macro2",
@@ -1732,8 +1767,8 @@ dependencies = [
 
 [[package]]
 name = "laravel-rust-events"
-version = "0.4.0"
-source = "git+https://github.com/nunomaduro/rust-framework?rev=a8b5185d6e1bffd8f6de19aa002845f43cdd087a#a8b5185d6e1bffd8f6de19aa002845f43cdd087a"
+version = "0.5.0"
+source = "git+https://github.com/nunomaduro/rust-framework?rev=41069413ea15aaccc9bd620e2d2b86cc6ef72b60#41069413ea15aaccc9bd620e2d2b86cc6ef72b60"
 dependencies = [
  "anyhow",
  "futures-util",
@@ -1754,8 +1789,8 @@ dependencies = [
 
 [[package]]
 name = "laravel-rust-feature"
-version = "0.4.0"
-source = "git+https://github.com/nunomaduro/rust-framework?rev=a8b5185d6e1bffd8f6de19aa002845f43cdd087a#a8b5185d6e1bffd8f6de19aa002845f43cdd087a"
+version = "0.5.0"
+source = "git+https://github.com/nunomaduro/rust-framework?rev=41069413ea15aaccc9bd620e2d2b86cc6ef72b60#41069413ea15aaccc9bd620e2d2b86cc6ef72b60"
 dependencies = [
  "anyhow",
  "axum",
@@ -1773,8 +1808,8 @@ dependencies = [
 
 [[package]]
 name = "laravel-rust-http"
-version = "0.4.0"
-source = "git+https://github.com/nunomaduro/rust-framework?rev=a8b5185d6e1bffd8f6de19aa002845f43cdd087a#a8b5185d6e1bffd8f6de19aa002845f43cdd087a"
+version = "0.5.0"
+source = "git+https://github.com/nunomaduro/rust-framework?rev=41069413ea15aaccc9bd620e2d2b86cc6ef72b60#41069413ea15aaccc9bd620e2d2b86cc6ef72b60"
 dependencies = [
  "anyhow",
  "async-stream",
@@ -1807,6 +1842,7 @@ dependencies = [
  "laravel-rust-redis",
  "laravel-vite-rust",
  "matchit",
+ "md-5",
  "mime_guess",
  "minijinja",
  "multer",
@@ -1834,8 +1870,8 @@ dependencies = [
 
 [[package]]
 name = "laravel-rust-http-macros"
-version = "0.4.0"
-source = "git+https://github.com/nunomaduro/rust-framework?rev=a8b5185d6e1bffd8f6de19aa002845f43cdd087a#a8b5185d6e1bffd8f6de19aa002845f43cdd087a"
+version = "0.5.0"
+source = "git+https://github.com/nunomaduro/rust-framework?rev=41069413ea15aaccc9bd620e2d2b86cc6ef72b60#41069413ea15aaccc9bd620e2d2b86cc6ef72b60"
 dependencies = [
  "laravel-rust-macro-support",
  "proc-macro2",
@@ -1845,8 +1881,8 @@ dependencies = [
 
 [[package]]
 name = "laravel-rust-macro-support"
-version = "0.4.0"
-source = "git+https://github.com/nunomaduro/rust-framework?rev=a8b5185d6e1bffd8f6de19aa002845f43cdd087a#a8b5185d6e1bffd8f6de19aa002845f43cdd087a"
+version = "0.5.0"
+source = "git+https://github.com/nunomaduro/rust-framework?rev=41069413ea15aaccc9bd620e2d2b86cc6ef72b60#41069413ea15aaccc9bd620e2d2b86cc6ef72b60"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -1855,8 +1891,8 @@ dependencies = [
 
 [[package]]
 name = "laravel-rust-macros"
-version = "0.4.0"
-source = "git+https://github.com/nunomaduro/rust-framework?rev=a8b5185d6e1bffd8f6de19aa002845f43cdd087a#a8b5185d6e1bffd8f6de19aa002845f43cdd087a"
+version = "0.5.0"
+source = "git+https://github.com/nunomaduro/rust-framework?rev=41069413ea15aaccc9bd620e2d2b86cc6ef72b60#41069413ea15aaccc9bd620e2d2b86cc6ef72b60"
 dependencies = [
  "laravel-rust-macro-support",
  "proc-macro2",
@@ -1866,8 +1902,8 @@ dependencies = [
 
 [[package]]
 name = "laravel-rust-notifications"
-version = "0.4.0"
-source = "git+https://github.com/nunomaduro/rust-framework?rev=a8b5185d6e1bffd8f6de19aa002845f43cdd087a#a8b5185d6e1bffd8f6de19aa002845f43cdd087a"
+version = "0.5.0"
+source = "git+https://github.com/nunomaduro/rust-framework?rev=41069413ea15aaccc9bd620e2d2b86cc6ef72b60#41069413ea15aaccc9bd620e2d2b86cc6ef72b60"
 dependencies = [
  "anyhow",
  "axum",
@@ -1893,8 +1929,8 @@ dependencies = [
 
 [[package]]
 name = "laravel-rust-queue"
-version = "0.4.0"
-source = "git+https://github.com/nunomaduro/rust-framework?rev=a8b5185d6e1bffd8f6de19aa002845f43cdd087a#a8b5185d6e1bffd8f6de19aa002845f43cdd087a"
+version = "0.5.0"
+source = "git+https://github.com/nunomaduro/rust-framework?rev=41069413ea15aaccc9bd620e2d2b86cc6ef72b60#41069413ea15aaccc9bd620e2d2b86cc6ef72b60"
 dependencies = [
  "clap",
  "comfy-table",
@@ -1920,8 +1956,8 @@ dependencies = [
 
 [[package]]
 name = "laravel-rust-queue-macros"
-version = "0.4.0"
-source = "git+https://github.com/nunomaduro/rust-framework?rev=a8b5185d6e1bffd8f6de19aa002845f43cdd087a#a8b5185d6e1bffd8f6de19aa002845f43cdd087a"
+version = "0.5.0"
+source = "git+https://github.com/nunomaduro/rust-framework?rev=41069413ea15aaccc9bd620e2d2b86cc6ef72b60#41069413ea15aaccc9bd620e2d2b86cc6ef72b60"
 dependencies = [
  "laravel-rust-macro-support",
  "proc-macro2",
@@ -1931,8 +1967,8 @@ dependencies = [
 
 [[package]]
 name = "laravel-rust-redis"
-version = "0.4.0"
-source = "git+https://github.com/nunomaduro/rust-framework?rev=a8b5185d6e1bffd8f6de19aa002845f43cdd087a#a8b5185d6e1bffd8f6de19aa002845f43cdd087a"
+version = "0.5.0"
+source = "git+https://github.com/nunomaduro/rust-framework?rev=41069413ea15aaccc9bd620e2d2b86cc6ef72b60#41069413ea15aaccc9bd620e2d2b86cc6ef72b60"
 dependencies = [
  "futures-util",
  "inventory",
@@ -1945,8 +1981,8 @@ dependencies = [
 
 [[package]]
 name = "laravel-rust-schedule"
-version = "0.4.0"
-source = "git+https://github.com/nunomaduro/rust-framework?rev=a8b5185d6e1bffd8f6de19aa002845f43cdd087a#a8b5185d6e1bffd8f6de19aa002845f43cdd087a"
+version = "0.5.0"
+source = "git+https://github.com/nunomaduro/rust-framework?rev=41069413ea15aaccc9bd620e2d2b86cc6ef72b60#41069413ea15aaccc9bd620e2d2b86cc6ef72b60"
 dependencies = [
  "bytes",
  "clap",
@@ -1973,8 +2009,8 @@ dependencies = [
 
 [[package]]
 name = "laravel-rust-validation-macros"
-version = "0.4.0"
-source = "git+https://github.com/nunomaduro/rust-framework?rev=a8b5185d6e1bffd8f6de19aa002845f43cdd087a#a8b5185d6e1bffd8f6de19aa002845f43cdd087a"
+version = "0.5.0"
+source = "git+https://github.com/nunomaduro/rust-framework?rev=41069413ea15aaccc9bd620e2d2b86cc6ef72b60#41069413ea15aaccc9bd620e2d2b86cc6ef72b60"
 dependencies = [
  "jiff",
  "laravel-rust-macro-support",
@@ -1986,8 +2022,8 @@ dependencies = [
 
 [[package]]
 name = "laravel-rust-workflow"
-version = "0.4.0"
-source = "git+https://github.com/nunomaduro/rust-framework?rev=a8b5185d6e1bffd8f6de19aa002845f43cdd087a#a8b5185d6e1bffd8f6de19aa002845f43cdd087a"
+version = "0.5.0"
+source = "git+https://github.com/nunomaduro/rust-framework?rev=41069413ea15aaccc9bd620e2d2b86cc6ef72b60#41069413ea15aaccc9bd620e2d2b86cc6ef72b60"
 dependencies = [
  "axum",
  "clap",

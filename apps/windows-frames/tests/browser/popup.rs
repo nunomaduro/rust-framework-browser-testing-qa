@@ -142,8 +142,7 @@ async fn the_opener_closes_its_helper(app: Application) {
 
 #[laravel::test]
 async fn the_opener_hears_each_greeting_while_the_helper_stays_open(app: Application) {
-    let page = app.visit("/");
-    page.click("Open the helper").await;
+    let page = app.visit("/").click("Open the helper").await;
     for greeting in ["One", "Two", "Three"] {
         page.switch_to_tab(1)
             .fill("greeting", greeting)
@@ -230,7 +229,7 @@ async fn the_opener_accepts_its_own_origin(app: Application) {
 /// Opens and closes the helper with its own button six times. Several of these at once used to
 /// make a close click hang, when the click was still running as the tab closed.
 async fn closing_with_the_button(app: Application) {
-    let page = app.visit("/");
+    let page = app.visit("/").await;
     for round in 0..6 {
         page.click("Open the helper")
             .fill("greeting", &format!("Round {round}"))

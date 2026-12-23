@@ -2,7 +2,7 @@ use crate::support::*;
 
 /// A step ahead of the first unfinished one sends the user back to it.
 async fn sends_back(app: Application, finished: usize, path: &str, lands: &str) {
-    let page = app.visit("/checkout/account");
+    let page = app.visit("/checkout/account").await;
     if finished >= 1 {
         page.fill("name", "Taylor")
             .fill("email", "taylor@example.com")

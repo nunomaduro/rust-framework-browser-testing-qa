@@ -7,8 +7,9 @@ async fn the_link_in_the_newsletter_unsubscribes(app: Application) {
     let mail = mail::fake();
 
     let ada = user("Ada", "ada@example.com", true).await;
-    let page = app.visit("/dashboard").acting_as(&ada);
-    page.press("Send me the newsletter")
+    let page = app.visit("/dashboard")
+        .acting_as(&ada)
+        .press("Send me the newsletter")
         .assert_see("The newsletter is on its way.")
         .await;
     page.navigate(&email_page(&latest_html::<Newsletter>(&mail)))
@@ -26,8 +27,9 @@ async fn a_guest_unsubscribes_without_signing_in(app: Application) {
     let mail = mail::fake();
 
     let ada = user("Ada", "ada@example.com", true).await;
-    let page = app.visit("/dashboard").acting_as(&ada);
-    page.press("Send me the newsletter")
+    let page = app.visit("/dashboard")
+        .acting_as(&ada)
+        .press("Send me the newsletter")
         .assert_see("The newsletter is on its way.")
         .await;
     let link = unsubscribe_link(&mail);
@@ -43,8 +45,9 @@ async fn tolerated(app: Application, tamper: fn(&str) -> String) {
     let mail = mail::fake();
 
     let ada = user("Ada", "ada@example.com", true).await;
-    let page = app.visit("/dashboard").acting_as(&ada);
-    page.press("Send me the newsletter")
+    let page = app.visit("/dashboard")
+        .acting_as(&ada)
+        .press("Send me the newsletter")
         .assert_see("The newsletter is on its way.")
         .await;
     let link = unsubscribe_link(&mail);
@@ -64,8 +67,9 @@ async fn refused(app: Application, tamper: fn(&str) -> String) {
     let mail = mail::fake();
 
     let ada = user("Ada", "ada@example.com", true).await;
-    let page = app.visit("/dashboard").acting_as(&ada);
-    page.press("Send me the newsletter")
+    let page = app.visit("/dashboard")
+        .acting_as(&ada)
+        .press("Send me the newsletter")
         .assert_see("The newsletter is on its way.")
         .await;
     let link = unsubscribe_link(&mail);
@@ -90,8 +94,9 @@ async fn the_link_never_expires(app: Application) {
     let mail = mail::fake();
 
     let ada = user("Ada", "ada@example.com", true).await;
-    let page = app.visit("/dashboard").acting_as(&ada);
-    page.press("Send me the newsletter")
+    let page = app.visit("/dashboard")
+        .acting_as(&ada)
+        .press("Send me the newsletter")
         .assert_see("The newsletter is on its way.")
         .await;
     let link = unsubscribe_link(&mail);
