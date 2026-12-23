@@ -283,6 +283,7 @@ async fn errors_come_back_with_the_draft(app: Application) {
         .press("Save entry")
         .assert_see_in("#title-error", "at least 3")
         .click("Live")
+        .assert_path_is("/live")
         .back()
         .assert_value("title", "ab")
         .assert_see_in("#title-error", "at least 3")

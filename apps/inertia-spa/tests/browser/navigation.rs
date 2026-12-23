@@ -101,7 +101,9 @@ async fn forward_returns_to_the_next_page(app: Application) {
     app.visit("/")
         .execute("window.marker = 'kept'")
         .click("Tasks")
+        .assert_path_is("/tasks")
         .click("About")
+        .assert_path_is("/about")
         .back()
         .back()
         .forward()
@@ -118,7 +120,9 @@ async fn forward_returns_to_the_next_page(app: Application) {
 async fn goes_back(app: Application, steps: usize, path: &str) {
     let page = app.visit("/")
         .click("Tasks")
+        .assert_path_is("/tasks")
         .click("New task")
+        .assert_path_is("/tasks/create")
         .click("About")
         .assert_path_is("/about")
         .await;

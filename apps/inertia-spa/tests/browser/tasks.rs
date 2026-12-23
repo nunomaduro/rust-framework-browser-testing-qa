@@ -258,6 +258,7 @@ async fn the_toast_does_not_come_back_with_the_back_button(app: Application) {
         .click("[data-test=task-1] button:first-of-type")
         .assert_visible("[role=status]")
         .click("About")
+        .assert_path_is("/about")
         .back()
         .assert_path_is("/tasks")
         .assert_not_present("[role=status]")
