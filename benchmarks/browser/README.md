@@ -8,6 +8,18 @@ The changes: `back` and `forward` wait for the page, not a fixed 500 ms; tests r
 shell; and the default runs one browser per core, at most 8, up from at most 4. Earlier numbers are in
 `results/*-before-fix.*` (agent-browser's `back`) and `results/*-backforward-fix.*` (full Chrome).
 
+## Run it
+
+On Linux or macOS, this clones the repository, installs everything, and runs the benchmark:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/nunomaduro/rust-framework-browser-testing-qa/main/benchmarks/browser/run.sh | bash
+```
+
+In a checkout, run `benchmarks/browser/run.sh`. It compares Pest, Dusk, and two versions of Laravel for
+Rust: the new driver, which controls Chrome itself, and the one that runs agent-browser. `setup.sh` pins
+both commits. macOS needs Homebrew, and measures only time: CPU and memory need Linux's cgroups.
+
 ## Layout
 
 | Path | What it is |

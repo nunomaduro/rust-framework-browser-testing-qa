@@ -1,2 +1,5 @@
 target/
 .DS_Store
+# Made by benchmarks/browser/setup.sh
+benchmarks/browser/rust-app-native/
+benchmarks/browser/rust-app-agent/
