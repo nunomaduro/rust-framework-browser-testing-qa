@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta name="hydrate-after" content="{{ 800 if 'slow' in page.url else 0 }}">
+        {{ vite("resources/js/app.jsx") }}
+        {{ inertia_head }}
+    </head>
+    <body>
+        {{ inertia }}
+        <script>window.served = document.querySelector('#app').innerText;</script>
+    </body>
+</html>

@@ -1,0 +1,28 @@
+{% extends "layout" %}
+{% block content %}
+    <h1>Stock</h1>
+    <p id="user">{{ user.name }}</p>
+    <table>
+        {% for item in items %}
+        <tr data-test="{{ item.sku }}">
+            <td>{{ item.sku }}</td><td>{{ item.name }}</td><td class="quantity">{{ item.quantity }}</td>
+            <td>
+                <a href="/items/{{ item.id }}/edit">Edit</a>
+                <form method="post" action="/items/{{ item.id }}/take">{{ csrf_field() }}<button class="take">Take one</button></form>
+                <form method="post" action="/items/{{ item.id }}/count">{{ csrf_field() }}<button class="count">Count</button></form>
+                <form method="post" action="/items/{{ item.id }}/move">
+                    {{ csrf_field() }}
+                    <input name="amount" type="number" aria-label="Amount"> <input name="to" aria-label="To">
+                    <button class="move">Move</button>
+                </form>
+            </td>
+        </tr>
+        {% endfor %}
+    </table>
+    <form id="add" method="post" action="/items">
+        {{ csrf_field() }}
+        <label>Code <input name="sku"></label> <label>Name <input name="name"></label>
+        <label>Quantity <input name="quantity" type="number"></label>
+        <button>Add</button>
+    </form>
+{% endblock %}

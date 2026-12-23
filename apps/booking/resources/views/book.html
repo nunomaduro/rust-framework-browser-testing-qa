@@ -1,0 +1,29 @@
+{% extends "layout" %}
+{% block title %}Book{% endblock %}
+{% block content %}
+    <h1>Book a room</h1>
+    {% if session("problem") %}<p class="error" role="alert">{{ session("problem") }}</p>{% endif %}
+    <form method="post" action="/book" class="booking" aria-label="Booking" novalidate>
+        {{ csrf_field() }}
+        <input type="hidden" name="id" value="new">
+        <input type="hidden" name="submit" value="1">
+        <label>Name <input name="name" value="{{ old('name', '') }}"></label>
+        <label>Arrival <input type="date" name="arrival" min="{{ today }}" value="{{ old('arrival', nights.arrival | default('', true)) }}"></label>
+        <label>Departure <input type="date" name="departure" value="{{ old('departure', nights.departure | default('', true)) }}"></label>
+        {% if error('departure') %}<p class="error" id="departure-error">{{ error('departure') }}</p>{% endif %}
+        <label>Adults <input type="number" name="adults" value="{{ old('adults', 2) }}"></label>
+        <label>Children <input type="number" name="children" value="{{ old('children', 0) }}"></label>
+        {% if error('children') %}<p class="error" id="children-error">{{ error('children') }}</p>{% endif %}
+        <label><input type="radio" name="action" value="request" checked> Ask first</label>
+        <label><input type="radio" name="action" value="instant"> Book at once</label>
+        <p id="guests"></p>
+        <button>Book the room</button>
+    </form>
+    <script>
+        const booking = document.querySelector('.booking');
+        booking.addEventListener('input', () => {
+            const { adults, children } = booking.elements;
+            document.getElementById('guests').textContent = `${Number(adults.value) + Number(children.value)} guests`;
+        });
+    </script>
+{% endblock %}

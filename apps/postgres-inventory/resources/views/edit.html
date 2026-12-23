@@ -1,0 +1,12 @@
+{% extends "layout" %}
+{% block title %}Edit {{ item.name }}{% endblock %}
+{% block content %}
+    <h1>Edit {{ item.name }}</h1>
+    <form method="post" action="/items/{{ item.id }}">
+        {{ csrf_field() }}<input type="hidden" name="_method" value="PUT">
+        <input type="hidden" name="version" value="{{ item.version }}">
+        <label>Name <input name="name" value="{{ item.name }}"></label>
+        <label>Quantity <input name="quantity" type="number" value="{{ item.quantity }}"></label>
+        <button>Save</button>
+    </form>
+{% endblock %}

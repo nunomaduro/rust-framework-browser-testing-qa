@@ -1,0 +1,10 @@
+{% extends "layout" %}
+{% block title %}Gallery{% endblock %}
+{% block content %}
+    <ui-tabs>
+        <section title="Fields"><p>Fields take text.</p><ui-field label="Sample"></ui-field></section>
+        <section title="Buttons"><p>Buttons take clicks.</p><ui-button id="gone" disabled>Unavailable</ui-button></section>
+    </ui-tabs>
+    <ui-summary id="empty">Text that no slot takes. <b>Bold text that no slot takes.</b></ui-summary>
+    <ui-summary id="full"><span slot="summary">All is well.</span></ui-summary>
+{% endblock %}

@@ -1,0 +1,14 @@
+{% extends "layout" %}
+{% block content %}
+    <h1>Field notes</h1>
+    <p id="worker">Starting.</p>
+    <p id="version"></p>
+    <div id="update" role="status" hidden>A new version is ready. <button id="apply">Update now</button></div>
+    <button id="check">Check for updates</button>
+    <form id="write"><label>Note <input name="text" required></label><button>Save note</button></form>
+    <p id="outbox"></p>
+    <button id="retry">Send again</button>
+    <h2>Waiting</h2><ul id="waiting"></ul>
+    <h2>Saved</h2><ul id="saved"></ul>
+    <script src="/app.js"></script>
+{% endblock %}

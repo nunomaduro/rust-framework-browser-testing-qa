@@ -1,0 +1,19 @@
+{% extends "layout" %}
+{% block title %}Statement{% endblock %}
+{% block scripts %}{% endblock %}
+{% block content %}
+    <h1>Statement</h1>
+    <p id="origin"></p> <p id="storage"></p>
+    <ul id="lines"><li>Rent €900</li><li>Coffee €3</li></ul>
+    <label>Search <input name="search"></label>
+    <form method="post" action="/api/statement"><label>Note <input name="note"></label> <button>Print with a note</button></form>
+    <p id="printed">{{ note }}</p>
+    <a href="/transfer">Back to the bank</a>
+    <script nonce="{{ csp_nonce() }}">
+        document.getElementById('origin').textContent = `Origin: ${self.origin}`;
+        try { localStorage.length; } catch (error) { document.getElementById('storage').textContent = error.name; }
+        document.querySelector('[name=search]').addEventListener('input', ({ target }) => {
+            for (const line of document.querySelectorAll('#lines li')) line.classList.toggle('hidden', !line.textContent.includes(target.value));
+        });
+    </script>
+{% endblock %}

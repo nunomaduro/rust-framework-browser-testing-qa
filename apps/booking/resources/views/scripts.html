@@ -1,0 +1,20 @@
+{% extends "layout" %}
+{% block title %}Extras{% endblock %}
+{% block content %}
+    <h1>Extras</h1>
+    <label>Breakfasts <input name="breakfasts" type="number" value="0"></label>
+    <label><input type="checkbox" name="parking"> Parking</label>
+    <label>Bed <select name="bed"><option>Double</option><option>Twin</option></select></label>
+    <button type="button" id="total">Work out the total</button>
+    <a href="#terms">Terms</a>
+    <div style="height: 1500px"></div>
+    <p id="terms">Pay when you arrive.</p>
+    <script>{{ script | safe }}</script>
+    <script>
+        const field = (name) => document.querySelector(`[name=${name}]`);
+        document.getElementById('total').onclick = (click) => {
+            const euros = field('breakfasts').value * 12 + (field('parking').checked ? 9 : 0) + (field('bed').value === 'Twin' ? 5 : 0);
+            click.target.textContent = `Total €${euros}`;
+        };
+    </script>
+{% endblock %}

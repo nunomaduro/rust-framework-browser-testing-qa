@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>{% block title %}Chat{% endblock %}</title>
+    <style>
+        #connection::before { content: "Connection: " attr(data-status); }
+        body { font-family: sans-serif; max-width: 40rem; margin: 2rem auto; }
+        #room[data-state=refused] #inside, #room:not([data-state=refused]) #refused { display: none; }
+    </style>
+    {{ vite("resources/js/app.js") }}
+</head>
+<body {% block page %}{% endblock %}
+    {% if user %}data-user="{{ user.id }}" data-name="{{ user.name }}"{% endif %}
+    data-reverb-key="{{ reverb.key }}" data-reverb-endpoint="{{ reverb.endpoint }}">
+    <nav><a href="/">Home</a> <a href="/rooms/lobby">Lobby</a> <a href="/rooms/design">Design</a></nav>
+    <p id="connection"></p>
+    <ul id="mentions"></ul>
+    {% block content %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,7 @@
+{% extends "layout" %}
+{% block title %}About {{ tenant.name }}{% endblock %}
+{% block content %}
+    <h1>About {{ tenant.name }}</h1>
+    <a href="{{ workspace }}">Go to the workspace</a>
+    <a href="/login">Log in</a>
+{% endblock %}

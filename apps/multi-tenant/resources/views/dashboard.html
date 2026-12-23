@@ -1,0 +1,19 @@
+{% extends "layout" %}
+{% block title %}{{ tenant.name }}{% endblock %}
+{% block content %}
+    <h1>{{ tenant.name }}</h1>
+    <p id="user">Signed in as {{ user.name }}</p>
+    <p id="language">Language: {{ language }}</p>
+    <p id="theme">Theme: {{ theme }}</p>
+    <form method="post" action="/theme">
+        {{ csrf_field() }}
+        <button name="theme" value="dark">Dark theme</button>
+        <button name="theme" value="light">Light theme</button>
+    </form>
+    <label>Draft <input id="draft" oninput="localStorage.setItem('draft', this.value)"></label>
+    <script>document.getElementById('draft').value = localStorage.getItem('draft') ?? '';</script>
+    <nav id="others">
+        {% for other in others %}<a href="/switch/{{ other.slug }}">Switch to {{ other.name }}</a>{% endfor %}
+    </nav>
+    <form method="post" action="/logout">{{ csrf_field() }}<button>Log out</button></form>
+{% endblock %}

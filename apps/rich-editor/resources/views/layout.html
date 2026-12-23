@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>{% block title %}Article{% endblock %}</title>
+    <style>
+        body { font-family: sans-serif; max-width: 40rem; margin: 2rem auto; }
+        #editor { border: 1px solid #999; min-height: 6rem; padding: 0.5rem; }
+        .mention { background: #dde8ff; border-radius: 4px; padding: 0 0.2rem; }
+        [aria-pressed=true] { background: #333; color: #fff; }
+        [aria-selected=true] { background: #dde8ff; }
+    </style>
+    <script type="module" src="/editor.js"></script>
+</head>
+<body>
+    <nav><a href="/">Read</a> <a href="/edit">Edit</a></nav>
+    {% block content %}{% endblock %}
+</body>
+</html>

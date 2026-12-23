@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>{% block title %}Field notes{% endblock %}</title>
+    <style>body { font-family: sans-serif; max-width: 40rem; margin: 2rem auto; }</style>
+</head>
+<body>
+    <nav><a href="/">Notes</a> <a href="/about">About</a> <a href="/gallery">Gallery</a></nav>
+    {% block content %}{% endblock %}
+</body>
+</html>

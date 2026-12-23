@@ -1,0 +1,33 @@
+{% extends "layout" %}
+{% block content %}
+    <h1>Workspaces</h1>
+    <p id="language">Language: {{ language }}</p>
+    <form method="post" action="/language">
+        {{ csrf_field() }}
+        <button name="language" value="Português">Português</button>
+        <button name="language" value="English">English</button>
+    </form>
+    <ul id="workspaces">
+        {% for tenant in tenants %}
+            <li>
+                <a href="{{ tenant.url }}">{{ tenant.name }}</a>
+                <a href="{{ tenant.url }}" target="_blank">{{ tenant.name }} in a new tab</a>
+                <iframe src="{{ tenant.badge }}" title="{{ tenant.name }} badge"></iframe>
+            </li>
+        {% endfor %}
+    </ul>
+    <ol id="badges"></ol>
+    <form method="post" action="/find">
+        {{ csrf_field() }}
+        <label>Workspace <input name="workspace" value="{{ old('workspace', '') }}"></label>
+        {% if error('workspace') %}<p class="error">{{ error('workspace') }}</p>{% endif %}
+        <button>Open</button>
+    </form>
+    <script>
+        addEventListener('message', (event) => {
+            const item = document.createElement('li');
+            item.textContent = `${event.data} from ${new URL(event.origin).hostname}`;
+            document.getElementById('badges').append(item);
+        });
+    </script>
+{% endblock %}

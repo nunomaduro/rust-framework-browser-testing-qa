@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>{% block title %}Stock{% endblock %}</title>
+    <style>body { font-family: sans-serif; max-width: 50rem; margin: 2rem auto; } form { display: inline; }</style>
+</head>
+<body>
+    {% if session("status") %}<p id="status" role="status">{{ session("status") }}</p>{% endif %}
+    {% block content %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>{% block title %}Guesthouse{% endblock %}</title>
+    <style>
+        body { font-family: sans-serif; max-width: 48rem; margin: 1.5rem auto; }
+        .month { display: grid; grid-template-columns: repeat(7, 2.5rem); gap: 2px; }
+        .month button { height: 2.5rem; }
+        .month .within { background: #cde4ff; }
+        .month [aria-pressed=true] { background: #0a5bd3; color: #fff; }
+        .error { color: #b00020; }
+        label { display: block; margin: .4rem 0; }
+    </style>
+</head>
+<body>
+    <nav><a href="/">Calendar</a> <a href="/book">Book</a> <a href="/bookings">Bookings</a></nav>
+    {% if session("status") %}<p role="status">{{ session("status") }}</p>{% endif %}
+    {% block content %}{% endblock %}
+</body>
+</html>

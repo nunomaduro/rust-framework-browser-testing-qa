@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>{% block title %}Workspaces{% endblock %}</title>
+    <style>
+        body { font-family: sans-serif; max-width: 44rem; margin: 2rem auto; }
+        body.dark { background: #222; color: #eee; }
+        iframe { border: 1px solid #999; width: 16rem; height: 4rem; }
+        .error { color: #b00020; }
+    </style>
+</head>
+<body class="{{ theme | default('light') }}">
+    {% block content %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,19 @@
+{% extends "layout" %}
+{% block title %}{{ room }}{% endblock %}
+{% block page %}data-room="{{ room }}"{% endblock %}
+{% block content %}
+    <h1>{{ room }}</h1>
+    <div id="room">
+        <p id="refused">You can't join this room.</p>
+        <div id="inside">
+            <p>Online: <span id="online"></span></p>
+            <ul id="messages"></ul>
+            <p id="typing"></p>
+            <form id="send">
+                <label>Message <input name="body" autocomplete="off"></label>
+                <button>Send</button>
+            </form>
+            <a href="/rooms/{{ room }}" target="_blank">Open in a new tab</a>
+        </div>
+    </div>
+{% endblock %}

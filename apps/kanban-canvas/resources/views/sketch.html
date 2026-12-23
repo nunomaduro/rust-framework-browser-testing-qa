@@ -1,0 +1,11 @@
+{% extends "layout" %}
+{% block title %}Sketch{% endblock %}
+{% block content %}
+    <label>Color <input name="color" type="color" value="#ff0000"></label> <button id="undo">Undo</button> <span id="strokes">0 strokes</span>
+    <div id="sheet">
+        <canvas id="canvas" width="500" height="300"></canvas>
+        {# The corners to draw from and to. #}
+        <i class="dot" id="top-left" style="left: 45px; top: 45px"></i><i class="dot" id="top-right" style="left: 445px; top: 45px"></i>
+        <i class="dot" id="bottom-left" style="left: 45px; top: 245px"></i><i class="dot" id="bottom-right" style="left: 445px; top: 245px"></i>
+    </div>
+{% endblock %}

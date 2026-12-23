@@ -1,0 +1,22 @@
+{% extends "layout" %}
+{% block title %}Bookings{% endblock %}
+{% block content %}
+    <h1>Bookings</h1>
+    {% for booking in bookings %}
+        <form method="post" action="/bookings" data-test="booking-{{ booking.id }}">
+            {{ csrf_field() }}
+            <strong>{{ booking.name }}</strong>
+            <span>{{ booking.arrival }} to {{ booking.departure }}</span>
+            <span>{{ booking.adults }} adults, {{ booking.children }} children</span>
+            <em>{{ booking.status }}</em>
+            <input type="hidden" name="id" value="{{ booking.id }}">
+            {% if booking.status == "Cancelled" %}
+                <button name="action" value="restore">Restore</button>
+            {% else %}
+                <button name="action" value="cancel">Cancel</button>
+            {% endif %}
+        </form>
+    {% else %}
+        <p>No bookings yet.</p>
+    {% endfor %}
+{% endblock %}

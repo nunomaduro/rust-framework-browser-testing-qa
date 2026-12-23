@@ -1,0 +1,4 @@
+<!doctype html>
+<title>{{ tenant.name }} badge</title>
+<p>{{ tenant.name }}</p>
+<script>parent.postMessage({{ tenant.name | tojson }}, '*')</script>

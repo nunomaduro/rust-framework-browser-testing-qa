@@ -46,7 +46,43 @@ jobs:
           - apps/inertia-vue
           - apps/responsive-mobile
           - apps/localization
+          - apps/multi-tenant
+          - apps/booking
+          - apps/offline-pwa
+          - apps/reverb-chat
+          - apps/rich-editor
+          - apps/design-system
+          - apps/inertia-ssr
+          - apps/postgres-inventory
+          - apps/strict-security
+          - apps/kanban-canvas
           - benchmarks/browser/rust-app
+    # A service without an image doesn't start, so only the application that needs them waits for them.
+    services:
+      postgres:
+        image: ${{ matrix.app == 'apps/postgres-inventory' && 'postgres:18' || '' }}
+        env:
+          POSTGRES_PASSWORD: password
+          POSTGRES_DB: laravel
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      mysql:
+        image: ${{ matrix.app == 'apps/postgres-inventory' && 'mysql:8.4' || '' }}
+        env:
+          MYSQL_ROOT_PASSWORD: password
+          MYSQL_DATABASE: laravel
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd "mysqladmin ping -ppassword"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
     steps:
       - uses: actions/checkout@v7
 

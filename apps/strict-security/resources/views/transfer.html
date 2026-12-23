@@ -1,0 +1,14 @@
+{% extends "layout" %}
+{% block title %}Transfer{% endblock %}
+{% block content %}
+    <h1>Hello {{ name }}</h1>
+    <form method="post" action="/transfer">
+        {{ csrf_field() }}
+        <label>To <select name="to"><option>Rent</option><option>Savings</option></select></label>
+        <label>Amount <input name="amount" type="number"></label>
+        <p id="preview"></p>
+        <button>Send</button>
+    </form>
+    <p class="hidden">For the bank only</p>
+    <a href="/statement" target="_blank">Statement</a> <a href="/messages">Messages</a>
+{% endblock %}

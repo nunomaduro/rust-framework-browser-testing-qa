@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>{% block title %}Bank{% endblock %}</title>
+    <style nonce="{{ csp_nonce() }}">
+        body { font-family: sans-serif; max-width: 40rem; margin: 2rem auto; }
+        .hidden { display: none; }
+        iframe { width: 100%; height: 8rem; }
+    </style>
+    {% block scripts %}<script type="module" src="/app.js" nonce="{{ csp_nonce() }}"></script>{% endblock %}
+</head>
+<body>
+    {% block content %}{% endblock %}
+</body>
+</html>

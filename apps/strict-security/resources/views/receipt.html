@@ -1,0 +1,7 @@
+{% extends "layout" %}
+{% block title %}Receipt{% endblock %}
+{% block content %}
+    <p id="summary">{{ session("summary") }}</p>
+    <button id="copy">Copy</button>
+    <a href="/statement">Statement</a> <a href="/transfer">Another transfer</a>
+{% endblock %}

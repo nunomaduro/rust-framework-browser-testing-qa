@@ -1,0 +1,20 @@
+[package]
+name = "inertia-ssr"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+name = "app"
+
+[dependencies]
+# nunomaduro/rust-framework's `browser-testing-native` branch, pinned. Bump `rev` to test a newer commit.
+laravel-rust = { git = "https://github.com/nunomaduro/rust-framework", rev = "6ca2058413cc2f1f7bad71d9b34c82fab755a84c" }
+serde = { version = "1", features = ["derive"] }
+# Sets the address of the server that renders the pages, which has no setting of its own.
+inertia-laravel-rust = "0.1"
+
+[[test]]
+name = "browser"
+path = "tests/browser/main.rs"
+test = false

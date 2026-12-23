@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Declarative</title></head>
+<body>
+    {# The server renders the shadow root, and the script that brings it to life comes later. #}
+    <ui-counter><template shadowrootmode="open"><button disabled>Add one</button> <output>0</output></template></ui-counter>
+    <script>
+        setTimeout(() => customElements.define('ui-counter', class extends HTMLElement {
+            connectedCallback() {
+                const [button, output] = this.shadowRoot.children;
+                button.addEventListener('click', () => output.value = Number(output.value) + 1);
+                button.disabled = false;
+            }
+        }), 400);
+    </script>
+</body>
+</html>

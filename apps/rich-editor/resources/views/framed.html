@@ -1,0 +1,7 @@
+{% extends "layout" %}
+{% block title %}Classic editor{% endblock %}
+{% block content %}
+    {# Older editors, such as TinyMCE, edit the whole body of a frame that has no URL of its own. #}
+    <iframe id="classic" srcdoc="<!doctype html><title>Classic</title><body contenteditable id=body><p>Framed</p></body>"></iframe>
+    <iframe id="design" srcdoc="<!doctype html><title>Design</title><body id=body><p>Designed</p></body>" onload="this.contentDocument.designMode = 'on'"></iframe>
+{% endblock %}

@@ -1,0 +1,14 @@
+{% extends "layout" %}
+{% block title %}Edit the article{% endblock %}
+{% block content %}
+    <div role="toolbar" aria-label="Formatting">
+        <button type="button" data-command="bold" aria-pressed="false">Bold</button>
+        <button type="button" data-command="italic" aria-pressed="false">Italic</button>
+        <button type="button" data-command="undo">Undo</button>
+        <button type="button" id="save">Save</button>
+    </div>
+    <div id="editor" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Article" data-body="{{ body }}"></div>
+    <ul id="people" role="listbox" hidden></ul>
+    <p><span id="state"></span>, <span id="words"></span></p>
+    <p id="pasted"></p>
+{% endblock %}

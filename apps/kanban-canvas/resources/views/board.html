@@ -1,0 +1,14 @@
+{% extends "layout" %}
+{% block content %}
+    <p id="state"></p>
+    <div id="board">
+        {% for column in columns %}
+        <section class="column" data-column="{{ column }}" data-test="{{ column }}">
+            <h2>{{ column }}</h2>
+            <div class="cards">
+                {% for card in cards if card.column == column %}<div class="card" id="card-{{ card.id }}" data-id="{{ card.id }}"><span class="title">{{ card.title }}</span></div>{% endfor %}
+            </div>
+        </section>
+        {% endfor %}
+    </div>
+{% endblock %}

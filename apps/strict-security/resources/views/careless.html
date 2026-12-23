@@ -1,0 +1,9 @@
+{% extends "layout" %}
+{% block title %}Careless{% endblock %}
+{% block content %}
+    <p id="inline">Untouched</p>
+    <script>document.getElementById('inline').textContent = 'Changed by a script without a nonce';</script>
+    <button id="handler" onclick="document.getElementById('inline').textContent = 'Changed by a handler'">Handler</button>
+    <button id="careless">Write markup</button>
+    <div id="output"></div>
+{% endblock %}

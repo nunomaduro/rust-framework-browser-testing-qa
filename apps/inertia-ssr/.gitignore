@@ -1,0 +1,4 @@
+node_modules/
+bootstrap/ssr/
+public/build/
+public/hot

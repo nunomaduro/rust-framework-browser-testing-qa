@@ -1,0 +1,7 @@
+{% extends "layout" %}
+{% block title %}Messages{% endblock %}
+{% block content %}
+    <h1>Messages</h1>
+    {# Mail from anyone. Its scripts don't run, and its forms go nowhere. #}
+    <iframe id="mail" sandbox="allow-same-origin" title="Mail" srcdoc="<p>You won!</p><p id=claim>Claim</p><script>document.getElementById('claim').textContent = 'Hacked'</script>"></iframe>
+{% endblock %}

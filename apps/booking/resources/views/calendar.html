@@ -1,0 +1,42 @@
+{% extends "layout" %}
+{% block content %}
+    <h1>Pick your nights</h1>
+    {% for month in months %}
+        <h2>{{ month.title }}</h2>
+        <div class="month">
+            {% for day in month.days %}
+                <button type="button" data-date="{{ day.date }}" aria-pressed="false" {% if day.closed %}disabled{% endif %}>{{ day.number }}</button>
+            {% endfor %}
+        </div>
+    {% endfor %}
+    <p id="nights" aria-live="polite">Pick your arrival.</p>
+    <form action="/book"><input type="hidden" name="arrival"><input type="hidden" name="departure"><button disabled>Continue</button></form>
+    <script>
+        const days = [...document.querySelectorAll('[data-date]')];
+        const form = document.querySelector('form');
+        let arrival = null, departure = null;
+        // The range ends before the first taken night after the arrival...
+        const reaches = (date) => !days.some((day) => day.disabled && day.dataset.date >= arrival && day.dataset.date < date);
+        const show = (end) => {
+            for (const day of days) {
+                const { date } = day.dataset;
+                day.setAttribute('aria-pressed', date === arrival || date === departure);
+                day.classList.toggle('within', arrival !== null && end !== null && date > arrival && date < end);
+            }
+            const nights = departure && (new Date(departure) - new Date(arrival)) / 86400000;
+            document.getElementById('nights').textContent = nights ? `${nights} ${nights === 1 ? 'night' : 'nights'}` : arrival ? 'Pick your departure.' : 'Pick your arrival.';
+            form.arrival.value = arrival ?? '';
+            form.departure.value = departure ?? '';
+            form.querySelector('button').disabled = departure === null;
+        };
+        for (const day of days) {
+            day.onclick = () => {
+                const { date } = day.dataset;
+                if (arrival === null || departure !== null || date <= arrival || !reaches(date)) [arrival, departure] = [date, null];
+                else departure = date;
+                show(departure);
+            };
+            day.onmouseenter = () => arrival !== null && departure === null && show(day.dataset.date);
+        }
+    </script>
+{% endblock %}

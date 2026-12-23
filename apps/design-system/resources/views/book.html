@@ -1,0 +1,19 @@
+{% extends "layout" %}
+{% block title %}Book a workshop{% endblock %}
+{% block content %}
+    <h1>Book a workshop</h1>
+    {% if error("level") %}<p class="error">{{ error("level") }}</p>{% endif %}
+    <form method="post" action="/book">
+        {{ csrf_field() }}
+        <ui-field name="email" label="Email" required><small slot="hint">We only write about the workshop.</small></ui-field>
+        <ui-rating name="level">How much do you know?</ui-rating>
+        <ui-switch name="lunch">Lunch</ui-switch>
+        <ui-room-picker name="room"></ui-room-picker>
+        <fieldset id="extras" disabled>
+            <ui-field name="note" label="Note"></ui-field>
+            <ui-button id="add">Add a guest</ui-button>
+        </fieldset>
+        <ui-button type="reset">Start over</ui-button>
+        <ui-button type="submit"><svg slot="icon" width="8" height="8"><circle cx="4" cy="4" r="4"/></svg>Book</ui-button>
+    </form>
+{% endblock %}
