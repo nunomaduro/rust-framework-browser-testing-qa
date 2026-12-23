@@ -4,6 +4,10 @@
 set -euo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
+
+for path in php-app/vendor/bin/pest php-app/node_modules/.bin/playwright php-app/.env dusk-app/vendor/autoload.php dusk-app/.env; do
+    [[ -e "$here/$path" ]] || { echo "$path is missing. Run ./setup.sh first." >&2; exit 1; }
+done
 runs="${RUNS:-3}"
 out="$here/results/scale.csv"
 echo "tests,side,run,seconds,passed" > "$out"
@@ -22,7 +26,8 @@ trap cleanup EXIT
 sleep 2
 
 stop_daemons() {
-    pkill -x agent-browser-l 2>/dev/null || true
+    # Linux cuts the process name to agent-browser-l; macOS gives all of agent-browser-darwin-arm64.
+    pkill -x 'agent-browser-(l|darwin).*' 2>/dev/null || true
     pkill -f "playwright/cli.js run-server" 2>/dev/null || true
     pkill -x chromedriver 2>/dev/null || true
     sleep 1

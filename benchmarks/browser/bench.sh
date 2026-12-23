@@ -10,6 +10,10 @@
 set -euo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
+
+for path in php-app/vendor/bin/pest php-app/node_modules/.bin/playwright php-app/.env dusk-app/vendor/autoload.php dusk-app/.env; do
+    [[ -e "$here/$path" ]] || { echo "$path is missing. Run ./setup.sh first." >&2; exit 1; }
+done
 runs="${RUNS:-5}"
 out="$here/results"
 mkdir -p "$out"
@@ -25,7 +29,8 @@ rust_app="$here/rust-app"
 # The Rust side leaves each slot's agent-browser daemon and Chrome running until they've idled
 # two minutes. Stop them after every run, so runs don't compete with leftovers for the CPU.
 stop_daemons() {
-    pkill -x agent-browser-l 2>/dev/null || true
+    # Linux cuts the process name to agent-browser-l; macOS gives all of agent-browser-darwin-arm64.
+    pkill -x 'agent-browser-(l|darwin).*' 2>/dev/null || true
     pkill -f "playwright/cli.js run-server" 2>/dev/null || true
     pkill -x chromedriver 2>/dev/null || true
     sleep 1
@@ -62,7 +67,7 @@ run() {
     "$@" > "$log" 2>&1 || true
     end=$(now)
     if [[ "$side" != rust ]]; then
-        passed=$(grep -o '"passed":[0-9]*' "$log" | head -1 | cut -d: -f2)
+        passed=$(grep -o '"passed":[0-9]*' "$log" | head -1 | cut -d: -f2 || true)
     else
         passed=$(grep -oE 'ok\. [0-9]+ passed|"passed": [0-9]+' "$log" | grep -oE '[0-9]+' | head -1 || true)
     fi

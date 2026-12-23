@@ -23,13 +23,27 @@ abstract class DuskTestCase extends BaseTestCase
     }
 
     /**
+     * Get the path of the Chrome headless shell that setup.sh installs.
+     */
+    protected static function headlessShell(): string
+    {
+        [$directory, $platform] = match (true) {
+            PHP_OS_FAMILY !== 'Darwin' => ['linux', 'linux64'],
+            php_uname('m') === 'arm64' => ['mac_arm', 'mac-arm64'],
+            default => ['mac', 'mac-x64'],
+        };
+
+        return getenv('HOME')."/.agent-browser/browsers/chrome-headless-shell/{$directory}-159.0.8154.112/chrome-headless-shell-{$platform}/chrome-headless-shell";
+    }
+
+    /**
      * Create the RemoteWebDriver instance.
      */
     protected function driver(): RemoteWebDriver
     {
         // The same Chrome headless shell as the Rust app, so both drive the same browser.
         $options = (new ChromeOptions)
-            ->setBinary(env('DUSK_CHROME_BINARY', getenv('HOME').'/.agent-browser/browsers/chrome-headless-shell/linux-159.0.8154.112/chrome-headless-shell-linux64/chrome-headless-shell'))->addArguments(collect([
+            ->setBinary(env('DUSK_CHROME_BINARY', static::headlessShell()))->addArguments(collect([
             $this->shouldStartMaximized() ? '--start-maximized' : '--window-size=1920,1080',
             '--disable-search-engine-choice-screen',
             '--disable-smooth-scrolling',

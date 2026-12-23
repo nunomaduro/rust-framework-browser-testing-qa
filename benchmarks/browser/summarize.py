@@ -1,6 +1,7 @@
 """Summarize bench.sh's results/raw.csv and results/per-test.csv as Markdown medians."""
 
 import csv
+import platform
 import re
 import statistics
 import subprocess
@@ -34,6 +35,7 @@ def version(command):
         return "?"
 
 
+driver = {"Linux": "linux", "Darwin": "mac-arm" if platform.machine() == "arm64" else "mac-intel"}[platform.system()]
 runs = len({r["run"] for r in raw if r["config"] == "serial"})
 print(f"# Browser testing benchmark\n\nMedian of {runs} runs, 60 tests per suite.\n")
 print("| Configuration | Pest (Playwright) | Rust (agent-browser) | Dusk (ChromeDriver) | Passed (Pest / Rust / Dusk) |")
@@ -71,9 +73,12 @@ for side, label in [("rust-clean", "Clean build"), ("rust-incremental", "Rebuild
         print(f"- {label}: {value:.2f} s")
 
 print("\n## Versions\n")
-print(f"- PHP {version('php -r \"echo PHP_VERSION;\"')}, {version(f'cd {out}/../php-app && php artisan --version')}, Pest {version(f'cd {out}/../php-app && ./vendor/bin/pest --version')}")
-print(f"- Playwright {version(f'{out}/../php-app/node_modules/.bin/playwright --version').replace('Version ', '')}, Chrome headless shell {version('ls ~/.cache/ms-playwright | grep headless')}")
+# Kept out of the f-strings below: before Python 3.12, those can't hold a backslash.
+php = version("php -r 'echo PHP_VERSION;'")
+chromedriver = version(f"{out}/../dusk-app/vendor/laravel/dusk/bin/chromedriver-{driver} --version | cut -d' ' -f2")
+print(f"- PHP {php}, {version(f'cd {out}/../php-app && php artisan --version')}, Pest {version(f'cd {out}/../php-app && ./vendor/bin/pest --version')}")
+print(f"- Playwright {version(f'{out}/../php-app/node_modules/.bin/playwright --version').replace('Version ', '')}, Chrome headless shell {version('ls ~/.cache/ms-playwright ~/Library/Caches/ms-playwright 2>/dev/null | grep headless | tail -1')}")
 print(f"- {version('agent-browser --version')}, Chrome headless shell {version('ls ~/.agent-browser/browsers/chrome-headless-shell')}")
-print(f"- Laravel Dusk {version(f'cd {out}/../dusk-app && composer show laravel/dusk | grep versions')}, ChromeDriver {version(f'{out}/../dusk-app/vendor/laravel/dusk/bin/chromedriver-linux --version | cut -d\" \" -f2')}, same Chrome headless shell as Rust")
+print(f"- Laravel Dusk {version(f'cd {out}/../dusk-app && composer show laravel/dusk | grep versions')}, ChromeDriver {chromedriver}, same Chrome headless shell as Rust")
 print(f"- {version('rustc --version')}")
 print(f"- {version('nproc')} cores")

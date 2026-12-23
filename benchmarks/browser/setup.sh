@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Installs what bench.sh and scale.sh need on Debian or Ubuntu: PHP 8.4, Composer, the Pest and Dusk
+# Installs what bench.sh and scale.sh need on Debian, Ubuntu or macOS (where PHP,
+# Composer, bc and jq must already be installed): PHP 8.4, Composer, the Pest and Dusk
 # apps' packages, Playwright's Chromium, ChromeDriver, agent-browser and Chrome headless shell, and
 # builds the Rust app's tests.
 set -euo pipefail
@@ -10,7 +11,9 @@ command -v php >/dev/null || sudo apt-get install -y -q php8.4-cli php8.4-xml ph
 
 # The Rust app's browser tests, and its versions of agent-browser and the shell.
 command -v agent-browser >/dev/null || npm i -g agent-browser@0.45.1
-agent-browser install --with-deps
+# Linux needs the system libraries this installs. macOS needs none, and the tests don't use the full
+# Chrome it downloads.
+[[ "$(uname)" == Darwin ]] || agent-browser install --with-deps
 npx --yes @puppeteer/browsers@3.3.3 install chrome-headless-shell@159.0.8154.112 --path ~/.agent-browser/browsers
 
 for app in php-app dusk-app; do
@@ -28,7 +31,7 @@ ln -sf ../../bin/playwright node_modules/.bin/playwright
 
 # Dusk drives the app that `php artisan serve` serves on port 8000, with database sessions.
 cd "$here/dusk-app"
-sed -i 's#^APP_URL=.*#APP_URL=http://127.0.0.1:8000#' .env
+sed -i.bak 's#^APP_URL=.*#APP_URL=http://127.0.0.1:8000#' .env && rm .env.bak
 touch database/database.sqlite
 php artisan migrate --force -q
 php artisan dusk:chrome-driver 159 -q
