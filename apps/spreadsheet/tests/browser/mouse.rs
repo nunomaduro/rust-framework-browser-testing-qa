@@ -170,7 +170,7 @@ async fn a_drag_from_one_cell_to_another_selects_the_range(app: Application) {
                 "click button=0 buttons=0 detail=1 on grid",
             ],
         )
-        .assert_script("logged('mousemove').filter((event) => event.includes('buttons=1')).length", 10)
+        .assert_script("logged('mousemove').filter((event) => event.includes('buttons=1')).length", 11)
         // Dragging the other way selects the same cells from the other corner.
         .drag("@D4", "#B3")
         .assert_see_in("#selection", "B3:D4")

@@ -17,7 +17,6 @@ async fn every_kind_of_space_matches_a_plain_one(app: Application) {
 }
 
 #[laravel::test]
-#[ignore = "framework bug: a soft hyphen, a zero-width space or non-joiner, or a direction mark splits the word around it; see README"]
 async fn characters_that_show_nothing_dont_split_a_word(app: Application) {
     app.visit(WRITING)
         .assert_see_in("#hyphens", "as in evaluation and percentage.")
@@ -30,7 +29,6 @@ async fn characters_that_show_nothing_dont_split_a_word(app: Application) {
 }
 
 #[laravel::test]
-#[ignore = "framework bug: a letter followed by a combining accent isn't found as the accented letter; see README"]
 async fn a_decomposed_accent_reads_as_its_letter(app: Application) {
     app.visit(LOCALIZATION)
         .assert_see_in("#composed", "Café Zoë")
@@ -69,7 +67,6 @@ async fn text_is_found_in_any_case_but_a_dotted_capital_i_isnt_a_plain_i(app: Ap
 }
 
 #[laravel::test]
-#[ignore = "framework bug: a needle that ends in a capital sigma isn't found inside a longer word; see README"]
 async fn a_part_of_a_greek_word_in_capitals_is_found(app: Application) {
     app.visit(LOCALIZATION)
         .assert_see_in("#greek", "ΚΟΣΜ")
@@ -78,7 +75,6 @@ async fn a_part_of_a_greek_word_in_capitals_is_found(app: Application) {
 }
 
 #[laravel::test]
-#[ignore = "framework bug: text isn't found by the letters it shows when a letter capitalises to two, or is a ligature; see README"]
 async fn text_is_found_by_the_letters_it_shows(app: Application) {
     app.visit(LOCALIZATION)
         .assert_script(

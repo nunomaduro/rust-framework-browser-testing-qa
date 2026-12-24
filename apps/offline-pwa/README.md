@@ -9,7 +9,7 @@ Field notes that work without the server: a service worker caches the notes and 
 - scripts that wait for IndexedDB, `caches`, and `navigator.serviceWorker`
 - a page that reloads itself when a new worker takes over
 
-The framework can't take the browser offline, so the test makes the server answer `503`, as a gateway does, and the worker treats that as offline. See item 15 in [`AGENTS.md`](../../AGENTS.md#missing-api-found-by-the-newer-apps).
+Most tests take the browser offline with `offline()` and `online()`. In two of them, the browser stays online and a gateway answers `503` in place of the server, which the worker treats the same way.
 
 ## Running
 
@@ -17,7 +17,7 @@ The framework can't take the browser offline, so the test makes the server answe
 cargo test --test browser
 ```
 
-The suite has 13 tests.
+The suite has 14 tests.
 
 ## Framework regressions
 

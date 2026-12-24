@@ -9,7 +9,7 @@ A bank whose pages allow only what they need: scripts and styles with a nonce, m
 - the browser's own reports of what the policy stopped, posted to the application
 - pages in a `sandbox`, whose origin is `null`, without cookies or storage, in a second tab and in the history
 - two people whose sandboxed pages look the same to the server
-- `within_frame` on mail in a frame that can't run scripts
+- mail in a frame that can't run scripts, read with a script on the page around it
 - `Cross-Origin-Opener-Policy`, `Cross-Origin-Embedder-Policy`, and `Permissions-Policy` across a login, a transfer, and a copy button
 
 ## Running

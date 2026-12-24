@@ -21,29 +21,25 @@ The documentation of Lantern, a feature-flag service: articles for two versions,
 cargo test --test browser
 ```
 
-The suite has 70 tests, 15 of them ignored.
+The suite has 70 tests.
 
-## Framework bugs
+## Framework regressions
 
-Each ignored test passes once the framework has a fix. Run them with `cargo test --test browser -- --ignored`. The lines are in `src/testing/browser` at the pinned commit.
+These tests reproduced framework bugs that are now fixed, and stay as regression tests.
 
 | Test | Bug |
 | --- | --- |
-| `lines::a_line_break_separates_the_lines_of_a_minified_address` | Text on both sides of a `<br>` reads as one word, so `GmbH<br>Torstraße` is seen as "GmbHTorstraße" and not as "GmbH Torstraße". `textOf` (`page.js:75`) joins the values of text nodes and adds nothing for a line break. |
-| `lines::minified_cells_items_and_blocks_are_separate_words` | The same for `<td>`, `<th>`, `<li>`, and `<div>` with no whitespace between their tags: `<td>Ada Okafor</td><td>Support lead</td>` isn't seen as "Ada Okafor Support lead". `textOf` (`page.js:76`) adds nothing where a block or a cell ends. |
-| `characters::characters_that_show_nothing_dont_split_a_word` | `evalu&shy;ation` isn't seen as "evaluation", and a zero-width non-joiner or a direction mark splits a word too. A zero-width space becomes a space, so `lantern_&ZeroWidthSpace;rollout` is seen as "lantern_ rollout". `normalize` (`page.js:48`) knows only whitespace and U+200B. |
-| `characters::a_decomposed_accent_reads_as_its_letter` | `e` followed by U+0301 isn't seen as "é". `normalize` (`page.js:48`) doesn't bring the text and the needle to one Unicode form. |
-| `characters::a_part_of_a_greek_word_in_capitals_is_found` | "ΚΟΣ" isn't seen in "ΚΟΣΜΟΣ", though it's there letter for letter. `byText` (`page.js:87`) lowers both, and `toLowerCase` turns the needle's last sigma into "ς" and the page's into "σ". |
-| `characters::text_is_found_by_the_letters_it_shows` | "Große Straße" under `text-transform: uppercase` shows "GROSSE STRASSE", which isn't seen, and "ﬁnal" with a ligature isn't seen as "final". Same line: lowering doesn't fold `ß` or `ﬁ`. |
-| `figures::fallback_text_isnt_seen_while_its_figure_shows` | The text inside `<canvas>`, `<video>`, `<audio>`, `<iframe>`, a loaded `<object>`, `<meter>`, and `<progress>` is seen, though the browser shows the figure instead. `textOf` (`page.js:73-76`) takes every text node of an element that has a box. |
-| `figures::a_text_area_doesnt_show_text_that_was_replaced` | A `<textarea>` counts as showing the text it came with, after `fill` replaced it. Same lines: the first text is a text node of the element. |
-| `hidden::a_toast_that_has_faded_out_isnt_seen` | Text with `opacity: 0` is seen. `isRemoved` and `hasBox` (`page.js:56`, `page.js:152`) call `checkVisibility` without `opacityProperty`. |
-| `hidden::text_that_an_ancestor_clips_away_isnt_seen` | Text in a panel with `height: 0; overflow: hidden` is seen, and so is a slide outside its carousel's box. `hasBox` (`page.js:150-153`) looks at the element's own box, and not at the ancestors that clip it. |
-| `scope::an_element_that_shows_nothing_holds_nothing_to_see` | `assert_see_nothing_in` fails on an element whose only text is hidden, or is the source of a `<script>`, and `assert_see_anything_in` passes on it. Both read `textContent` (`page.js:509`, `page.js:511`) and not the text that `assert_see_in` reads. |
-| `contents::a_link_with_a_hidden_badge_is_found_by_the_text_it_shows` | A link that holds a hidden element, as in `<a>Glossary<span hidden>Updated</span></a>`, isn't found by `click("Glossary")` or `assert_see_link("Glossary")`. `find` and `links` (`page.js:127`, `page.js:214`) compare the text with the hidden part in it. |
-| `source::the_source_keeps_the_comments_around_the_html_element` | `page.content()` and `assert_source_has` leave out a comment before `<html>` or after `</html>`. `content` (`page.js:473-474`) writes the doctype and the `<html>` element only. |
-| `source::a_step_leaves_no_mark_on_its_element` | After a step, its element keeps a `data-laravel-browser` attribute, which the page's scripts, `page.attribute`, `assert_attribute_missing`, and `assert_not_present` find. `mark` (`page.js:351-356`) removes it only when the next step marks another element. |
-| `flows::a_click_follows_a_button_that_moves_when_the_pointer_leaves_a_hint` | A click passes and lands beside its button, when moving the pointer to it changes the layout, as when it leaves a hint with `:hover::after` content. `click_point` (`driver.rs:337-347`) moves, presses, and releases at the point it aimed at before the move. |
+| `lines::a_line_break_separates_the_lines_of_a_minified_address`, `lines::minified_cells_items_and_blocks_are_separate_words` | Text on both sides of a `<br>`, a block, or a table cell read as one word |
+| `characters::characters_that_show_nothing_dont_split_a_word` | A character that shows nothing split the word around it |
+| `characters::a_decomposed_accent_reads_as_its_letter`, `characters::a_part_of_a_greek_word_in_capitals_is_found`, `characters::text_is_found_by_the_letters_it_shows` | Text wasn't found by its letters when their case or form differed beyond ASCII |
+| `figures::fallback_text_isnt_seen_while_its_figure_shows`, `figures::a_text_area_doesnt_show_text_that_was_replaced` | Fallback text counted as visible, and so did the first text of a text area after it was replaced |
+| `hidden::a_toast_that_has_faded_out_isnt_seen` | Text with `opacity: 0` counted as visible |
+| `hidden::text_that_an_ancestor_clips_away_isnt_seen` | Text that an ancestor clips away counted as visible |
+| `scope::an_element_that_shows_nothing_holds_nothing_to_see` | `assert_see_nothing_in` counted hidden text and the source of a script |
+| `contents::a_link_with_a_hidden_badge_is_found_by_the_text_it_shows` | A link or button that holds hidden text wasn't found by the text it shows |
+| `source::the_source_keeps_the_comments_around_the_html_element` | The source left out the comments before and after the `<html>` element |
+| `source::a_step_leaves_no_mark_on_its_element` | A step left its mark on its element |
+| `flows::a_click_follows_a_button_that_moves_when_the_pointer_leaves_a_hint` | A click landed beside its element when moving the pointer changed the layout |
 
 ## Behaviour to know
 

@@ -13,7 +13,7 @@ Workbench, a project tool that keeps nothing of its own about who a person is. A
 - `SameSite=Lax` when another site posts back (`response_mode=form_post`): the session is missing, the forgery check fails, a relay through a `GET` finds it, and a post from another port of `localhost` brings it
 - Acme ID's own session next to the application's: a second sign-in without a form, two visits as two people, and signing out through Acme ID's redirect
 - a popup that posts a message to its opener and closes itself, with and without a step inside it
-- a frame of another origin that sizes itself with `postMessage`, and `within_frame`'s message for it
+- a frame of another origin that sizes itself with `postMessage`
 - `fetch` to another origin: shared, blocked with and without a handler, preflighted, with credentials, megabytes, and `wait_for_network_idle` over three slow answers
 - a hosted checkout that returns on a signed URL, with the webhook delivered by the HTTP test client while the browser's page polls
 - thirty pictures from Acme ID at once, a two-megabyte page from it, and the same page while it's down
@@ -24,16 +24,16 @@ Workbench, a project tool that keeps nothing of its own about who a person is. A
 cargo test --test browser
 ```
 
-The suite has 64 tests, 2 of them ignored.
+The suite has 63 tests.
 
-## Framework bugs
+## Framework regressions
 
-These tests are ignored until the framework fixes the bug. Each fails with `cargo test --test browser -- --ignored`.
+These tests reproduced framework bugs that are now fixed, and stay as regression tests.
 
 | Test | Bug |
 | --- | --- |
-| `history::forward_on_the_newest_page_returns_at_once_after_acme_id` | `forward` with nowhere to go waits 5 seconds, and then passes, once the tab's history holds a page of another origin. Within the application it returns at once (`history::forward_on_the_newest_page_returns_at_once_within_the_application`). |
-| `embeds::a_blocked_answer_is_in_the_console` | `assert_no_console_logs` passes over what the browser itself writes to the console, such as a request blocked by CORS or a resource that answers 404. A failed step's report leaves those messages out too. |
+| `history::forward_on_the_newest_page_returns_at_once_after_acme_id` | `forward` with nowhere to go waited 5 seconds once the tab's history held a page of another origin |
+| `embeds::a_blocked_answer_is_in_the_console` | `assert_no_console_logs` missed what the browser itself writes to the console |
 
 ## Behaviour the tests pin
 

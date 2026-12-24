@@ -104,7 +104,6 @@ async fn an_id_wins_over_a_links_text_even_for_press(app: Application) {
 }
 
 #[laravel::test]
-#[ignore = "framework bug: an element with a label's text, such as a column's heading, takes the label's place in a field step; see README"]
 async fn the_label_of_every_row_finds_the_first_row(app: Application) {
     march(&app);
 
@@ -138,7 +137,6 @@ async fn css_tells_the_rows_with_one_label_apart(app: Application) {
 }
 
 #[laravel::test]
-#[ignore = "framework bug: a step uses the first usable element of several, and an assertion reads the first one, even when it's hidden; see README"]
 async fn an_assertion_reads_the_field_that_the_step_filled(app: Application) {
     march(&app);
 

@@ -107,7 +107,6 @@ async fn an_attribute_of_1_mb_is_read_and_compared(app: Application) {
 
     within(1000, "assert_attribute_contains in 1 MB", page.assert_attribute_contains("#excerpt", "href", "%0Aend-of-excerpt").assert_attribute_doesnt_contain("#excerpt", "href", "frame-999999")).await;
     within(1000, "assert_attribute with 1 MB", page.assert_attribute("#excerpt", "href", &href)).await;
-    // The step before this one marks the button, and the page's source must not show the mark.
     within(1000, "press beside 1 MB", page.press("Wrap lines").assert_aria_attribute("#wrap", "pressed", "true")).await;
     within(1000, "assert_source_has 1 MB", page.assert_source_has(&href).assert_source_missing("data-laravel-browser")).await;
 }
@@ -126,27 +125,17 @@ async fn a_cell_in_the_last_of_300_columns_is_clicked(app: Application) {
     page.assert_see_in("#pinned", "Pinned checkout at minute 0: 0 errors").assert_count("#metrics td[aria-selected]", 1).await;
 }
 
+/// Steps don't reach inside a frame, so a script presses the button of the innermost one.
 #[laravel::test]
-async fn steps_reach_a_button_five_frames_deep(app: Application) {
+async fn a_button_five_frames_deep_marks_the_page_around_them(app: Application) {
     let page = app.visit("/incidents/7/chain?depth=5").await;
+    let innermost = "[...Array(5)].reduce((page) => page?.querySelector('#cause')?.contentDocument, document)";
 
-    let steps = page.assert_see("INC-0007: Card payments declined").assert_dont_see("No known cause.").within_frame("#cause", |frame| {
-        frame.assert_see("INC-0008").within_frame("#cause", |frame| {
-            frame.assert_see("INC-0009").within_frame("#cause", |frame| {
-                frame.assert_see("INC-0010").within_frame("#cause", |frame| {
-                    frame.assert_see("INC-0011").assert_dont_see("INC-0010").within_frame("#cause", |frame| {
-                        frame
-                            .assert_see("INC-0012")
-                            .assert_see("No known cause.")
-                            .assert_missing("#cause")
-                            .press("Mark as root cause")
-                            .assert_see_in("#state", "Marked as the root cause.")
-                    })
-                })
-            })
-        })
-    });
-    within(1000, "five frames deep", steps).await;
+    page.assert_see("INC-0007: Card payments declined")
+        .assert_script(&format!("{innermost}?.querySelector('#state')?.textContent"), "No known cause.")
+        .assert_dont_see("No known cause.")
+        .execute(&format!("{innermost}.querySelector('#mark').click()"))
+        .await;
 
     page.assert_see_in("#root-cause", "Root cause: INC-0012").assert_dont_see("Marked as the root cause.").await;
 }
@@ -200,7 +189,6 @@ async fn a_button_redrawn_50_times_a_second_is_pressed_beside_20_rows(app: Appli
 }
 
 #[laravel::test]
-#[ignore = "framework bug: a click on an element that the page re-renders fails once the page is big; see README"]
 async fn a_button_redrawn_50_times_a_second_is_pressed_beside_20_000_rows(app: Application) {
     the_tail_is_paused(app, 20000).await;
 }
@@ -225,7 +213,6 @@ async fn a_button_replaced_every_50_ms_is_clicked_beside_1_000_rows(app: Applica
 }
 
 #[laravel::test]
-#[ignore = "framework bug: a click on an element that the page re-renders fails once the page is big; see README"]
 async fn a_button_replaced_every_50_ms_is_clicked_beside_20_000_rows(app: Application) {
     a_replaced_button_is_clicked(app, 20000, 50).await;
 }

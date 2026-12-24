@@ -133,7 +133,6 @@ async fn a_click_reaches_a_section_between_its_seats_and_a_thin_diagonal_line(ap
 
 /// The aisle is 6 pixels thick, all of it stroke, so the box of its line has no height.
 #[laravel::test]
-#[ignore = "framework bug: a horizontal SVG line has a box without a height, so it counts as hidden; see README"]
 async fn a_horizontal_line_is_visible_and_takes_a_click(app: Application) {
     app.visit("/")
         .assert_visible("#aisle")
@@ -215,13 +214,11 @@ async fn section_links_are_links_and_labels_arent(app: Application) {
 }
 
 #[laravel::test]
-#[ignore = "framework bug: `assert_see_link` with a CSS selector passes for an element that isn't a link; see README"]
 async fn a_shape_that_isnt_a_link_isnt_seen_as_one(app: Application) {
     app.visit("/").assert_see_link("#link-stalls").assert_dont_see_link("#section-stalls").await;
 }
 
 #[laravel::test]
-#[ignore = "framework bug: the text of an element includes the `<title>` of an SVG inside it; see README"]
 async fn a_link_with_a_title_is_seen_by_its_text(app: Application) {
     app.visit("/")
         .assert_see_link("Circle")
@@ -233,7 +230,6 @@ async fn a_link_with_a_title_is_seen_by_its_text(app: Application) {
 
 /// The button's icon is an inline SVG with a `<title>`, as icon sets ship them.
 #[laravel::test]
-#[ignore = "framework bug: the text of an element includes the `<title>` of an SVG inside it; see README"]
 async fn a_button_with_a_titled_icon_is_pressed_by_its_label(app: Application) {
     let page = app.visit("/").click("#seat-A1").assert_see("Clear basket").press("Clear basket").assert_see_in("#count", "No seats").await;
 

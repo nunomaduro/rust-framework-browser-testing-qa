@@ -13,11 +13,22 @@ async fn english_is_the_default(app: Application) {
         .await;
 }
 
-/// The test browser sends no `Accept-Language`, and a test can't add one, so the browser's
-/// language never decides.
 #[laravel::test]
-async fn the_test_browser_sends_no_language(app: Application) {
-    app.visit("/").assert_see_nothing_in("#accept-language").await;
+async fn the_test_browser_asks_for_english(app: Application) {
+    app.visit("/").assert_see_in("#accept-language", "en-US").await;
+}
+
+/// Without a choice or a cookie, the browser's language decides.
+#[laravel::test]
+async fn the_browsers_language_decides_until_you_choose(app: Application) {
+    app.visit("/")
+        .locale("pl-PL")
+        .assert_attribute(":is(html)", "lang", "pl")
+        .assert_see_in("#nav-book", "Zarezerwuj miejsce")
+        .select("locale", "fr")
+        .click("#switch")
+        .assert_attribute(":is(html)", "lang", "fr")
+        .await;
 }
 
 async fn switches(app: Application, lang: &str, title: &str, book: &str, dir: &str) {

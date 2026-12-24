@@ -253,16 +253,16 @@ async fn html_sent_as_text_with_nosniff_is_shown_as_its_source(app: Application)
 }
 
 #[laravel::test]
-async fn a_script_that_nosniff_refuses_passes_the_console_assertions(app: Application) {
+#[should_panic(expected = "Refused to execute script from 'http://localhost/embed/widget.js'")]
+async fn a_script_that_nosniff_refuses_is_in_the_console(app: Application) {
     let portal = portal(&app);
     let page = app.visit("/embed/widget").wait_for_network_idle().await;
 
-    // The script arrived and Chrome refused to run it, which it says only in a log that the driver doesn't read...
+    // The script arrived and Chrome refused to run it, which it says in the console...
     assert_eq!(portal.statuses("/embed/widget.js"), [200]);
     page.assert_see_in("#widget", "Loading the widget.")
         .assert_dont_see("Widget loaded")
         .assert_no_javascript_errors()
         .assert_no_console_logs()
-        .assert_no_smoke()
         .await;
 }

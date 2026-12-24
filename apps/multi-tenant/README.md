@@ -19,4 +19,4 @@ Each test gets its own migrated in-memory SQLite database.
 cargo test --test browser
 ```
 
-The suite has 23 tests.
+The suite has 22 tests.

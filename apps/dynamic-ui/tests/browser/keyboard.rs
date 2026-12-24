@@ -3,7 +3,7 @@ use crate::support::*;
 /// The page reports the last key it saw, with its modifiers.
 async fn reports_key(app: Application, key: &str, shown: &str) {
     app.visit("/keyboard")
-        .keys(":is(h1)", key)
+        .keys(":is(body)", key)
         .assert_see_in("#last-key", &format!("Last key: {shown}"))
         .await;
 }
@@ -21,7 +21,7 @@ cases!(reports_key {
 #[laravel::test]
 async fn control_k_opens_the_palette(app: Application) {
     app.visit("/keyboard")
-        .keys(":is(h1)", "Control+k")
+        .keys(":is(body)", "Control+k")
         .assert_see_in("#shortcut", "Opened the command palette")
         .await;
 }
@@ -30,7 +30,7 @@ async fn control_k_opens_the_palette(app: Application) {
 async fn slash_focuses_the_search(app: Application) {
     app.visit("/keyboard")
         .assert_not_focused("#search")
-        .keys(":is(h1)", "/")
+        .keys(":is(body)", "/")
         .assert_focused("#search")
         .assert_value("search", "")
         .await;

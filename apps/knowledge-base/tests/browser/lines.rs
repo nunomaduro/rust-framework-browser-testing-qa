@@ -20,7 +20,6 @@ async fn a_formatted_address_reads_as_its_lines_in_a_row(app: Application) {
 }
 
 #[laravel::test]
-#[ignore = "framework bug: text on both sides of a <br> reads as one word; see README"]
 async fn a_line_break_separates_the_lines_of_a_minified_address(app: Application) {
     app.visit(CONTACT)
         .assert_see_in("#eu", "Lantern Labs GmbH Torstraße 49 10119 Berlin")
@@ -29,7 +28,6 @@ async fn a_line_break_separates_the_lines_of_a_minified_address(app: Application
 }
 
 #[laravel::test]
-#[ignore = "framework bug: the text of cells, list items, and blocks reads as one word; see README"]
 async fn minified_cells_items_and_blocks_are_separate_words(app: Application) {
     app.visit(CONTACT)
         .assert_see_in("@person-ada", "Ada Okafor Support lead ada@lantern.example")

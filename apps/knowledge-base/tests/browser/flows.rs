@@ -156,7 +156,6 @@ async fn a_term_explains_itself_under_the_pointer_and_with_the_focus(app: Applic
 }
 
 #[laravel::test]
-#[ignore = "framework bug: a click lands where its element was before the pointer left a hint that had pushed it aside; see README"]
 async fn a_click_follows_a_button_that_moves_when_the_pointer_leaves_a_hint(app: Application) {
     app.visit(GLOSSARY)
         .hover("@hint-rollout")

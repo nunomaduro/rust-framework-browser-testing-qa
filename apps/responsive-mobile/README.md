@@ -10,11 +10,12 @@ The image route records every image the browser asks for, so tests check what ea
 - computed styles the browser decides: fluid `clamp()` type, `::before` labels, container queries, transition durations, and `scroll-behavior`
 - hit testing with `elementFromPoint`: a fixed tab bar that must not cover the page's end, and a modal sheet's backdrop
 - fragment links and `scroll-margin-top` under a sticky header, a scroll-snap carousel, and `scrollend`
+- a `Device` with two and three pixels per pixel, which picks larger `srcset` images, and a visit in dark mode
 - no horizontal overflow at 320, 375, and 768 pixels wide
 
 ## What it can't test
 
-The framework only resizes the viewport. agent-browser can emulate `prefers-reduced-motion`, `prefers-color-scheme`, a device's touch input and pixel ratio, and offline mode, but no step reaches them. So the reduce-motion setting stands in for the media query, which `motion::the_browser_asks_for_full_motion_and_a_light_scheme` shows is always off, and `srcset` is only tested at a pixel ratio of 1.
+No step reaches `prefers-reduced-motion`, so the reduce-motion setting stands in for the media query, which `motion::the_browser_asks_for_full_motion_and_a_light_scheme` shows is always off.
 
 ## Running
 
@@ -22,7 +23,7 @@ The framework only resizes the viewport. agent-browser can emulate `prefers-redu
 cargo test --test browser
 ```
 
-The suite has 106 tests.
+The suite has 109 tests.
 
 ## Framework regressions
 

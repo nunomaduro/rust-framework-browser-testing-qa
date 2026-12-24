@@ -117,11 +117,3 @@ async fn the_main_site_frames_a_badge_of_each_workspace(app: Application) {
         .assert_count("#badges li", 2)
         .await;
 }
-
-#[laravel::test]
-#[should_panic(expected = "shows a page of another origin")]
-async fn a_badge_is_out_of_a_tests_reach(app: Application) {
-    people().await;
-
-    app.visit("/").within_frame("li:first-child iframe", |badge| badge.assert_see("Acme")).await;
-}

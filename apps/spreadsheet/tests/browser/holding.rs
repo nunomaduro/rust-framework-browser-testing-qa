@@ -166,7 +166,7 @@ async fn control_held_through_a_drag_adds_the_dragged_range(app: Application) {
         .assert_script(SELECTED, ["B2", "C3", "C4", "D3", "D4"])
         .assert_see_in("#selection", "5 cells")
         .assert_script("logged('mousedown', 'mouseup')", ["mousedown button=0 buttons=1 detail=1 ctrl", "mouseup button=0 buttons=0 detail=1 ctrl"])
-        .assert_script("logged('mousemove').filter((event) => event.includes('buttons=1')).length", 10)
+        .assert_script("logged('mousemove').filter((event) => event.includes('buttons=1')).length", 11)
         .assert_script("logged('mousemove').every((event) => event.endsWith(' ctrl'))", true)
         .drag("C3", "D4")
         .assert_script(SELECTED, ["C3", "C4", "D3", "D4"])

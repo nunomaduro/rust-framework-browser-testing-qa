@@ -50,6 +50,21 @@ cases!(card {
     a_very_wide_screen_picks_the_large_card: ((2400, 900), "card-1600.svg"),
 });
 
+/// A sharper screen needs more pixels for the same width, so it picks a larger image than a window of its size.
+async fn card_on(app: Application, device: Device, image: &str) {
+    let downloads = downloads(&app);
+    let shown: String = app.visit("/").on(device).assert_present("#layout-mode").await.script(&shown_image("#card")).await;
+
+    assert_eq!(shown, image);
+    let cards: Vec<String> = downloads.all().into_iter().filter(|name| name.starts_with("card")).collect();
+    assert_eq!(cards, [image], "the card images downloaded");
+}
+
+cases!(card_on {
+    a_phone_with_two_pixels_per_pixel_picks_the_medium_card: (Device::IPhoneSe, "card-800.svg"),
+    a_phone_with_three_pixels_per_pixel_picks_the_large_card: (Device::IPhone15, "card-1600.svg"),
+});
+
 #[laravel::test]
 async fn widening_the_window_swaps_the_hero(app: Application) {
     let page = app.visit("/blank")

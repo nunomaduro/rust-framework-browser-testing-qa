@@ -99,7 +99,6 @@ async fn a_two_megabyte_order_list_posts_intact(app: Application) {
 }
 
 #[laravel::test]
-#[ignore = "framework bug: `fill` takes seconds for a text area's value of a few thousand lines, and Chrome gives up at about 4,000; see README"]
 async fn a_list_of_four_thousand_lines_fills_a_text_area(app: Application) {
     let list = wholesale_list(4_000).replace("\r\n", "\n");
 

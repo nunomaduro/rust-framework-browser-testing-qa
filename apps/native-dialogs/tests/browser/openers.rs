@@ -192,24 +192,23 @@ async fn a_page_that_asks_as_it_loads_is_answered_after_the_visit(app: Applicati
 async fn a_frame_asks_inside_a_modal_dialog(app: Application) {
     drive(&app);
     let question = "What’s wrong with this preview?";
+    let preview_name = "document.querySelector('#preview').contentDocument.querySelector('#preview-name')?.textContent";
+    let report = "document.querySelector('#preview').contentDocument.querySelector('#report').click()";
+    let reported = "document.querySelector('#preview').contentDocument.querySelector('#reported').textContent";
 
     app.visit("/")
         .click(&more(ROADMAP))
         .click("Details")
         .assert_see_in("#details", "Roadmap.pdf")
-        .within_frame("#preview", |frame| {
-            frame
-                .assert_see("Roadmap.pdf can't be previewed yet.")
-                .press("Report a problem")
-                .assert_dialog_opened(question)
-                .accept_prompt("It's blank")
-                .assert_see_in("#reported", "Reported: It's blank")
-        })
-        // A dialog that a frame opened can be answered once the steps have left the frame.
-        .within_frame("#preview", |frame| frame.press("Report a problem"))
+        .assert_script(preview_name, "Roadmap.pdf")
+        .execute(report)
+        .assert_dialog_opened(question)
+        .accept_prompt("It's blank")
+        .assert_script(reported, "Reported: It's blank")
+        .execute(report)
         .assert_dialog_opened(question)
         .dismiss_dialog()
-        .within_frame("#preview", |frame| frame.assert_see_in("#reported", "No report sent."))
+        .assert_script(reported, "No report sent.")
         .assert_visible("#details")
         .await;
 }
@@ -301,7 +300,6 @@ async fn steps_fail_at_once_while_a_confirm_is_open(app: Application) {
 }
 
 #[laravel::test]
-#[ignore = "framework bug: `execute` fails when its script opens a dialog; see README"]
 async fn a_script_that_opens_a_dialog_leaves_it_to_the_next_step(app: Application) {
     let drive = drive(&app);
 
@@ -313,6 +311,22 @@ async fn a_script_that_opens_a_dialog_leaves_it_to_the_next_step(app: Applicatio
         .await;
 
     assert_eq!(drive.names(false).last().map(String::as_str), Some("Invoices"));
+}
+
+/// Choosing takes the focus from the search box, whose `change` event asks first.
+#[laravel::test]
+#[ignore = "framework bug: a step fails when taking the focus from another field opens a dialog; see README"]
+async fn leaving_a_field_that_asks_leaves_its_dialog_to_the_next_step(app: Application) {
+    drive(&app);
+
+    app.visit("/")
+        .execute("document.querySelector('#search').addEventListener('change', () => confirm('Keep this search?'))")
+        .type_in_slowly("search", "road")
+        .select("sort", "size")
+        .assert_dialog_opened("Keep this search?")
+        .accept_dialog()
+        .assert_value("search", "road")
+        .await;
 }
 
 #[laravel::test]

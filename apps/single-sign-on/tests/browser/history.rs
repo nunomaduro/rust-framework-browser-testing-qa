@@ -77,7 +77,6 @@ async fn forward_on_the_newest_page_returns_at_once_within_the_application(app: 
 }
 
 #[laravel::test]
-#[ignore = "framework bug: `forward` with nowhere to go waits 5 seconds once the tab has shown another origin; see README"]
 async fn forward_on_the_newest_page_returns_at_once_after_acme_id(app: Application) {
     let _outside = outside(&app);
     let page = app.visit("/").click("@sign-in").assert_title("Sign in · Acme ID").await;

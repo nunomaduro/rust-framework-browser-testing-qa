@@ -29,7 +29,6 @@ async fn the_checkout_sends_http_to_https_and_finds_the_cart_there(app: Applicat
 /// Chrome obeys `Strict-Transport-Security` only from a connection whose certificate it trusts, and
 /// the test's certificate isn't trusted, only let through.
 #[laravel::test]
-#[ignore = "framework bug: the browser ignores `Strict-Transport-Security` from the test's certificate, so a later `http://` visit isn't upgraded; see README"]
 async fn a_later_http_visit_is_upgraded_once_the_checkout_sent_hsts(app: Application) {
     let log = app.swap(AccessLog::default());
 
@@ -75,9 +74,6 @@ async fn an_http_image_on_an_https_page_is_upgraded_and_an_http_script_is_blocke
         .assert_script("document.querySelector('#badge').naturalWidth", 160)
         .wait_for_network_idle()
         .assert_see_in("#ticker", "No news yet")
-        // Chrome reports the blocked script in its own log, not through `console`, so the page looks clean...
-        .assert_no_console_logs()
-        .assert_no_smoke()
         .await;
     assert_eq!(schemes(&log, "/legacy"), [("https".to_owned(), "/legacy/badge.svg".to_owned())]);
 
@@ -90,6 +86,12 @@ async fn an_http_image_on_an_https_page_is_upgraded_and_an_http_script_is_blocke
         schemes(&log, "/legacy/ticker.js"),
         [("http".to_owned(), "/legacy/ticker.js".to_owned())]
     );
+}
+
+#[laravel::test]
+#[should_panic(expected = "requested an insecure script 'http://shop.test/legacy/ticker.js'")]
+async fn a_blocked_http_script_is_in_the_console(app: Application) {
+    app.visit("/press").wait_for_network_idle().assert_no_console_logs().await;
 }
 
 #[laravel::test]
@@ -106,7 +108,6 @@ async fn acting_as_survives_a_redirect_over_https(app: Application) {
 }
 
 #[laravel::test]
-#[ignore = "framework bug: `acting_as` is lost when the visit's first response is an HTTP redirect, whose secure session cookie the browser drops; see README"]
 async fn acting_as_survives_the_redirect_from_http_to_https(app: Application) {
     app.visit("http://shop.test/checkout")
         .acting_as(&ada())

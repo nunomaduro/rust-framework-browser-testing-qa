@@ -119,7 +119,6 @@ async fn a_blocked_cross_origin_request_shows_as_the_rejection_nobody_caught(app
 /// The tracker's module is a `404`, so none of it runs. The browser's console says "Failed to load
 /// resource", which is all that tells the page apart from a working one.
 #[laravel::test]
-#[ignore = "framework bug: the console assertions miss the browser's own messages, such as a script that failed to load; see README"]
 #[should_panic(expected = "Failed to load resource")]
 async fn a_script_that_fails_to_load_is_smoke(app: Application) {
     feed_with_snippet(
@@ -133,7 +132,6 @@ async fn a_script_that_fails_to_load_is_smoke(app: Application) {
 /// The worker throws when the largest size of the photo is missing, which the lightbox learns only
 /// after it showed the smaller one.
 #[laravel::test]
-#[ignore = "framework bug: the console assertions miss the errors and messages of a worker; see README"]
 #[should_panic(expected = "The photo answered 404")]
 async fn an_error_in_a_worker_is_a_javascript_error(app: Application) {
     feed(&app);

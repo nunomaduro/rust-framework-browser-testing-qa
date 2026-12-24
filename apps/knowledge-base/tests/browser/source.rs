@@ -6,7 +6,7 @@ use crate::support::*;
 async fn the_source_is_the_browsers_copy_of_the_page(app: Application) {
     let page = app
         .visit(INSTALL)
-        .assert_source_has("<!DOCTYPE html><html lang=\"en\"><head>")
+        .assert_source_has("<!DOCTYPE html><!-- Lantern Docs, built from docs@4f9a2c1 --><html lang=\"en\"><head>")
         .assert_source_missing("<!doctype html>")
         // Attributes without a value get an empty one.
         .assert_source_has("<details id=\"trouble-key\" open=\"\">")
@@ -23,12 +23,12 @@ async fn the_source_is_the_browsers_copy_of_the_page(app: Application) {
 
     let content = page.content().await;
     assert!(
-        content.starts_with("<!DOCTYPE html><html lang=\"en\"><head>\n    <meta charset=\"utf-8\">"),
+        content.starts_with("<!DOCTYPE html><!-- Lantern Docs, built from docs@4f9a2c1 --><html lang=\"en\"><head>\n    <meta charset=\"utf-8\">"),
         "{:?}",
         &content[..80]
     );
     assert!(
-        content.ends_with("</body></html>"),
+        content.ends_with("</body></html><!-- served by docs-web-2 -->"),
         "{:?}",
         &content[content.len() - 80..]
     );
@@ -44,7 +44,6 @@ async fn the_source_is_the_browsers_copy_of_the_page(app: Application) {
 }
 
 #[laravel::test]
-#[ignore = "framework bug: the source leaves out the comments before and after the html element; see README"]
 async fn the_source_keeps_the_comments_around_the_html_element(app: Application) {
     app.visit(UPGRADING)
         .assert_script(
@@ -112,7 +111,6 @@ async fn the_source_hides_the_mark_that_a_step_leaves(app: Application) {
 }
 
 #[laravel::test]
-#[ignore = "framework bug: a step leaves its data-laravel-browser mark on the element, for the page's scripts and selectors to find; see README"]
 async fn a_step_leaves_no_mark_on_its_element(app: Application) {
     app.visit(INSTALL)
         .press("Copy")

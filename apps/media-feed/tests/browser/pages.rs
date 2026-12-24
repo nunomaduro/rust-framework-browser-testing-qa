@@ -47,7 +47,10 @@ async fn a_request_from_inside_a_frame_is_waited_for(app: Application) {
     feed.slow_down("directions", 700);
 
     let page = app.visit("/explore").await;
-    page.within_frame("#map", |frame| frame.press("Directions").wait_for_network_idle()).await;
+    page.wait_for_network_idle()
+        .execute("document.querySelector('#map').contentDocument.querySelector('#directions').click()")
+        .wait_for_network_idle()
+        .await;
 
     let route: String =
         page.script("document.querySelector('#map').contentDocument.querySelector('#route').textContent").await;

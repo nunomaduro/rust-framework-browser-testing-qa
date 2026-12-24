@@ -52,7 +52,6 @@ async fn urls_without_a_port_and_the_checkouts_redirect_get_port_8443(app: Appli
 }
 
 #[laravel::test(app = on_port_8443)]
-#[ignore = "framework bug: `visit(\"shop.test:443/...\")` opens on `APP_URL`'s port, since a URL's parser drops the default port; see README"]
 async fn a_url_without_a_scheme_keeps_the_port_443_it_names(app: Application) {
     app.visit("shop.test:443/diagnostics")
         .assert_port_is(443)

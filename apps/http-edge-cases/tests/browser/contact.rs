@@ -34,7 +34,6 @@ async fn a_message_with_a_mistake_comes_back_to_be_corrected(app: Application) {
 }
 
 #[laravel::test]
-#[ignore = "framework bug: after a navigation that commits no page, every click waits 5 seconds; see README"]
 async fn a_visitor_tries_the_links_writes_a_message_and_acknowledges(app: Application) {
     let portal = portal(&app);
     let page = app.visit("/contact").await;

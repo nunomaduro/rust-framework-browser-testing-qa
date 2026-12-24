@@ -29,8 +29,7 @@ async fn a_first_visit_arrives_with_chromes_navigation_headers(app: Application)
         "{:?}",
         seen.header("user-agent")
     );
-    // The test browser has no language, so an application that reads `Accept-Language` gets its default...
-    assert_eq!(seen.header("accept-language"), None);
+    assert_eq!(seen.header("accept-language"), Some("en-US"));
     assert_eq!(seen.header("upgrade-insecure-requests"), Some("1"));
 }
 

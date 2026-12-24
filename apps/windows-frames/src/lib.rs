@@ -46,15 +46,9 @@ async fn article(Params(id): Params<u32>) -> View {
     view("article", data! { id })
 }
 
-/// The frames page, whose second widget comes from another origin: `localhost` instead of
-/// `127.0.0.1`, on the same port.
+/// The frames page, whose second widget comes from another origin: the `widgets` subdomain.
 async fn frames(request: Request) -> View {
-    let host = request.header("host").unwrap_or("127.0.0.1").to_owned();
-    let other = if host.starts_with("127.0.0.1") {
-        host.replacen("127.0.0.1", "localhost", 1)
-    } else {
-        host.replacen("localhost", "127.0.0.1", 1)
-    };
+    let host = request.header("host").unwrap_or("localhost");
 
-    view("frames", data! { other_origin => format!("http://{other}") })
+    view("frames", data! { other_origin => format!("http://widgets.{host}") })
 }

@@ -9,7 +9,7 @@ An article in a rich text editor: a toolbar and shortcuts for bold and italics, 
 - mentions, which are elements inside the text that nobody can edit
 - the clipboard, from copy buttons, `ControlOrMeta+c`, `x`, and `v`, and markup that a page writes to it
 - a `confirm` on links, and `beforeunload` on reloads, `navigate`, and `back`
-- editors that are the whole body of a frame without a URL of its own, with `contenteditable` and with `designMode`
+- an editor in `designMode` that is the whole body of a frame without a URL of its own, with `click_at` and `keys` on the frame itself. A `contenteditable` body gets no keys that way, because `keys` moves the focus from the body to the frame
 
 The framework accepts the browser's own warning about unsaved changes by itself and leaves the page. The app counts those warnings in `sessionStorage`, because a test can't see them. See item 20 in [`AGENTS.md`](../../AGENTS.md#missing-api-found-by-the-newer-apps).
 
@@ -19,7 +19,7 @@ The framework accepts the browser's own warning about unsaved changes by itself 
 cargo test --test browser
 ```
 
-The suite has 19 tests.
+The suite has 18 tests.
 
 ## Framework regressions
 

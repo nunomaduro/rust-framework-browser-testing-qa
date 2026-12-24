@@ -281,7 +281,7 @@ async fn the_new_tab_can_open_the_frames_page(app: Application) {
     app.visit("/")
         .click("#new-tab")
         .navigate("/frames")
-        .assert_see_in("#messages", "same (127.0.0.1): ready")
+        .assert_see_in("#messages", "same (localhost): ready")
         .await;
 }
 

@@ -105,15 +105,8 @@ async fn back_returns_to_the_tile_the_reader_left_from(app: Application) {
         .await;
 }
 
-#[laravel::test]
-#[ignore = "framework bug: `within_frame` never loads a lazy iframe that is out of view; see README"]
-async fn a_lazy_frame_below_the_fold_opens(app: Application) {
-    feed(&app);
-
-    app.visit("/posts/3").within_frame("#map", |frame| frame.press("Directions").assert_see("13 min walk")).await;
-}
-
-/// Once the test scrolls to the map, `within_frame` waits for the page inside, which takes a second.
+/// The map loads once the test scrolls to it, which takes a second. The wait for an idle network covers
+/// both its page and the request that its button sends.
 #[laravel::test]
 async fn a_lazy_frame_that_was_scrolled_to_is_waited_for(app: Application) {
     let feed = feed(&app);
@@ -122,7 +115,10 @@ async fn a_lazy_frame_that_was_scrolled_to_is_waited_for(app: Application) {
     let page = app.visit("/posts/3").await;
     page.assert_script("document.querySelector('#map').contentDocument.URL", "about:blank")
         .execute("document.querySelector('#map').scrollIntoView()")
-        .within_frame("#map", |frame| frame.press("Directions").assert_see("13 min walk"))
+        .wait_for_network_idle()
+        .execute("document.querySelector('#map').contentDocument.querySelector('#directions').click()")
+        .wait_for_network_idle()
+        .assert_script("document.querySelector('#map').contentDocument.querySelector('#route').textContent", "13 min walk")
         .await;
 
     assert_eq!(feed.served("directions:3"), 1);

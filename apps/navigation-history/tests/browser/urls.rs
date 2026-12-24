@@ -1,8 +1,8 @@
 use crate::support::*;
 
 #[laravel::test]
-async fn the_url_matches_with_a_wildcard_port(app: Application) {
-    app.visit("/docs/intro").assert_url_is("http://127.0.0.1:*/docs/intro").await;
+async fn the_whole_url_matches(app: Application) {
+    app.visit("/docs/intro").assert_url_is("http://navigation.test/docs/intro").await;
 }
 
 #[laravel::test]
@@ -12,21 +12,19 @@ async fn a_url_given_as_a_path_checks_the_path(app: Application) {
 
 #[laravel::test]
 async fn the_url_leaves_out_the_query_and_fragment(app: Application) {
-    app.visit("/articles/a?ref=x#comments").assert_url_is("http://127.0.0.1:*/articles/a").await;
+    app.visit("/articles/a?ref=x#comments").assert_url_is("http://navigation.test/articles/a").await;
 }
 
 #[laravel::test]
 async fn the_scheme_host_and_port(app: Application) {
-    let page = app.visit("/").await;
-    let port: u16 = page.script("Number(location.port)").await;
-
-    page.assert_scheme_is("http")
+    app.visit("/")
+        .assert_scheme_is("http")
         .assert_scheme_is_not("https")
-        .assert_host_is("127.0.0.1")
-        .assert_host_is("127.*")
-        .assert_host_is_not("navigation.test")
-        .assert_port_is(port)
-        .assert_port_is_not(80)
+        .assert_host_is("navigation.test")
+        .assert_host_is("navigation.*")
+        .assert_host_is_not("localhost")
+        .assert_port_is(80)
+        .assert_port_is_not(443)
         .await;
 }
 
@@ -58,7 +56,7 @@ async fn navigating_to_the_app_url_reaches_the_test_server(app: Application) {
         .navigate("http://navigation.test/docs/usage#faq")
         .assert_path_is("/docs/usage")
         .assert_fragment_is("faq")
-        .assert_host_is("127.0.0.1")
+        .assert_host_is("navigation.test")
         .await;
 }
 
@@ -71,8 +69,7 @@ async fn visiting_the_app_url_reaches_the_test_server(app: Application) {
 async fn the_url_getter_has_the_whole_url(app: Application) {
     let url = app.visit("/search?q=fig#results").await.url().await;
 
-    assert!(url.starts_with("http://127.0.0.1:"), "unexpected URL {url}");
-    assert!(url.ends_with("/search?q=fig#results"), "unexpected URL {url}");
+    assert_eq!(url, "http://navigation.test/search?q=fig#results");
 }
 
 #[laravel::test]

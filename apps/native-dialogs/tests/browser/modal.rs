@@ -191,7 +191,6 @@ async fn a_dialog_in_a_shadow_root_opens_over_the_page(app: Application) {
 }
 
 #[laravel::test]
-#[ignore = "framework bug: `select` fails when the option's `change` handler opens a dialog; see README"]
 async fn choosing_an_option_that_asks_first_opens_its_dialog(app: Application) {
     let drive = drive(&app);
 

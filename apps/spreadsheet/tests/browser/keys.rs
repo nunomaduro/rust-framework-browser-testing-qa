@@ -396,7 +396,6 @@ async fn characters_without_a_key_are_typed_into_the_editor(app: Application) {
 
 /// A keyboard with an `é` key sends a key event for it, which starts the edit as any other character does.
 #[laravel::test]
-#[ignore = "framework bug: a character without a US key is inserted where the caret last was, with no key event; see README"]
 async fn a_character_without_a_key_starts_an_edit_as_any_other(app: Application) {
     ledger(&app);
 
@@ -411,7 +410,6 @@ async fn a_character_without_a_key_starts_an_edit_as_any_other(app: Application)
 }
 
 #[laravel::test]
-#[ignore = "framework bug: `keys` inserts a newline or a tab as text instead of pressing Enter or Tab; see README"]
 async fn a_newline_given_to_keys_is_enter_and_a_tab_is_tab(app: Application) {
     ledger(&app);
 
@@ -424,7 +422,6 @@ async fn a_newline_given_to_keys_is_enter_and_a_tab_is_tab(app: Application) {
 }
 
 #[laravel::test]
-#[ignore = "framework bug: the ContextMenu key and Shift+F10 never open a context menu; see README"]
 async fn the_menu_key_opens_the_context_menu(app: Application) {
     ledger(&app);
 
@@ -436,7 +433,6 @@ async fn the_menu_key_opens_the_context_menu(app: Application) {
 }
 
 #[laravel::test]
-#[ignore = "framework bug: the ContextMenu key and Shift+F10 never open a context menu; see README"]
 async fn shift_f10_opens_the_context_menu(app: Application) {
     ledger(&app);
 

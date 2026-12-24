@@ -191,22 +191,18 @@ async fn a_same_origin_form_passes_on_its_fetch_metadata(app: Application) {
         .await;
 }
 
-/// The same form, served from `localhost`, posts to `127.0.0.1`: a cross-site request with a forged token.
+/// The same form, served from `forms.localhost`, posts to `localhost`: a cross-site request with a forged token.
 #[laravel::test]
 async fn a_cross_site_form_with_a_forged_token_is_refused(app: Application) {
     user("Taylor", "taylor@example.com").await;
 
-    let page = app.visit("/login").await;
-    let origin: String = page.script("location.origin").await;
-    page.navigate(&format!("{}/login", origin.replace("127.0.0.1", "localhost")))
-        .assert_host_is("localhost")
+    app.visit("http://forms.localhost/login")
+        .assert_host_is("forms.localhost")
         .fill("email", "taylor@example.com")
         .fill("password", "password")
-        .execute(&format!(
-            "() => {{ const form = document.querySelector('form[action=\"/login\"]'); form.action = '{origin}/login'; form._token.value = 'forged'; }}"
-        ))
+        .execute("() => { const form = document.querySelector('form[action=\"/login\"]'); form.action = 'http://localhost/login'; form._token.value = 'forged'; }")
         .press("Sign in")
-        .assert_host_is("127.0.0.1")
+        .assert_host_is("localhost")
         .assert_dont_see("Hello, Taylor")
         .assert_title_contains("403")
         .navigate("/dashboard")

@@ -129,53 +129,48 @@ async fn seats_of_a_scaled_chart_in_a_scrolled_pane_take_clicks(app: Application
     assert_eq!(chosen(&page).await, ["C8", "A1"]);
 }
 
-/// The frame at full size is the control for the scaled frames below.
-#[laravel::test]
-async fn a_seat_of_a_chart_in_a_frame_takes_a_click(app: Application) {
+/// Steps don't reach inside a frame, so these tests click a position on the frame itself, as a hand
+/// would, and read the frame's page with scripts. The frame has a border of 1 pixel.
+async fn a_seat_in_a_frame_takes_a_click(app: Application, frame: &str, x: u32, y: u32) {
     app.visit("/partners")
-        .within_frame("#widget", |frame| {
-            frame
-                .click("#seat-A2")
-                .assert_see_in("#summary", "1 seat · £60")
-                .assert_script("events.at(-1).target", "seat-A2")
-                .assert_script("[events.at(-1).clientX, events.at(-1).clientY]", [412, 168])
-                .click("#seat-D9")
-                .assert_see_in("#summary", "2 seats · £100")
-                .assert_attribute_contains("#continue", "href", "/?seats=A2,D9")
-        })
+        .assert_script(&format!("document.querySelector('{frame}').contentDocument.querySelector('#seat-A2') !== null"), true)
+        .click_at(frame, x, y)
+        .assert_script(&format!("document.querySelector('{frame}').contentWindow.events.at(-1)?.target"), "seat-A2")
+        .assert_script(&format!("document.querySelector('{frame}').contentDocument.querySelector('#summary').textContent"), "1 seat · £60")
         .assert_see("Sell our seats on your site")
         .await;
 }
 
+#[laravel::test]
+async fn a_seat_of_a_chart_in_a_frame_takes_a_click(app: Application) {
+    a_seat_in_a_frame_takes_a_click(app, "#widget", 413, 169).await;
+}
+
+#[laravel::test]
+async fn a_seat_of_a_chart_in_a_frame_at_half_size_takes_a_click(app: Application) {
+    a_seat_in_a_frame_takes_a_click(app, "#preview", 206, 84).await;
+}
+
+#[laravel::test]
+async fn a_seat_of_a_chart_in_a_frame_with_css_zoom_takes_a_click(app: Application) {
+    a_seat_in_a_frame_takes_a_click(app, "#small", 206, 84).await;
+}
+
 /// The link opens the booking page in the window around the frame, which ends the frame's page.
 #[laravel::test]
-#[ignore = "framework bug: a click in a frame that replaces the page around it waits 5 seconds; see README"]
 async fn a_link_in_a_frame_that_opens_the_page_around_it_is_quick(app: Application) {
-    let page = app.visit("/partners").within_frame("#widget", |frame| frame.click("#seat-A2").assert_see_in("#summary", "1 seat")).await;
+    let page = app
+        .visit("/partners")
+        .assert_script("document.querySelector('#widget').contentDocument.querySelector('#seat-A2') !== null", true)
+        .click_at("#widget", 413, 169)
+        .assert_script("document.querySelector('#widget').contentDocument.querySelector('#summary').textContent", "1 seat · £60")
+        .await;
+    let (x, y): (f64, f64) = page
+        .script("(({ x, y, width, height }) => [x + width / 2, y + height / 2])(document.querySelector('#widget').contentDocument.querySelector('#continue').getBoundingClientRect())")
+        .await;
     let started = Instant::now();
-    page.within_frame("#widget", |frame| frame.press("Continue to checkout")).await;
+    page.click_at("#widget", x as u32 + 1, y as u32 + 1).await;
 
     assert!(started.elapsed().as_secs_f64() < 3.0, "the click took {:?}", started.elapsed());
     page.assert_path_is("/").assert_query_string_has("seats", "A2").assert_see_in("#total", "£60").await;
-}
-
-/// The step passes, and its click lands twice as far into the frame as the seat is.
-#[laravel::test]
-#[ignore = "framework bug: a click inside a scaled iframe lands as if the frame weren't scaled; see README"]
-async fn a_seat_of_a_chart_in_a_frame_at_half_size_takes_a_click(app: Application) {
-    app.visit("/partners")
-        .within_frame("#preview", |frame| {
-            frame.click("#seat-L1").assert_script("events.at(-1).target", "seat-L1").assert_see_in("#summary", "1 seat · £75")
-        })
-        .await;
-}
-
-#[laravel::test]
-#[ignore = "framework bug: a click inside a scaled iframe lands as if the frame weren't scaled; see README"]
-async fn a_seat_of_a_chart_in_a_frame_with_css_zoom_takes_a_click(app: Application) {
-    app.visit("/partners")
-        .within_frame("#small", |frame| {
-            frame.click("#seat-L1").assert_script("events.at(-1).target", "seat-L1").assert_see_in("#summary", "1 seat · £75")
-        })
-        .await;
 }

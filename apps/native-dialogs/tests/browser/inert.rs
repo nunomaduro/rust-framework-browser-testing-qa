@@ -42,25 +42,15 @@ async fn a_step_is_refused(app: Application, behind: Behind, step: &str) {
 }
 
 cases!(a_step_is_refused {
-    #[ignore = "framework bug: `fill` on a field that can't take the focus types into the focused field; see README"]
     fill_is_refused_behind_a_modal: (Behind::Modal, "fill"),
-    #[ignore = "framework bug: `append` on a field that can't take the focus types into the focused field; see README"]
     append_is_refused_behind_a_modal: (Behind::Modal, "append"),
-    #[ignore = "framework bug: `type_in_slowly` on a field that can't take the focus types into the focused field; see README"]
     type_in_slowly_is_refused_behind_a_modal: (Behind::Modal, "type_in_slowly"),
-    #[ignore = "framework bug: `keys` on a field that can't take the focus types into the focused field; see README"]
     keys_are_refused_behind_a_modal: (Behind::Modal, "keys"),
-    #[ignore = "framework bug: `select` changes a select that a user can't reach; see README"]
     select_is_refused_behind_a_modal: (Behind::Modal, "select"),
-    #[ignore = "framework bug: `fill` on a field that can't take the focus types into the focused field; see README"]
     fill_is_refused_in_an_inert_page: (Behind::Drawer, "fill"),
-    #[ignore = "framework bug: `append` on a field that can't take the focus types into the focused field; see README"]
     append_is_refused_in_an_inert_page: (Behind::Drawer, "append"),
-    #[ignore = "framework bug: `type_in_slowly` on a field that can't take the focus types into the focused field; see README"]
     type_in_slowly_is_refused_in_an_inert_page: (Behind::Drawer, "type_in_slowly"),
-    #[ignore = "framework bug: `keys` on a field that can't take the focus types into the focused field; see README"]
     keys_are_refused_in_an_inert_page: (Behind::Drawer, "keys"),
-    #[ignore = "framework bug: `select` changes a select that a user can't reach; see README"]
     select_is_refused_in_an_inert_page: (Behind::Drawer, "select"),
 });
 

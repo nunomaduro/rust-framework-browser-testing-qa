@@ -75,18 +75,15 @@ async fn keys_on_the_focused_element_and_from_the_top_of_the_page(app: Applicati
         .await;
 }
 
-/// A row's heading can't take the focus, so the keys go to the element that has it.
+/// A row's heading can't take the focus, so the keys would go to the element that has it.
 #[laravel::test]
-async fn keys_on_an_element_that_cant_take_the_focus_go_to_the_one_that_has_it(app: Application) {
+#[should_panic(expected = "the element matching `@row-5` isn't visible and focused")]
+async fn keys_on_an_element_that_cant_take_the_focus_fail(app: Application) {
     ledger(&app);
 
     app.visit("/")
         .click("B2")
-        .execute("forget()")
         .keys("@row-5", ["ArrowDown", "7"])
-        .assert_focused("#editor")
-        .assert_script(SELECTED, ["B3"])
-        .assert_script("loggedOn('keydown')", ["keydown ArrowDown ArrowDown 0 on B2", "keydown 7 Digit7 0 on B3"])
         .await;
 }
 

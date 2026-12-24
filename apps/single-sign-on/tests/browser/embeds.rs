@@ -28,20 +28,6 @@ async fn the_help_widget_sizes_its_frame_from_another_origin(app: Application) {
 }
 
 #[laravel::test]
-#[should_panic(
-    expected = "the frame `#help` shows a page of another origin, or is sandboxed, and a test can only reach inside a page of its own origin"
-)]
-async fn steps_cant_reach_inside_the_help_widget(app: Application) {
-    let _outside = outside(&app);
-
-    let page = app.visit("/").await;
-    sign_in(&page, ADA)
-        .assert_see_in("#help-state", "Help is ready with 3 topics.")
-        .within_frame("#help", |frame| frame.press("Contact support"))
-        .await;
-}
-
-#[laravel::test]
 async fn a_script_reads_what_the_api_shares(app: Application) {
     let outside = outside(&app);
 
@@ -73,7 +59,6 @@ async fn a_script_that_handles_a_blocked_answer_leaves_no_javascript_error(app: 
 
 /// The browser writes "Access to fetch at ... has been blocked by CORS policy" to its console.
 #[laravel::test]
-#[ignore = "framework bug: `assert_no_console_logs` passes over what the browser itself writes to the console; see README"]
 #[should_panic(expected = "blocked by CORS policy")]
 async fn a_blocked_answer_is_in_the_console(app: Application) {
     let _outside = outside(&app);

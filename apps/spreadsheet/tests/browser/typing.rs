@@ -74,8 +74,8 @@ async fn tabs_and_newlines_typed_slowly_fill_a_table(app: Application) {
     assert_eq!(sheet.rows[7], ["Gifts", "", "60", "", ""]);
 }
 
-/// The editor writes a formula in capitals as it's typed. `fill` empties the field with an event of its
-/// own and then inserts the whole text at once, where typing sends a key and an input for each character.
+/// The editor writes a formula in capitals as it's typed. `fill` inserts the whole text at once, where
+/// typing sends a key and an input for each character.
 #[laravel::test]
 async fn fill_gives_the_editor_its_text_at_once_and_typing_key_by_key(app: Application) {
     let ledger = ledger(&app);
@@ -87,7 +87,7 @@ async fn fill_gives_the_editor_its_text_at_once_and_typing_key_by_key(app: Appli
         .fill("#editor", "=sum(b2:b5)")
         .assert_value("#editor", "=SUM(B2:B5)")
         .assert_script(&cell("B7"), "1,739")
-        .assert_script("logged('keydown', 'input')", ["input script", "input insertText \"=sum(b2:b5)\""])
+        .assert_script("logged('keydown', 'input')", ["input insertText \"=sum(b2:b5)\""])
         .execute("forget()")
         .type_in_every("#editor", "/b3", 5.milliseconds())
         .assert_value("#editor", "=SUM(B2:B5)/B3")

@@ -79,7 +79,6 @@ async fn a_position_on_a_chart_larger_than_the_window_is_scrolled_to(app: Applic
 
 /// A plain `click` scrolls a seat out from under the toolbar, as the next test shows.
 #[laravel::test]
-#[ignore = "framework bug: `click_at` doesn't scroll a spot out from under a fixed or sticky bar; see README"]
 async fn a_position_under_the_toolbar_is_scrolled_out_from_under_it(app: Application) {
     let page = app.visit("/").execute("scrollTo(0, 200)").click_at("#chart", 225, 112).assert_see_in("#total", "£60").await;
 

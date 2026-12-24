@@ -21,12 +21,12 @@ async fn a_note_goes_to_the_server_at_once(app: Application) {
 }
 
 #[laravel::test]
-async fn notes_wait_for_the_server_and_survive_a_reload(app: Application) {
+async fn notes_wait_for_the_network_and_survive_a_reload(app: Application) {
     let server = server(&app);
     let page = installed(&app).await;
 
-    server.go_down();
-    page.fill("text", "First")
+    page.offline()
+        .fill("text", "First")
         .press("Save note")
         .assert_see_in("#outbox", "1 waiting to be sent.")
         .fill("text", "Second")
@@ -37,8 +37,8 @@ async fn notes_wait_for_the_server_and_survive_a_reload(app: Application) {
         .await;
     assert!(server.notes().is_empty());
 
-    server.come_back();
-    page.execute("dispatchEvent(new Event('online'))")
+    // The browser tells the page that it's back, and the page sends its notes.
+    page.online()
         .assert_see_in("#outbox", "Every note is saved.")
         .assert_count("#saved li", 2)
         .await;
@@ -50,11 +50,10 @@ async fn notes_wait_for_the_server_and_survive_a_reload(app: Application) {
 /// The script reads what the page keeps in IndexedDB, through a promise.
 #[laravel::test]
 async fn a_test_reads_indexed_db(app: Application) {
-    let server = server(&app);
+    server(&app);
     let page = installed(&app).await;
 
-    server.go_down();
-    page.fill("text", "Offline").press("Save note").assert_see_in("#waiting", "Offline").await;
+    page.offline().fill("text", "Offline").press("Save note").assert_see_in("#waiting", "Offline").await;
     let waiting: Vec<Note> = page.script("outbox('readonly', (store) => store.getAll())").await;
     assert_eq!(waiting.len(), 1);
     assert_eq!(waiting[0].text, "Offline");

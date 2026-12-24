@@ -12,9 +12,9 @@ The language comes from the session, where the switcher or a `?lang=` link saves
 - validation messages with translated field names, old input, and errors that keep the language they were made in
 - `dir="rtl"`: computed direction, mirrored navigation, logical margins, a left-to-right email field, a mirrored arrow, and no horizontal overflow
 
-## What it can't test
+## The browser's language
 
-The test browser sends no `Accept-Language` header, and no step can add one, so the browser's language never decides. `locale::the_test_browser_sends_no_language` shows it.
+The test browser asks for `en-US` unless a visit chooses another language with `locale`. `locale::the_browsers_language_decides_until_you_choose` visits in Polish.
 
 ## Running
 
@@ -22,4 +22,4 @@ The test browser sends no `Accept-Language` header, and no step can add one, so 
 cargo test --test browser
 ```
 
-The suite has 121 tests.
+The suite has 122 tests.

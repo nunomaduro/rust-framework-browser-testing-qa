@@ -127,7 +127,7 @@ async fn a_text_field_cuts_at_its_maxlength_and_only_marks_a_pattern(app: Applic
 }
 
 #[laravel::test]
-#[should_panic(expected = "the element matching `Amount due` isn't visible, enabled, and editable")]
+#[should_panic(expected = "the element matching `Amount due` isn't visible, enabled, editable, and focused")]
 async fn a_read_only_field_cant_be_filled(app: Application) {
     march(&app);
 
@@ -140,7 +140,7 @@ async fn a_read_only_field_cant_be_filled(app: Application) {
 }
 
 #[laravel::test]
-#[should_panic(expected = "the element matching `[name='late_fee[after]']` isn't visible and enabled")]
+#[should_panic(expected = "the element matching `[name='late_fee[after]']` isn't visible, enabled, and focused")]
 async fn a_select_that_its_fieldset_disables_cant_be_used(app: Application) {
     march(&app);
 
@@ -204,7 +204,6 @@ async fn typing_slowly_flows_through_the_boxes_of_the_invoice_number(app: Applic
 }
 
 #[laravel::test]
-#[ignore = "framework bug: `fill` sends an `input` event with an empty value before it types, so a script that reacts to an empty field gets the text elsewhere; see README"]
 async fn fill_types_into_a_box_that_hands_the_focus_back_when_its_emptied(app: Application) {
     march(&app);
     let (prefix, year) = (named("number[prefix]"), named("number[year]"));

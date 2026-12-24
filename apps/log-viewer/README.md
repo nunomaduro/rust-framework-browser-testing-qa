@@ -18,11 +18,16 @@ An operations log viewer: a table that shows 1,000, 5,000, or 20,000 entries at 
 cargo test --test browser
 ```
 
-The suite has 65 tests, 3 of them ignored. With `-- --nocapture`, each timed step prints a `TIMING` line with what it took and its budget.
+The suite has 65 tests, 1 of them ignored. With `-- --nocapture`, each timed step prints a `TIMING` line with what it took and its budget.
 
 ## Framework bugs
 
+`shapes::a_button_is_found_by_its_text_beside_collapsed_spans_12_000_deep` is ignored, and fails at [`369cdcd`](https://github.com/nunomaduro/rust-framework/commit/369cdcdaf5d9d836fa4c815dae28429bd5dfb0f5). See [bug 2](../../README.md#open-bugs): a lookup by text overflows the stack beside a deep hidden tree. Chrome itself crashes the tab when a tree that it lays out is 3,000 levels deep, so only a hidden tree gets this far.
+
+## Framework regressions
+
+These tests reproduced framework bugs that are now fixed, and stay as regression tests.
+
 | Test | Bug |
 | --- | --- |
-| `shapes::a_button_redrawn_50_times_a_second_is_pressed_beside_20_000_rows`, `shapes::a_button_replaced_every_50_ms_is_clicked_beside_20_000_rows` | A click on an element that the page re-renders fails once the page is big. `locate` marks the element, and `aim` finds the mark again in a second call. Each call scans the whole document for shadow roots, `locate` twice, so on 20,000 rows the two are over 100 milliseconds apart, and the page has replaced the element by then. Every retry loses the same race, and the step fails after 5 seconds with "no element matches `[data-laravel-browser="N"]`". With a button replaced every 50 milliseconds, the click takes 0.2 seconds beside 1,000 rows and 0.8 seconds beside 5,000, and fails beside 20,000. |
-| `shapes::a_button_is_found_by_its_text_beside_collapsed_spans_12_000_deep` | A lookup by text overflows the stack when a hidden tree is 12,000 levels deep: `textOf` calls itself for each level, and the step fails with "the page failed to run `buttonEnabled`: RangeError: Maximum call stack size exceeded". The cost of the same lookup also grows with the square of the depth: 0.4 seconds at 1,500 levels, 1.5 at 3,000, and 4.5 at 6,000. Chrome itself crashes the tab when a tree that it lays out is 3,000 levels deep, so only a hidden tree gets this far. |
+| `shapes::a_button_redrawn_50_times_a_second_is_pressed_beside_20_000_rows`, `shapes::a_button_replaced_every_50_ms_is_clicked_beside_20_000_rows` | A click on an element that the page re-renders failed once the page was big |

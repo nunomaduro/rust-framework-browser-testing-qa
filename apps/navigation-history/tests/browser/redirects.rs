@@ -93,7 +93,7 @@ async fn go_keeps_the_target_fragment(app: Application) {
 async fn blocks(app: Application, url: &str) {
     app.visit(url)
         .assert_path_is("/")
-        .assert_host_is("127.0.0.1")
+        .assert_host_is("navigation.test")
         .assert_see_in("[role=status]", "That link leaves the site, so it was blocked.")
         .await;
 }

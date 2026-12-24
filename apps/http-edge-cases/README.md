@@ -19,17 +19,15 @@ Beacon's developer portal: a status page with "ping" and "acknowledge" actions t
 cargo test --test browser
 ```
 
-The suite has 93 tests, 9 of them ignored.
+The suite has 93 tests.
 
-## Framework bugs
+## Framework regressions
+
+These tests reproduced framework bugs that are now fixed, and stay as regression tests.
 
 | Test | Bug |
 | --- | --- |
-| `uncommitted::a_link_answered_with_204_loads_nothing`, `a_link_answered_with_205_loads_nothing`, `a_form_answered_with_204_stays_on_its_page`, `a_form_answered_with_205_keeps_what_was_typed`, `a_mailto_link_leaves_the_page_as_it_is`, `a_tel_link_leaves_the_page_as_it_is`, `a_link_with_an_unknown_scheme_leaves_the_page_as_it_is`, `redirects::a_redirect_to_a_mailto_address_leaves_the_page_as_it_is`, `contact::a_visitor_tries_the_links_writes_a_message_and_acknowledges` | After a click starts a navigation that commits no page, that click and every later click on the page wait 5 seconds |
-
-The repro is a page with `<a id="ping" href="/ping">` whose route answers `204`, and a `<button id="plain">`: `click("#ping")` takes 5 seconds, and so does each `click("#plain")` after it. The page's `navigate` listener in `src/testing/browser/page.js:18` to `20` sets `state.navigating`, and only `navigatesuccess`, `navigateerror`, a restore from the back-forward cache, or a download clears it. Chrome fires none of these when the answer is a `204` or `205`, or when the link opens another program, so `settle` in `src/testing/browser/page.rs:474` retries until its deadline after every step that may navigate. Chrome does tell the driver: it sends `Network.loadingFailed` with `net::ERR_ABORTED`, `canceled: true`, and the type `Document` for the navigation's request. `Visit::receive` in `src/testing/browser/visit.rs:211` could record that as it records a download in `download_began`, and `settle` could then clear the flag as it does for a download.
-
-The ignored tests pass when their time limit is lifted, so only the waits fail them. Run them with `cargo test --test browser -- --ignored`.
+| `uncommitted::a_link_answered_with_204_loads_nothing`, `a_link_answered_with_205_loads_nothing`, `a_form_answered_with_204_stays_on_its_page`, `a_form_answered_with_205_keeps_what_was_typed`, `a_mailto_link_leaves_the_page_as_it_is`, `a_tel_link_leaves_the_page_as_it_is`, `a_link_with_an_unknown_scheme_leaves_the_page_as_it_is`, `redirects::a_redirect_to_a_mailto_address_leaves_the_page_as_it_is`, `contact::a_visitor_tries_the_links_writes_a_message_and_acknowledges` | After a click started a navigation that opened no page, that click and every later click on the page waited 5 seconds |
 
 ## Behavior that the tests pin
 
@@ -43,5 +41,5 @@ These aren't bugs, but they surprise:
 - `travel` moves the application's clock only. The browser dates cookies and cached pages by the real time, so `Expires` from an application in the past has already passed, and `Max-Age` never runs out.
 - `back()` rebuilds a page from the cache without a request, even without cache headers. The browser restores the values of its fields without an `input` event, and the page's scripts start over.
 - The browser keeps 301 and 308 redirects, so the second click on such a link sends no request.
-- The test browser sends no `Accept-Language`, and sends `Sec-Fetch-Site` over plain HTTP only to `localhost`.
-- A script that `X-Content-Type-Options: nosniff` refuses passes `assert_no_console_logs` and `assert_no_smoke`, because Chrome reports it outside the console API.
+- The test browser sends `Accept-Language: en-US`, and sends `Sec-Fetch-Site` over plain HTTP only to `localhost`.
+- `assert_no_console_logs` and `assert_no_smoke` fail on what Chrome itself writes to the console, such as a script that `X-Content-Type-Options: nosniff` refuses.

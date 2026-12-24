@@ -105,14 +105,18 @@ async fn motion_is_on_at_first(app: Application) {
         .await;
 }
 
-/// The framework can't emulate media features, so a test's browser always asks for full motion
-/// and a light scheme.
+/// The framework can't emulate `prefers-reduced-motion`, so a test's browser always asks for full motion.
 #[laravel::test]
 async fn the_browser_asks_for_full_motion_and_a_light_scheme(app: Application) {
     app.visit("/settings")
         .assert_see_in("#system-motion", "The system asks for full motion.")
         .assert_see_in("#system-scheme", "The system prefers a light scheme.")
         .await;
+}
+
+#[laravel::test]
+async fn a_visit_in_dark_mode_prefers_a_dark_scheme(app: Application) {
+    app.visit("/settings").in_dark_mode().assert_see_in("#system-scheme", "The system prefers a dark scheme.").await;
 }
 
 #[laravel::test]

@@ -4,7 +4,6 @@
 use crate::support::*;
 
 #[laravel::test]
-#[ignore = "framework bug: the fallback text of a canvas, video, audio, frame, object, meter, or progress bar counts as visible; see README"]
 async fn fallback_text_isnt_seen_while_its_figure_shows(app: Application) {
     app.visit(DASHBOARDS)
         .assert_script(
@@ -36,12 +35,13 @@ async fn a_fallback_is_seen_where_the_browser_shows_it(app: Application) {
 }
 
 #[laravel::test]
-async fn the_page_in_a_frame_is_seen_only_from_inside_it(app: Application) {
+async fn the_page_in_a_frame_isnt_seen(app: Application) {
     app.visit(DASHBOARDS)
+        .assert_script(
+            "document.getElementById('rollout-frame').contentDocument.getElementById('days')?.innerText.includes('Day 4')",
+            true,
+        )
         .assert_dont_see("Day 4")
-        .within_frame("#rollout-frame", |frame| {
-            frame.assert_see_in("#days", "Day 4").assert_dont_see("Rollout chart")
-        })
         .assert_see("Rollout chart")
         .await;
 }
@@ -89,7 +89,6 @@ async fn a_field_shows_its_label_and_not_what_it_holds(app: Application) {
 }
 
 #[laravel::test]
-#[ignore = "framework bug: a text area counts as showing its first text, whatever it holds now; see README"]
 async fn a_text_area_doesnt_show_text_that_was_replaced(app: Application) {
     app.visit(CONTACT)
         .fill("message", "The API answers 500")

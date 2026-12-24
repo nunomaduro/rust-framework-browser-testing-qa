@@ -6,13 +6,13 @@ Lumen, a photo feed: posts whose photos load lazily, infinite scroll with a "Loa
 
 - `wait_for_network_idle` after each kind of request: `fetch`, `XMLHttpRequest`, `sendBeacon`, a chain, a streamed body, a redirect, a preflight, the browser's cache, `data:` and `blob:` URLs, a worker, an event stream, a long poll, and a poller
 - the same wait after a `500`, a stream that the server cuts, an `AbortController`, and a reader that cancels
-- the wait right after `visit`, `navigate`, `refresh`, and `back`, in a tab that a click opened, and inside `within_frame`
+- the wait right after `visit`, `navigate`, `refresh`, and `back`, in a tab that a click opened, and for a request of the page in a frame
 - a check on the page or the server right after each wait returns, so a wait that returns early fails
 - `assert_no_broken_images` with lazy photos below the fold and in a closed drawer, `<picture>` and `srcset`, a slow photo, a `404`, an empty `src`, a wrong content type, an `onerror` placeholder in a shadow root, and a slideshow
 - what `assert_no_broken_images` never looks at: frames, CSS backgrounds, and an `<img>` that a script fills later
 - `assert_no_smoke` on a clean feed, and the failure messages of the console assertions for every console method, kind of value, and place an error is thrown
 - clicks on targets far down the page, under a sticky header, in a nested scrolling list, in rows that snap, and in a list that grows above the target
-- a lazy iframe that `within_frame` has to wait for
+- a lazy iframe that loads once the test scrolls to it
 - `wait(duration)` for a debounced beacon that the page never shows
 
 ## Running
@@ -21,18 +21,17 @@ Lumen, a photo feed: posts whose photos load lazily, infinite scroll with a "Loa
 cargo test --test browser
 ```
 
-The suite has 57 tests, 4 of them ignored.
+The suite has 56 tests.
 
-## Framework bugs
+## Framework regressions
 
-These tests reproduce open framework bugs at the pinned commit, and are ignored until a fix is pinned. Run them with `cargo test --test browser -- --ignored`.
+These tests reproduced framework bugs that are now fixed, and stay as regression tests.
 
 | Test | Bug |
 | --- | --- |
-| `idle::a_download_in_a_worker_is_waited_for` | `wait_for_network_idle` returns while a dedicated worker's request is on its way. The driver attaches only to pages (`chrome.rs:167`), so it never hears a worker's requests, and it skips the request for the worker's own script (`visit.rs:206`). |
-| `smoke::an_error_in_a_worker_is_a_javascript_error` | `assert_no_javascript_errors` and `assert_no_console_logs` pass when a worker throws or logs, for the same reason: no session is attached to the worker. |
-| `smoke::a_script_that_fails_to_load_is_smoke` | `assert_no_console_logs` and `assert_no_smoke` pass when the browser's console shows its own error, such as "Failed to load resource" for a `404` script or a request that CORS blocked. The driver reads `Runtime.consoleAPICalled` only (`visit.rs:201`) and never enables the `Log` domain (`chrome.rs:358`). |
-| `scrolling::a_lazy_frame_below_the_fold_opens` | `within_frame` on an `<iframe loading="lazy">` that is out of view fails after 5 seconds with "the frame is still loading". The `frame` operation waits for the frame without making it load (`page.js:403`), where `noBrokenImages` makes a lazy image load (`page.js:587`). |
+| `idle::a_download_in_a_worker_is_waited_for` | `wait_for_network_idle` returned while a worker's request was on its way |
+| `smoke::an_error_in_a_worker_is_a_javascript_error` | The console assertions missed a worker's errors and messages |
+| `smoke::a_script_that_fails_to_load_is_smoke` | The console assertions missed the browser's own messages, such as a script that failed to load |
 
 ## Behaviour worth knowing
 

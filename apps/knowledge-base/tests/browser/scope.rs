@@ -52,7 +52,6 @@ async fn whitespace_a_comment_or_an_empty_child_is_nothing(app: Application) {
 }
 
 #[laravel::test]
-#[ignore = "framework bug: assert_see_nothing_in counts hidden text and the source of a script; see README"]
 async fn an_element_that_shows_nothing_holds_nothing_to_see(app: Application) {
     app.visit(UPGRADING)
         .assert_missing("#warnings p")

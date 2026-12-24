@@ -25,7 +25,6 @@ async fn act_on_the_status_page(app: &Application, action: &str) -> Page {
 }
 
 #[laravel::test]
-#[ignore = "framework bug: after a navigation that commits no page, every click waits 5 seconds; see README"]
 async fn a_link_answered_with_204_loads_nothing(app: Application) {
     let portal = portal(&app);
 
@@ -36,7 +35,6 @@ async fn a_link_answered_with_204_loads_nothing(app: Application) {
 }
 
 #[laravel::test]
-#[ignore = "framework bug: after a navigation that commits no page, every click waits 5 seconds; see README"]
 async fn a_link_answered_with_205_loads_nothing(app: Application) {
     let portal = portal(&app);
 
@@ -46,7 +44,6 @@ async fn a_link_answered_with_205_loads_nothing(app: Application) {
 }
 
 #[laravel::test]
-#[ignore = "framework bug: after a navigation that commits no page, every click waits 5 seconds; see README"]
 async fn a_form_answered_with_204_stays_on_its_page(app: Application) {
     let portal = portal(&app);
 
@@ -59,7 +56,6 @@ async fn a_form_answered_with_204_stays_on_its_page(app: Application) {
 }
 
 #[laravel::test]
-#[ignore = "framework bug: after a navigation that commits no page, every click waits 5 seconds; see README"]
 async fn a_form_answered_with_205_keeps_what_was_typed(app: Application) {
     let portal = portal(&app);
     let page = app.visit("/").fill("note", "checked the webhooks").await;
@@ -100,11 +96,8 @@ async fn open_another_program(app: Application, link: &str) {
 }
 
 cases!(open_another_program {
-    #[ignore = "framework bug: after a navigation that commits no page, every click waits 5 seconds; see README"]
     a_mailto_link_leaves_the_page_as_it_is: ("@email"),
-    #[ignore = "framework bug: after a navigation that commits no page, every click waits 5 seconds; see README"]
     a_tel_link_leaves_the_page_as_it_is: ("@phone"),
-    #[ignore = "framework bug: after a navigation that commits no page, every click waits 5 seconds; see README"]
     a_link_with_an_unknown_scheme_leaves_the_page_as_it_is: ("@desk"),
 });
 

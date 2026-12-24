@@ -24,7 +24,6 @@ async fn an_offer_dropped_on_the_basket_carries_its_seat(app: Application) {
 /// The basket accepts a drop in `dragover`, as most pages do. With two seats in the basket, the last
 /// of the drag's moves is the first one over the empty part of the list, which is where the drop is.
 #[laravel::test]
-#[ignore = "framework bug: `drag` lets go before the browser sends `dragover` to the element under the drop; see README"]
 async fn an_offer_dropped_on_a_basket_with_two_seats_carries_its_seat(app: Application) {
     let page = app
         .visit("/")

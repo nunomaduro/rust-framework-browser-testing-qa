@@ -176,7 +176,6 @@ async fn a_redirect_to_another_host_of_the_application_arrives_there(app: Applic
 }
 
 #[laravel::test]
-#[ignore = "framework bug: after a navigation that commits no page, every click waits 5 seconds; see README"]
 async fn a_redirect_to_a_mailto_address_leaves_the_page_as_it_is(app: Application) {
     let portal = portal(&app);
     let page = app.visit("/links").await;

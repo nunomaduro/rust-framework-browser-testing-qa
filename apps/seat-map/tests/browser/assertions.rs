@@ -30,10 +30,10 @@ async fn shapes_that_arent_drawn_are_missing_and_present(app: Application) {
 }
 
 /// The halo is transparent until the mouse is over a seat, and the standing room is outside of the
-/// chart's `viewBox`, where nothing is drawn. Each has a box, which is all that an assertion asks.
+/// chart's `viewBox`, where nothing is drawn. Each has a box, and nobody sees either.
 #[laravel::test]
-async fn a_transparent_shape_and_a_shape_outside_of_the_view_box_count_as_visible(app: Application) {
-    let page = app.visit("/").assert_attribute("#halo", "opacity", "0").assert_visible("#halo").assert_visible("#standing").await;
+async fn a_transparent_shape_and_a_shape_outside_of_the_view_box_count_as_missing(app: Application) {
+    let page = app.visit("/").assert_attribute("#halo", "opacity", "0").assert_missing("#halo").assert_missing("#standing").await;
 
     let outside: bool = page.script("document.querySelector('#standing').getBoundingClientRect().left >= document.querySelector('#chart').getBoundingClientRect().right").await;
     assert!(outside, "the standing room is past the edge of the chart");

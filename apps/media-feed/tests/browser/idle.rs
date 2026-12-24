@@ -167,7 +167,6 @@ async fn data_and_blob_urls_dont_keep_the_page_busy(app: Application) {
 }
 
 #[laravel::test]
-#[ignore = "framework bug: `wait_for_network_idle` doesn't see the requests of a worker; see README"]
 async fn a_download_in_a_worker_is_waited_for(app: Application) {
     feed(&app);
     let photos = photos(&app);

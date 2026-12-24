@@ -112,25 +112,16 @@ async fn emoji_accents_and_markup_stay_text(app: Application) {
     assert_eq!(article.body(), "Olá 👩‍🚀 <b>not bold</b> & more");
 }
 
-#[laravel::test]
-async fn an_editor_that_is_the_body_of_a_frame(app: Application) {
-    app.visit("/framed")
-        .within_frame("#classic", |frame| {
-            frame
-                .assert_value("#body", "Framed")
-                .append("#body", " text")
-                .assert_value("#body", "Framed text")
-                .fill("#body", "Replaced")
-                .assert_value("#body", "Replaced")
-        })
-        .await;
-}
-
+/// Steps don't reach inside a frame, so the test clicks into the editor's text and sends the keys to the
+/// frame itself.
 #[laravel::test]
 async fn an_editor_in_design_mode(app: Application) {
+    let text = "document.querySelector('#design').contentDocument.body.innerText.trim()";
+
     app.visit("/framed")
-        .within_frame("#design", |frame| {
-            frame.append("#body", " text").assert_value("#body", "Designed text").fill("#body", "Replaced").assert_see("Replaced")
-        })
+        .assert_script(text, "Designed")
+        .click_at("#design", 20, 30)
+        .keys("#design", ["End", " ", "n", "o", "w"])
+        .assert_script(text, "Designed now")
         .await;
 }

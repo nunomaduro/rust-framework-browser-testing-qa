@@ -20,17 +20,17 @@ Ledger, a budgeting grid: cells with numbers and formulas such as `=SUM(B2:B5)`,
 cargo test --test browser
 ```
 
-The suite has 73 tests, 4 of them ignored.
+The suite has 73 tests.
 
-## Framework bugs
+## Framework regressions
 
-These tests fail at the pinned commit. Run them with `cargo test --test browser -- --ignored`.
+These tests reproduced framework bugs that are now fixed, and stay as regression tests.
 
 | Test | Bug |
 | --- | --- |
-| `keys::a_character_without_a_key_starts_an_edit_as_any_other` | `keys` sends a character that has no US key, such as `é`, with `Input.insertText` and no key event. A page that listens for `keydown` never hears it. When the focused element isn't editable, the text goes into the field that last had a caret, and that field takes the focus back. |
-| `keys::a_newline_given_to_keys_is_enter_and_a_tab_is_tab` | `keys(field, "\n")` and `keys(field, "\t")` insert the character as text, with no `Enter` or `Tab` key event, where `type_in_slowly` presses the key. An `<input>` ends up holding a tab character. |
-| `keys::the_menu_key_opens_the_context_menu`, `keys::shift_f10_opens_the_context_menu` | The `ContextMenu` key and `Shift+F10` never fire `contextmenu`, because a key without text is sent as `keyDown` and Chrome opens the menu only for `rawKeyDown`. |
+| `keys::a_character_without_a_key_starts_an_edit_as_any_other` | `keys` sent a character without a US key, such as `é`, as inserted text, which could land in another field |
+| `keys::a_newline_given_to_keys_is_enter_and_a_tab_is_tab` | `keys` inserted `"\n"` and `"\t"` as text |
+| `keys::the_menu_key_opens_the_context_menu`, `keys::shift_f10_opens_the_context_menu` | The `ContextMenu` key and `Shift+F10` never fired `contextmenu` |
 
 ## Behaviour the tests pin
 
@@ -38,6 +38,7 @@ These aren't bugs, but they differ from a keyboard on a desk.
 
 | Test | What happens |
 | --- | --- |
+| `focus::keys_on_an_element_that_cant_take_the_focus_fail` | `keys` fails on an element that can't take the focus, such as a heading. `keys(":is(body)", ...)` works only while no other element has the focus. |
 | `keys::a_capital_or_a_symbol_is_pressed_without_shift` | `keys(selector, "A")` sends the key `A` with no Shift key and no shift flag. |
 | `keys::an_unknown_key_fails_the_step_before_any_key_is_pressed` | `ControlOrMeta` is the one name whose case matters: `controlormeta+a` isn't a key. `Numpad1`, `NumpadEnter`, `Del`, and `AltGraph` aren't keys either. |
 | `holding::a_chord_that_names_the_held_key_releases_it_for_the_page_only` | Inside `with_key_down("Shift", ...)`, the chord `Shift+ArrowDown` sends a second `keydown` and a `keyup` for Shift. The keys after it still carry the shift flag. |

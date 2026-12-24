@@ -62,7 +62,6 @@ async fn a_pair_finds_a_radio_button_by_a_value_with_spaces_quotes_or_brackets(a
 
 #[laravel::test]
 #[should_panic(expected = "radio button")]
-#[ignore = "framework bug: `assert_radio_not_selected` passes on an element that isn't a radio button, such as the group's `<fieldset id>`; see README"]
 async fn a_selected_radio_button_fails_assert_radio_not_selected_by_the_groups_name(app: Application) {
     march(&app);
 
@@ -99,7 +98,6 @@ async fn a_label_stands_for_its_radio_button(app: Application) {
 
 #[laravel::test]
 #[should_panic(expected = "isn't visible and enabled")]
-#[ignore = "framework bug: `check` and `uncheck` by the label of a disabled checkbox pass and change nothing; see README"]
 async fn checking_a_disabled_checkbox_by_its_label_fails(app: Application) {
     march(&app);
 
@@ -108,7 +106,6 @@ async fn checking_a_disabled_checkbox_by_its_label_fails(app: Application) {
 }
 
 #[laravel::test]
-#[ignore = "framework bug: `check` by a label clicks the middle of the label, which can be a link inside it; see README"]
 async fn checking_by_a_label_with_a_link_in_it_checks_the_box(app: Application) {
     march(&app);
 
@@ -121,7 +118,6 @@ async fn checking_by_a_label_with_a_link_in_it_checks_the_box(app: Application) 
 }
 
 #[laravel::test]
-#[ignore = "framework bug: a value narrows only the last part of a selector list; see README"]
 async fn a_value_narrows_every_part_of_a_selector_list(app: Application) {
     march(&app);
 

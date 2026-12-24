@@ -46,7 +46,6 @@ async fn a_section_opens_on_a_click(app: Application) {
 }
 
 #[laravel::test]
-#[ignore = "framework bug: text inside a panel of no height that hides its overflow counts as visible; see README"]
 async fn text_that_an_ancestor_clips_away_isnt_seen(app: Application) {
     app.visit(INSTALL)
         .assert_script("[document.getElementById('advanced-panel').offsetHeight, getComputedStyle(document.getElementById('advanced-panel')).overflow]", (0, "hidden"))
@@ -59,7 +58,6 @@ async fn text_that_an_ancestor_clips_away_isnt_seen(app: Application) {
 }
 
 #[laravel::test]
-#[ignore = "framework bug: text with no opacity counts as visible; see README"]
 async fn a_toast_that_has_faded_out_isnt_seen(app: Application) {
     app.visit(INSTALL)
         .assert_script("getComputedStyle(document.getElementById('toast')).opacity", "0")
@@ -182,7 +180,7 @@ async fn a_long_article_is_read_to_its_end(app: Application) {
 
     let content = page.content().await;
     assert!(content.len() > 200_000, "the page has only {} bytes", content.len());
-    assert!(content.ends_with("</body></html>"));
+    assert!(content.ends_with("</body></html><!-- served by docs-web-2 -->"));
 
     // Everything the article says, as one needle.
     let text = page.text("#body").await;

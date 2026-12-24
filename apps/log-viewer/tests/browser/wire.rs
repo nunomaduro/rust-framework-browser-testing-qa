@@ -82,8 +82,7 @@ async fn assert_script_compares_an_array_of_20_000(app: Application) {
 async fn the_source_of_20_000_rows_is_searched_without_the_drivers_marks(app: Application) {
     let page = app.visit(BIG).await;
 
-    // The click leaves the driver's mark on the button, which the source must not show.
-    page.click("[data-row='20000'] .inspect").assert_see_in("#drawer", "Entry 20000").assert_script("document.querySelectorAll('[data-laravel-browser]').length", 1).await;
+    page.click("[data-row='20000'] .inspect").assert_see_in("#drawer", "Entry 20000").assert_script("document.querySelectorAll('[data-laravel-browser]').length", 0).await;
 
     within(1000, "assert_source_has the last row", page.assert_source_has("<tr data-row=\"20000\" data-level=\"error\">").assert_source_missing("data-row=\"20001\"")).await;
     within(1800, "assert_source_in_has the table", page.assert_source_in_has("#log", "class=\"inspect\">Inspect 20000</button>").assert_source_in_missing(&row(19999), "Acknowledge")).await;

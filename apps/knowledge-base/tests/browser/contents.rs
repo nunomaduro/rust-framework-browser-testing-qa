@@ -96,7 +96,6 @@ async fn a_link_is_found_only_by_its_whole_text_in_its_own_case(app: Application
 }
 
 #[laravel::test]
-#[ignore = "framework bug: a link or button that holds hidden text isn't found by the text it shows; see README"]
 async fn a_link_with_a_hidden_badge_is_found_by_the_text_it_shows(app: Application) {
     app.visit(INSTALL)
         .assert_missing("#site .badge")

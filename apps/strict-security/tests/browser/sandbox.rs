@@ -64,6 +64,6 @@ async fn mail_in_a_sandboxed_frame_runs_no_script(app: Application) {
     log_in(&app, "Ada")
         .await
         .click("Messages")
-        .within_frame("#mail", |frame| frame.assert_see("You won!").assert_see_in("#claim", "Claim").assert_dont_see("Hacked"))
+        .assert_script("document.querySelector('#mail').contentDocument.body.innerText", "You won!\n\nClaim")
         .await;
 }
