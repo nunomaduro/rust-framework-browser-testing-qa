@@ -1,0 +1,10 @@
+{% extends "layout" %}
+{% block title %}{{ name }} raw dump{% endblock %}
+{% block head %}
+<style>pre { margin: 0; font-size: 11px; }</style>
+{% endblock %}
+{% block content %}
+<h1>{{ name }} raw dump</h1>
+<div id="dump">{{ dump }}</div>
+<p id="end">End of dump: {{ lines }} lines</p>
+{% endblock %}

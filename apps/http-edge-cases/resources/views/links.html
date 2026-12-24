@@ -1,0 +1,34 @@
+{% extends "layout" %}
+{% block title %}Short links{% endblock %}
+{% block content %}
+    <h1>Short links</h1>
+    <ul id="gets">
+        {% for status in [301, 302, 303, 307, 308] %}
+            <li><a href="/go/{{ status }}">Launch post {{ status }}</a></li>
+        {% endfor %}
+        <li><a href="/hop/10">Ten hops</a></li>
+        <li><a href="/loop">A link to itself</a></li>
+        <li><a href="/to/fragment">Pricing section</a></li>
+        <li><a href="/go/302#faq">Launch post at the questions</a></li>
+        <li><a href="/to/query">Spring campaign</a></li>
+        <li><a href="/to/docs">Documentation</a></li>
+        <li><a href="/to/mail">Write to support</a></li>
+        <li><a href="/moved/header">Old launch post</a></li>
+        <li><a href="/moved/meta?after=0">Old pricing</a></li>
+        <li><a href="/moved/meta?after=1">Older pricing</a></li>
+    </ul>
+    {% for status in [301, 302, 303, 307, 308] %}
+        <form method="post" action="/go/{{ status }}">
+            {{ csrf_field() }}
+            <input type="hidden" name="note" value="sent with {{ status }}">
+            <button>Share with {{ status }}</button>
+        </form>
+    {% endfor %}
+    <p><button type="button" id="count">Count a click</button> <output id="clicks">0</output></p>
+    <script>
+        document.getElementById('count').addEventListener('click', () => {
+            const clicks = document.getElementById('clicks');
+            clicks.textContent = Number(clicks.textContent) + 1;
+        });
+    </script>
+{% endblock %}

@@ -1,0 +1,81 @@
+{% extends "layout" %}
+{% block title %}Book seats · Orpheum Theatre{% endblock %}
+{% block content %}
+    <header id="toolbar">
+        <strong>Orpheum Theatre · The Winter Concert</strong>
+        <button type="button" id="zoom-in">Zoom in</button>
+        <button type="button" id="zoom-out">Zoom out</button>
+        <button type="button" id="reset">Reset view</button>
+        <nav aria-label="Views">
+            <a href="/">From above</a>
+            <a href="/?view=rotated">Turned</a>
+            <a href="/?view=balcony">From the balcony</a>
+            <a href="/?view=large">Large print</a>
+        </nav>
+    </header>
+    <main>
+        <div id="map-column">
+            <div id="legend">
+                <span><i style="background: #3b8f5a"></i>Free</span>
+                <span><i style="background: #f2b705"></i>Chosen</span>
+                <span><i style="background: #9aa0a6"></i>Taken</span>
+                <span id="info" role="status">Click a seat to choose it.</span>
+            </div>
+            <div id="chart-frame"{% if view %} class="{{ view }}"{% endif %}>
+                <div id="viewport">
+                    {% include "chart" %}
+                    <div id="vignette"></div>
+                </div>
+                <div id="tooltip" role="tooltip" hidden></div>
+            </div>
+            <details id="debug">
+                <summary>Pointer log</summary>
+                <ol id="event-log"></ol>
+            </details>
+        </div>
+        <aside id="side">
+            <canvas id="minimap" width="200" height="120" aria-label="Map of the sections"></canvas>
+            <p id="focus">Section: none</p>
+
+            <h2>Best available</h2>
+            <ul id="offers">
+                {% for id in offers %}
+                {% set seat = seats|selectattr("id", "equalto", id)|first %}
+                <li id="offer-{{ id }}" data-seat="{{ id }}"{% if seat.taken %} aria-disabled="true"{% else %} draggable="true"{% endif %}>{{ id }} · {{ seat.section_name }} · £{{ seat.price }}</li>
+                {% endfor %}
+            </ul>
+
+            <section id="basket" aria-label="Basket">
+                <h2>Your seats</h2>
+                <ul id="basket-list"></ul>
+                <p><span id="count">No seats</span> · <span id="total">Total: £0</span></p>
+                <button type="button" id="clear"><svg width="14" height="14" viewBox="0 0 14 14"><title>Bin</title><path d="M2 4 h10 M5 4 V2 h4 v2 M3 4 l1 9 h6 l1 -9" fill="none" stroke="currentColor"/></svg> Clear basket</button>
+                <div id="bin-slot"><div id="bin" hidden>Drop here to remove</div></div>
+            </section>
+
+            {% if session("problem") %}<p class="error" role="alert">{{ session("problem") }}</p>{% endif %}
+            <form method="post" action="/checkout" id="checkout" novalidate>
+                {{ csrf_field() }}
+                <input type="hidden" name="seats" value="{{ old('seats', preselected | default('', true)) }}">
+                <label>Name <input name="name" value="{{ old('name', '') }}"></label>
+                {% if error('name') %}<p class="error">{{ error('name') }}</p>{% endif %}
+                <label>Email <input type="email" name="email" value="{{ old('email', '') }}"></label>
+                {% if error('email') %}<p class="error">{{ error('email') }}</p>{% endif %}
+                <button id="reserve" disabled>Reserve seats</button>
+            </form>
+        </aside>
+    </main>
+    <section id="venue">
+        <h2>Your visit</h2>
+        <p>Doors open at 18:45 and the concert starts at 19:30. Latecomers wait for the interval.</p>
+        <p>The wheelchair spaces are in the box on the right, next to the lift from the foyer.</p>
+        <p>The cloakroom is free. Trains leave from the station across the square until midnight.</p>
+    </section>
+    <div id="seat-menu" role="menu" hidden>
+        <strong id="menu-seat"></strong>
+        <button type="button" role="menuitem" id="menu-toggle">Add to basket</button>
+        <a role="menuitem" id="menu-view" href="/sections/stalls">View from this seat</a>
+    </div>
+    <script>window.house = {{ seats|js }};</script>
+    <script src="/seat-map.js"></script>
+{% endblock %}

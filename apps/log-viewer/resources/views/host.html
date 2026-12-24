@@ -1,0 +1,7 @@
+{% extends "layout" %}
+{% block title %}{{ name }}{% endblock %}
+{% block content %}
+<h1>{{ name }}</h1>
+<p>Host <code id="host-id">{{ id }}</code> is healthy.</p>
+<p><a href="/fleet">Back to the fleet</a></p>
+{% endblock %}

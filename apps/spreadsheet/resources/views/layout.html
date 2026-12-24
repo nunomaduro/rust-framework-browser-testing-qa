@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>{% block title %}Ledger{% endblock %}</title>
+    <style>
+        body { font-family: sans-serif; font-size: 14px; margin: 1rem 1.5rem; }
+        nav, #toolbar, #bar, #footer { display: flex; gap: .5rem; align-items: center; margin-bottom: .5rem; }
+        label { display: inline-flex; gap: .3rem; align-items: center; }
+        #bar input[name=cell] { width: 5rem; }
+        #bar input[name=formula] { width: 22rem; }
+        #sheet { position: relative; display: inline-block; user-select: none; }
+        #grid { border-collapse: collapse; table-layout: fixed; }
+        #grid th, #grid td { border: 1px solid #c8ccd0; height: 27px; padding: 0 6px; white-space: nowrap; box-sizing: border-box; }
+        #grid td { overflow: hidden; }
+        #grid th { background: #f1f3f4; font-weight: normal; position: relative; }
+        #grid thead th.over { background: #fde0dc; }
+        #grid th.chosen { background: #d3e3fd; }
+        #grid td { cursor: cell; outline: none; }
+        #grid td.number, #grid td.failed { text-align: right; }
+        #grid td.failed { color: #b00020; }
+        #grid td[aria-selected=true] { background: #e8f0fe; }
+        #grid td.active { box-shadow: inset 0 0 0 2px #1a73e8; }
+        #grid td.copied { outline: 1px dashed #188038; outline-offset: -2px; }
+        #grid td.filling { background: #fef7e0; }
+        #grid td.noted { background-image: linear-gradient(225deg, #e37400 6px, transparent 6px); }
+        .resizer { position: absolute; top: 0; bottom: 0; right: -4px; width: 8px; cursor: col-resize; z-index: 2; }
+        #fill-handle { position: absolute; width: 8px; height: 8px; background: #1a73e8; border: 1px solid #fff; cursor: crosshair; z-index: 3; }
+        #editor { position: absolute; box-sizing: border-box; border: 2px solid #1a73e8; padding: 0 5px; font: inherit; z-index: 4; }
+        #suggestions, #menu, #note { position: absolute; background: #fff; border: 1px solid #9aa0a6; box-shadow: 0 2px 6px #0003; margin: 0; z-index: 5; }
+        #suggestions { list-style: none; padding: 2px 0; min-width: 9rem; }
+        #suggestions li { padding: 2px 8px; cursor: pointer; }
+        #suggestions li[aria-selected=true] { background: #e8f0fe; }
+        #menu { position: fixed; display: flex; flex-direction: column; padding: 4px 0; }
+        #menu[hidden], #suggestions[hidden], #note[hidden], #editor[hidden], #fill-handle[hidden] { display: none; }
+        #menu button { border: 0; background: none; text-align: left; padding: 4px 14px; font: inherit; }
+        #menu button:focus, #menu button:hover { background: #e8f0fe; outline: none; }
+        #note { padding: 4px 8px; background: #fff8c5; pointer-events: none; max-width: 16rem; }
+        #event-log ol { max-height: 8rem; overflow: auto; font: 12px monospace; }
+        kbd { border: 1px solid #9aa0a6; border-radius: 3px; padding: 0 4px; background: #f1f3f4; }
+    </style>
+    <script src="/events.js"></script>
+</head>
+<body>
+    <nav><strong>Ledger</strong> <a href="/">Budget</a> <a href="/shortcuts">Shortcuts</a></nav>
+    {% block content %}{% endblock %}
+    <details id="event-log">
+        <summary>Event log</summary>
+        <ol></ol>
+    </details>
+</body>
+</html>

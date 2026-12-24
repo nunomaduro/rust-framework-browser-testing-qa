@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>{% block title %}Logbook{% endblock %}</title>
+    <style>
+        body { font: 14px/1.4 system-ui, sans-serif; margin: 1rem 1.5rem; }
+        nav a { margin-right: 1rem; }
+        h1 { font-size: 1.4rem; }
+        output { font-variant-numeric: tabular-nums; }
+        label { margin-right: .75rem; }
+    </style>
+    {% block head %}{% endblock %}
+</head>
+<body>
+    <nav><a href="/logs">Logs</a><a href="/services">Services</a><a href="/fleet">Fleet</a><a href="/incidents">Incidents</a><a href="/diagnostics">Diagnostics</a></nav>
+    {% if session("status") %}<p role="status" id="flash">{{ session("status") }}</p>{% endif %}
+    {% block content %}{% endblock %}
+</body>
+</html>

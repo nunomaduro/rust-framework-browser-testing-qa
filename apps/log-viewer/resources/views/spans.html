@@ -1,0 +1,42 @@
+{% extends "layout" %}
+{% block title %}{{ name }} spans{% endblock %}
+{% block head %}
+<style>
+    /* As wide as the deepest span needs, or the indentation would leave the deep ones no width at all. */
+    #spans { width: max-content; }
+    .span { padding-left: 1px; border-left: 1px solid #ddd; }
+    .span > .name { display: block; white-space: nowrap; }
+</style>
+{% endblock %}
+{% block content %}
+<h1>{{ name }} spans</h1>
+<p><output id="depth">{{ depth }} spans deep</output></p>
+<p id="cause" hidden>Root cause: the connection pool of span {{ depth }} was exhausted.</p>
+{% if collapsed %}<p><button type="button" id="expand">Expand spans</button></p>{% endif %}
+<div id="spans"{% if collapsed %} hidden{% endif %}></div>
+<script>
+    // Each span holds the one it called, so the tree is as deep as the call was.
+    const services = {{ services|js }};
+    let parent = document.getElementById('spans');
+    for (let level = 1; level <= {{ depth }}; level++) {
+        const span = document.createElement('div');
+        span.className = 'span';
+        span.dataset.level = level;
+        const name = document.createElement('span');
+        name.className = 'name';
+        name.textContent = `span ${level} in ${services[level % services.length]}`;
+        span.append(name);
+        parent.append(span);
+        parent = span;
+    }
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = 'Show root cause';
+    button.addEventListener('click', () => (document.getElementById('cause').hidden = false));
+    parent.append(button);
+    document.getElementById('expand')?.addEventListener('click', (event) => {
+        document.getElementById('spans').hidden = false;
+        event.target.disabled = true;
+    });
+</script>
+{% endblock %}

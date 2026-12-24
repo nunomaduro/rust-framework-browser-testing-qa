@@ -1,0 +1,61 @@
+<p class="lead">The dashboard shows how far each flag has rolled out, and what it costs you.</p>
+
+<h2 id="rollout">Rollout chart</h2>
+<figure id="chart">
+    <div class="plot">
+        <canvas id="rollout-canvas" width="320" height="120">Rollout by day: 5%, 25%, 50%, 100%.</canvas>
+        <div class="marker" id="marker">Launch day</div>
+    </div>
+    <figcaption>Figure 1. The rollout of <code>new-checkout</code> over four days.</figcaption>
+</figure>
+<script>
+    {
+        const chart = document.getElementById('rollout-canvas').getContext('2d');
+        chart.fillStyle = '#0a5bd3';
+        [5, 25, 50, 100].forEach((percent, day) => chart.fillRect(20 + day * 75, 120 - percent, 50, percent));
+    }
+</script>
+<figure id="rollout-table">
+    <iframe id="rollout-frame" src="/embed/rollout" width="320" height="150" title="Rollout by day">Your browser doesn't show frames. Open the rollout table instead.</iframe>
+    <figcaption>Figure 2. The same rollout as a table.</figcaption>
+</figure>
+
+<h2 id="usage">Usage</h2>
+<p id="quota-line">Evaluations this month: <meter id="quota" min="0" max="100" value="72">72% of your quota</meter></p>
+<p id="progress-line">Rollout of <code>dark-mode</code>: <progress id="rollout-progress" max="100" value="40">40% rolled out</progress></p>
+<figure id="throughput">
+    <svg id="throughput-chart" role="img" width="320" height="60" viewBox="0 0 320 60">
+        <title>Throughput at the launch</title>
+        <desc>A line that rises from two thousand to nine thousand.</desc>
+        <polyline points="0,55 80,40 160,30 240,12 320,5" fill="none" stroke="#0a5bd3" stroke-width="2" />
+        <text x="4" y="14" font-size="12">9k req/s</text>
+    </svg>
+    <figcaption>Figure 3. Evaluations per second during the launch.</figcaption>
+</figure>
+
+<h2 id="tour">Video tour</h2>
+<figure id="tour-video">
+    <video id="tour-player" controls width="320" height="180" preload="none">Your browser can't play this video.</video>
+    <figcaption>Figure 4. Two minutes around the dashboard.</figcaption>
+</figure>
+<figure id="tour-audio">
+    <audio id="tour-narration" controls preload="none">Your browser can't play this recording.</audio>
+    <figcaption>The narration alone.</figcaption>
+</figure>
+<figure id="tour-transcript">
+    <video id="transcript-player" controls width="320" height="60" preload="none"><p>Read the transcript instead.</p></video>
+</figure>
+
+<h2 id="reports">Reports</h2>
+<figure id="report">
+    <object id="report-preview" data="/embed/rollout" type="text/html" width="320" height="150">The weekly report can't be shown here.</object>
+    <figcaption>Figure 5. The weekly report.</figcaption>
+</figure>
+<figure id="invoice">
+    <object id="invoice-preview" data="/media/invoice.pdf" type="application/x-lantern-invoice" width="320" height="40">The invoice preview needs the Lantern viewer.</object>
+</figure>
+<figure id="screens">
+    <img id="screenshot" src="/media/dashboard.svg" alt="The dashboard, with three flags" width="160" height="90">
+    <img id="audit-log" src="/media/audit-log.png" alt="The audit log, newest first" width="240" height="90">
+    <figcaption>Figure 6. The dashboard and its audit log.</figcaption>
+</figure>

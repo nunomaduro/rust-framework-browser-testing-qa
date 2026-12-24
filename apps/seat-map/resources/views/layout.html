@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>{% block title %}Orpheum Theatre{% endblock %}</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { font: 14px/1.4 sans-serif; margin: 0; color: #1c1c1c; }
+        button { font: inherit; }
+
+        #toolbar { position: fixed; top: 0; left: 0; right: 0; height: 56px; z-index: 20; display: flex; align-items: center; gap: 12px; padding: 0 24px; background: #23262b; color: #fff; }
+        #toolbar strong { margin-right: auto; }
+        #toolbar a { color: #cde4ff; }
+        main { display: flex; gap: 24px; align-items: flex-start; margin: 72px 0 0 24px; }
+        #map-column { width: 800px; flex: none; }
+        #side { width: 380px; flex: none; }
+        #legend { position: sticky; top: 56px; z-index: 10; height: 40px; display: flex; align-items: center; gap: 16px; padding: 0 12px; background: #f4f1ea; border-bottom: 1px solid #c9c3b5; }
+        #legend i { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 4px; }
+
+        #chart-frame { position: relative; }
+        #viewport { position: relative; width: 800px; height: 480px; overflow: hidden; background: #faf8f3; touch-action: none; user-select: none; }
+        #chart { display: block; transform-origin: 0 0; }
+        #chart.zooming { transition: transform .25s ease-out; }
+        #vignette { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 0, transparent 60%, rgb(0 0 0 / 12%)); }
+        .rotated { padding: 100px 60px; }
+        .rotated #viewport { transform: rotate(15deg); }
+        .balcony { perspective: 900px; }
+        .balcony #viewport { transform: rotateX(35deg); }
+        .large { zoom: 1.25; }
+
+        .floor { fill: #faf8f3; }
+        #stage { fill: #5b4636; }
+        .section { fill: #e6dfd0; stroke: #b9ae97; cursor: pointer; }
+        .section.focused { fill: #cde4ff; stroke: #0a5bd3; }
+        #section-circle { fill-rule: evenodd; }
+        .aisle { stroke: #8c8577; stroke-linecap: butt; cursor: help; }
+        #mixing-desk { fill: #23262b; }
+        #pillar { fill: #6f6a60; }
+        #standing { fill: #e6dfd0; stroke: #b9ae97; }
+        .seat { cursor: pointer; stroke: #1c1c1c; stroke-width: 1; }
+        .seat:hover { stroke-width: 3; }
+        .seat:focus { outline: none; stroke: #0a5bd3; stroke-width: 4; }
+        .seat.taken { cursor: not-allowed; }
+        .gliding { animation: glide 6s linear infinite alternate; }
+        @keyframes glide { from { transform: translateX(-100px); } to { transform: translateX(130px); } }
+        svg text { font-size: 12px; fill: #1c1c1c; }
+        svg .number { font-size: 10px; text-anchor: middle; dominant-baseline: central; fill: #fff; }
+        svg a text { fill: #0a5bd3; text-decoration: underline; }
+        .row-label { cursor: pointer; }
+        #halo { fill: none; stroke: #f2b705; stroke-width: 2; }
+
+        #tooltip { position: absolute; z-index: 5; transform: translate(-50%, -100%); padding: 2px 8px; border-radius: 4px; background: #23262b; color: #fff; white-space: nowrap; pointer-events: none; }
+        #seat-menu { position: fixed; z-index: 30; display: grid; gap: 4px; padding: 8px; background: #fff; border: 1px solid #b9ae97; box-shadow: 0 4px 12px rgb(0 0 0 / 20%); }
+        #seat-menu[hidden], #tooltip[hidden], #bin[hidden] { display: none; }
+        #ghost { position: fixed; z-index: 40; padding: 2px 8px; border-radius: 12px; background: #f2b705; pointer-events: none; transform: translate(-50%, -50%); }
+
+        #minimap { display: block; border: 2px solid #23262b; cursor: crosshair; }
+        #offers, #basket-list { list-style: none; margin: 0; padding: 0; overflow: auto; border: 1px solid #c9c3b5; }
+        #offers { height: 120px; }
+        #basket-list { height: 96px; }
+        #offers li, #basket-list li { height: 32px; display: flex; align-items: center; justify-content: space-between; padding: 0 8px; border-bottom: 1px solid #eee; }
+        [draggable=true] { cursor: grab; }
+        #offers [aria-disabled=true] { color: #9aa0a6; text-decoration: line-through; }
+        #basket.over, .adding #basket { outline: 2px dashed #0a5bd3; }
+        #bin-slot { height: 40px; margin-top: 8px; }
+        #bin { height: 40px; display: grid; place-items: center; border: 2px dashed #b00020; color: #b00020; }
+        #bin.over { background: #fde7ea; }
+        form label { display: block; margin: .4rem 0; }
+        .error { color: #b00020; }
+        #debug ol { max-height: 160px; overflow: auto; font: 11px monospace; }
+        #venue { width: 800px; margin: 24px; }
+        #venue p { margin-bottom: 220px; }
+    </style>
+    {% block head %}{% endblock %}
+</head>
+<body>
+    {% block content %}{% endblock %}
+</body>
+</html>

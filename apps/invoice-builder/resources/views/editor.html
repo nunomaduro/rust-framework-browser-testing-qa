@@ -1,0 +1,359 @@
+{% extends "layout" %}
+{% block title %}New invoice{% endblock %}
+
+{% macro message(field) %}
+    {% if error(field) %}<p class="error" data-error="{{ field }}">{{ error(field) }}</p>{% endif %}
+{% endmacro %}
+
+{% macro row(index, item) %}
+    <tr data-row>
+        <td>
+            <label><span class="sr-only">Description</span> <input name="items[{{ index }}][description]" value="{{ item.description | default('', true) }}" maxlength="80" required></label>
+            {{ message('items.' ~ index ~ '.description') }}
+        </td>
+        <td>
+            <input type="number" name="items[{{ index }}][qty]" value="{{ item.qty | default('1', true) }}" min="1" step="1" aria-labelledby="qty-heading">
+            {{ message('items.' ~ index ~ '.qty') }}
+        </td>
+        <td>
+            <label><span class="sr-only">Unit</span>
+                <select name="items[{{ index }}][unit]">
+                    {% for value, name in [['h', 'Hours'], ['d', 'Days'], ['pc', 'Pieces']] %}
+                        <option value="{{ value }}" {{ 'selected' if item.unit | default('h') == value }}>{{ name }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+        </td>
+        <td>
+            <input type="number" name="items[{{ index }}][price]" value="{{ item.price | default('', true) }}" min="0" step="0.01" placeholder="0.00" title="Price for one unit">
+            {{ message('items.' ~ index ~ '.price') }}
+        </td>
+        <td><output data-line>0.00</output></td>
+        <td>
+            <button type="button" data-move="up">Move up</button>
+            <button type="button" data-move="down">Move down</button>
+            <button type="button" data-remove>Remove</button>
+        </td>
+    </tr>
+{% endmacro %}
+
+{% block content %}
+    {% set failed = errors | length > 0 %}
+    {% set taxes = old('taxes', []) if failed else ['vat'] %}
+    {% set tags = old('tags', []) if failed else ['recurring'] %}
+    {% set currency = old('currency', '') %}
+    {% set terms = old('terms', '') %}
+    {% set method = old('payment.method', 'bank') %}
+    {% set late = old('late_fee.enabled', '') %}
+    {% set after = old('late_fee.after', '2') %}
+    {# Old input keeps the rows as a map from each row's index to its fields. #}
+    {% set items = old('items', {}) %}
+
+    <h1>New invoice</h1>
+    {% if failed %}<p class="error" role="alert" id="problems">The invoice has {{ errors | length }} {{ 'problem' if errors | length == 1 else 'problems' }}.</p>{% endif %}
+
+    <form id="invoice" method="post" action="/invoices">
+        {{ csrf_field() }}
+
+        <fieldset class="segments">
+            <legend>Invoice number</legend>
+            <input name="number[prefix]" value="{{ old('number.prefix', '') }}" maxlength="3" aria-label="Prefix" placeholder="INV" autocomplete="off">
+            <input name="number[year]" value="{{ old('number.year', '') }}" maxlength="4" inputmode="numeric" aria-label="Year" placeholder="2027" autocomplete="off">
+            <input name="number[sequence]" value="{{ old('number.sequence', '') }}" maxlength="4" inputmode="numeric" aria-label="Sequence" placeholder="0001" autocomplete="off">
+            {{ message('number.prefix') }} {{ message('number.year') }} {{ message('number.sequence') }}
+        </fieldset>
+
+        <fieldset class="stack">
+            <legend>Client</legend>
+            <label>Client name <abbr title="required">*</abbr> <input id="client-name" name="client[name]" value="{{ old('client.name', '') }}" required></label>
+            {{ message('client.name') }}
+            <div>
+                <label for="email">Billing email <span class="hint">We send the invoice here</span></label>
+                <input type="email" id="email" name="client[email]" value="{{ old('client.email', '') }}">
+                {{ message('client.email') }}
+            </div>
+            <div>
+                <label for="vat">VAT number</label>
+                <input id="vat" name="client[vat]" value="{{ old('client.vat', '') }}" pattern="[A-Z]{2}[0-9]{9}" maxlength="11" data-test="vat">
+                <label for="vat" class="hint">Tax ID</label>
+                <span id="lookup" role="status"></span>
+            </div>
+            <label>Street <input name="client[address][street]" value="{{ old('client.address.street', '') }}"></label>
+            <label>City <input name="client[address][city]" value="{{ old('client.address.city', '') }}"></label>
+            {{ message('client.address.city') }}
+            <label>Country <input name="client[address][country]" value="{{ old('client.address.country', '') }}" list="countries"></label>
+            <datalist id="countries">
+                <option value="Portugal"></option>
+                <option value="Poland"></option>
+                <option value="Spain"></option>
+            </datalist>
+            <label>Copy to <input type="email" name="email" value="{{ old('email', '') }}"></label>
+            {{ message('email') }}
+        </fieldset>
+
+        <fieldset>
+            <legend>Dates</legend>
+            <label>Issued <input type="date" name="dates[issued]" value="{{ old('dates.issued', today) }}"></label>
+            <label>Due <input type="date" name="dates[due]" value="{{ old('dates.due', '') }}" min="{{ today }}"></label>
+            <label>Service month <input type="month" name="period[month]" value="{{ old('period.month', '') }}"></label>
+            <label>Service week <input type="week" name="period[week]" value="{{ old('period.week', '') }}"></label>
+            <label>Remind at <input type="time" name="reminder[time]" value="{{ old('reminder.time', '') }}"></label>
+            <label>Send on <input type="datetime-local" name="send_at" value="{{ old('send_at', '') }}"></label>
+            {{ message('dates.issued') }} {{ message('dates.due') }}
+        </fieldset>
+
+        <fieldset>
+            <legend>Payment</legend>
+            <label for="currency">Currency</label>
+            <select id="currency" name="currency" required>
+                <option value="">Choose a currency</option>
+                <optgroup label="Europe">
+                    <option value="EUR" {{ 'selected' if currency == 'EUR' }}>Euro</option>
+                    <option value="GBP" {{ 'selected' if currency == 'GBP' }}>
+                        Pound&nbsp;sterling   (&pound;)
+                    </option>
+                    <option value="CHF" {{ 'selected' if currency == 'CHF' }}>Swiss franc</option>
+                </optgroup>
+                <optgroup label="United States">
+                    <option value="USD" {{ 'selected' if currency == 'USD' }}>Dollar</option>
+                </optgroup>
+                <optgroup label="Canada">
+                    <option value="CAD" {{ 'selected' if currency == 'CAD' }}>Dollar</option>
+                </optgroup>
+                <optgroup label="Brazil">
+                    <option value="BRL" disabled>Real</option>
+                </optgroup>
+                <optgroup label="Crypto" disabled>
+                    <option value="XBT">Bitcoin</option>
+                </optgroup>
+            </select>
+            {{ message('currency') }}
+
+            <fieldset id="terms">
+                <legend>Payment terms</legend>
+                {% for value, name in [['due on receipt', 'Due on receipt'], ['net15', 'Net 15'], ['net30', 'Net 30'], ['2/10 "net 30"', '2% off within 10 days'], ['custom[45]', '45 days']] %}
+                    <label><input type="radio" name="terms" value="{{ value }}" {{ 'checked' if terms == value }}> {{ name }}</label>
+                {% endfor %}
+            </fieldset>
+
+            <div class="pills" role="radiogroup" aria-label="Paid by">
+                {% for value, name in [['bank', 'Bank transfer'], ['card', 'Card'], ['cash', 'Cash']] %}
+                    <input type="radio" class="sr-only" id="method-{{ value }}" name="payment[method]" value="{{ value }}" {{ 'checked' if method == value }}>
+                    <label for="method-{{ value }}">{{ name }}</label>
+                {% endfor %}
+            </div>
+
+            <fieldset id="taxes">
+                <legend>Taxes</legend>
+                {% for value, name in [['vat', 'VAT'], ['city tax', 'City tax'], ['eco "green" levy', 'Eco levy'], ['withholding[11.5]', 'Withholding']] %}
+                    <label><input type="checkbox" name="taxes[]" value="{{ value }}" {{ 'checked' if value in taxes }}> {{ name }}</label>
+                {% endfor %}
+                {# Only a client with a VAT number can account for the VAT itself. #}
+                <label><input type="checkbox" name="taxes[]" value="reverse" id="reverse" {{ 'checked' if 'reverse' in taxes }} {{ 'disabled' if not old('client.vat', '') }}> Reverse charge</label>
+            </fieldset>
+
+            <label for="discount">Discount (%)</label>
+            <input type="number" id="discount" name="discount[percent]" value="{{ old('discount.percent', '0') }}" min="0" max="100" step="0.5">
+            {{ message('discount.percent') }}
+            <label>Deposit <input id="deposit" name="deposit" value="{{ old('deposit', '') }}" inputmode="numeric" autocomplete="off"></label>
+
+            <fieldset id="late-fee" {{ 'disabled' if not late }}>
+                <legend><label><input type="checkbox" name="late_fee[enabled]" value="1" {{ 'checked' if late }}> Charge a late fee</label></legend>
+                <label>Late fee (%) <input type="number" name="late_fee[percent]" value="{{ old('late_fee.percent', '2') }}" min="0" max="25" step="0.25"></label>
+                {# The options show days, and the server counts in weeks. #}
+                <label>Charged after
+                    <select name="late_fee[after]">
+                        {% for weeks, days in [['1', '7'], ['2', '14'], ['4', '28'], ['7', '49']] %}
+                            <option value="{{ weeks }}" {{ 'selected' if after == weeks }}>{{ days }}</option>
+                        {% endfor %}
+                    </select>
+                    days
+                </label>
+                {{ message('late_fee.percent') }}
+            </fieldset>
+        </fieldset>
+
+        <fieldset>
+            <legend>Items</legend>
+            <table id="items">
+                <thead><tr><th>Description</th><th id="qty-heading">Qty</th><th>Unit</th><th>Price</th><th>Line total</th><th></th></tr></thead>
+                <tbody id="rows">
+                    {% for index in range(items | length) %}{{ row(index, items[index ~ '']) }}{% endfor %}
+                </tbody>
+                <tfoot>
+                    <tr><th colspan="4">Subtotal</th><td><output id="subtotal">0.00</output></td><td></td></tr>
+                    <tr><th colspan="4">Taxes</th><td><output id="tax">0.00</output></td><td></td></tr>
+                    <tr><th colspan="4"><label for="total">Amount due</label></th><td><input id="total" name="total" value="0.00" readonly size="10"></td><td></td></tr>
+                </tfoot>
+            </table>
+            {{ message('items') }}
+            <template id="row-template">{{ row('__INDEX__', {}) }}</template>
+            <button type="button" id="add-item">Add item</button>
+        </fieldset>
+
+        <fieldset id="schedule">
+            <legend>Payment schedule</legend>
+            <div id="installments"></div>
+            <p id="unscheduled"></p>
+            {% for index in range(4) %}{{ message('schedule.' ~ index ~ '.label') }} {{ message('schedule.' ~ index ~ '.percent') }}{% endfor %}
+            <button type="button" id="add-installment">Add installment</button>
+        </fieldset>
+
+        <fieldset class="stack">
+            <legend>Text</legend>
+            <label for="tags">Tags</label>
+            <select id="tags" name="tags[]" multiple size="5">
+                {% for value, name in [['urgent', 'Urgent'], ['recurring', 'Recurring'], ['retainer', 'Retainer'], ['pro bono', 'Pro bono'], ['r&d', 'Research & development']] %}
+                    <option value="{{ value }}" {{ 'selected' if value in tags }}>{{ name }}</option>
+                {% endfor %}
+            </select>
+            {{ message('tags') }}
+            <div><label for="notes">Notes</label> <textarea id="notes" name="notes" rows="2" cols="50">{{ old('notes', '') }}</textarea></div>
+            {{ message('notes') }}
+            <label>Internal memo <textarea name="memo" rows="2" cols="50">{{ old('memo', 'Not shown to the client.') }}</textarea></label>
+        </fieldset>
+
+        <p><label><input type="checkbox" name="agreed" value="1" {{ 'checked' if old('agreed', '') }}> Client agreed to <a href="/terms">the terms of payment</a></label></p>
+
+        <button name="intent" value="draft" formaction="/invoices/draft" formnovalidate>Save draft</button>
+        <button id="send" data-test="send" name="intent" value="send" formaction="/invoices/send" {{ 'disabled' if not items }}><span>Send</span></button>
+        <input type="image" id="post" name="post" src="/images/post.svg" alt="Send by post" width="40" height="28" formaction="/invoices/send">
+    </form>
+
+    <div class="toolbar">
+        <button form="invoice" name="intent" value="preview" formaction="/invoices/preview" formmethod="get" formnovalidate>Print preview</button>
+    </div>
+
+    <script>
+        const form = document.getElementById('invoice');
+        const rows = document.getElementById('rows');
+        const rates = { vat: 23, 'city tax': 2, 'eco "green" levy': 1, 'withholding[11.5]': -11.5, reverse: 0 };
+        const field = (name) => form.elements[name];
+
+        // Every row's fields are named after its place, so the server gets a list without gaps.
+        function renumber() {
+            [...rows.children].forEach((row, index) => {
+                for (const input of row.querySelectorAll('[name]')) input.name = input.name.replace(/^items\[\w+\]/, `items[${index}]`);
+                row.querySelector('[data-move=up]').disabled = index === 0;
+                row.querySelector('[data-move=down]').disabled = index === rows.children.length - 1;
+            });
+            document.getElementById('send').disabled = rows.children.length === 0;
+        }
+
+        function recalculate() {
+            let subtotal = 0;
+            for (const row of rows.children) {
+                const [qty, price] = ['qty', 'price'].map((name) => Number(row.querySelector(`[name$="[${name}]"]`).value) || 0);
+                row.querySelector('[data-line]').textContent = (qty * price).toFixed(2);
+                subtotal += qty * price;
+            }
+            const discounted = subtotal * (1 - (Number(field('discount[percent]').value) || 0) / 100);
+            const rate = [...form.querySelectorAll('[name="taxes[]"]:checked')].reduce((sum, tax) => sum + rates[tax.value], 0);
+            const deposit = Number(field('deposit').value.replaceAll(',', '')) || 0;
+            document.getElementById('subtotal').textContent = subtotal.toFixed(2);
+            document.getElementById('tax').textContent = (discounted * rate / 100).toFixed(2);
+            field('total').value = (discounted * (1 + rate / 100) - deposit).toFixed(2);
+        }
+
+        document.getElementById('add-item').addEventListener('click', () => {
+            rows.append(document.getElementById('row-template').content.cloneNode(true));
+            renumber();
+            recalculate();
+            rows.lastElementChild.querySelector('input').focus();
+        });
+
+        rows.addEventListener('click', (event) => {
+            const row = event.target.closest('tr');
+            if (event.target.matches('[data-remove]')) row.remove();
+            else if (event.target.matches('[data-move=up]')) row.previousElementSibling.before(row);
+            else if (event.target.matches('[data-move=down]')) row.nextElementSibling.after(row);
+            else return;
+            renumber();
+            recalculate();
+        });
+
+        // The number is typed in one go: a full box hands over to the next, and an emptied one to the one before.
+        const segments = [...form.querySelectorAll('.segments input')];
+        segments.forEach((segment, index) => {
+            segment.addEventListener('input', () => {
+                if (segment.value.length === segment.maxLength) segments[index + 1]?.focus();
+                else if (segment.value === '') segments[index - 1]?.focus();
+            });
+        });
+
+        field('deposit').addEventListener('input', (event) => {
+            const digits = event.target.value.replace(/\D/g, '');
+            event.target.value = digits === '' ? '' : Number(digits).toLocaleString('en-US');
+        });
+
+        field('late_fee[enabled]').addEventListener('change', (event) => {
+            document.getElementById('late-fee').disabled = !event.target.checked;
+        });
+        // A known VAT number brings the client's details, which never replace what's typed already.
+        let lookups = 0;
+        field('client[vat]').addEventListener('input', async (event) => {
+            const reverse = document.getElementById('reverse');
+            reverse.disabled = event.target.value === '';
+            if (reverse.disabled) reverse.checked = false;
+
+            const lookup = ++lookups;
+            const status = document.getElementById('lookup');
+            status.textContent = '';
+            if (!event.target.checkValidity() || event.target.value === '') return;
+            status.textContent = 'Looking up…';
+            const response = await fetch(`/clients/${event.target.value}`);
+            if (lookup !== lookups) return;
+            if (!response.ok) {
+                status.textContent = 'Not a client yet.';
+                return;
+            }
+            const client = await response.json();
+            const details = { 'client[name]': client.name, 'client[address][street]': client.street, 'client[address][city]': client.city, 'client[address][country]': client.country };
+            for (const [name, value] of Object.entries(details)) {
+                if (field(name).value === '') field(name).value = value;
+            }
+            status.textContent = `Found ${client.name}.`;
+        });
+
+        // The schedule draws itself again from its state on every change, and puts the caret back.
+        const schedule = Object.values({{ old('schedule', {}) | js }});
+        const installments = document.getElementById('installments');
+        const escape = (text) => String(text ?? '').replace(/[&<>"]/g, (character) => `&#${character.charCodeAt(0)};`);
+        function draw() {
+            const focused = document.activeElement?.closest?.('#installments') ? document.activeElement : null;
+            const caret = focused?.selectionStart;
+            installments.innerHTML = schedule.map((installment, index) => `
+                <div data-installment>
+                    <label>Installment <input type="text" name="schedule[${index}][label]" value="${escape(installment.label)}"></label>
+                    <label>Share <input type="text" name="schedule[${index}][percent]" value="${escape(installment.percent)}" inputmode="numeric" size="4"></label>
+                    <button type="button" data-drop="${index}" aria-label="Drop installment ${index + 1}">Drop</button>
+                </div>`).join('');
+            const left = 100 - schedule.reduce((sum, installment) => sum + (Number(installment.percent) || 0), 0);
+            document.getElementById('unscheduled').textContent = schedule.length === 0 ? 'Paid in one go.' : `${left}% left to schedule`;
+            if (focused) {
+                const again = installments.querySelector(`[name="${focused.name}"]`);
+                again?.focus();
+                again?.setSelectionRange(caret, caret);
+            }
+        }
+        installments.addEventListener('input', (event) => {
+            const [, index, key] = event.target.name.match(/^schedule\[(\d+)\]\[(\w+)\]$/);
+            schedule[index][key] = event.target.value;
+            draw();
+        });
+        installments.addEventListener('click', (event) => {
+            if (!event.target.matches('[data-drop]')) return;
+            schedule.splice(Number(event.target.dataset.drop), 1);
+            draw();
+        });
+        document.getElementById('add-installment').addEventListener('click', () => {
+            schedule.push({ label: '', percent: '' });
+            draw();
+        });
+
+        form.addEventListener('input', recalculate);
+        renumber();
+        recalculate();
+        draw();
+    </script>
+{% endblock %}

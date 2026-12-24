@@ -1,0 +1,8 @@
+{% extends "layout" %}
+{% block title %}Changelog{% endblock %}
+{% block content %}
+    <h1>Changelog</h1>
+    <article id="webhooks"><h2>Webhooks retry for 3 days</h2><p>Failed deliveries now back off for 72 hours.</p></article>
+    <article id="idempotency"><h2>Idempotency keys on every POST</h2><p>Send <code>Idempotency-Key</code> to retry safely.</p></article>
+    <p><a href="/changelog.rss">Subscribe to the feed</a></p>
+{% endblock %}

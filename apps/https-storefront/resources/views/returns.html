@@ -1,0 +1,13 @@
+{% extends "layout" %}
+{% block title %}Returns · Clay &amp; Kiln{% endblock %}
+{% block content %}
+    <h1>Something arrived broken?</h1>
+    <form method="post" action="/returns" enctype="multipart/form-data">
+        {{ csrf_field() }}
+        <label>Order number <input name="order" inputmode="numeric" value="{{ old('order', '') }}"></label>
+        {% if error('order') %}<p class="error" id="order-error">{{ error('order') }}</p>{% endif %}
+        <label>A photo of the piece <input type="file" name="photo"></label>
+        {% if error('photo') %}<p class="error" id="photo-error">{{ error('photo') }}</p>{% endif %}
+        <button>Request a return</button>
+    </form>
+{% endblock %}

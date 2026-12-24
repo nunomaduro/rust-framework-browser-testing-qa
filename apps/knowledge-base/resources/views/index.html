@@ -1,0 +1,30 @@
+{% extends "layout" %}
+{% block title %}Lantern Docs v{{ version }}{% endblock %}
+{% block content %}
+    <h1>Lantern {{ version }} documentation</h1>
+    <section id="tour" aria-label="Tour">
+        <div id="tour-slides">
+            <div class="track">
+                <div class="slide" data-test="slide-1"><h2>Create a flag</h2><p>Name it, and choose who gets it.</p></div>
+                <div class="slide" data-test="slide-2"><h2>Target a segment</h2><p>Pick users by plan, country, or any trait.</p></div>
+                <div class="slide" data-test="slide-3"><h2>Roll out by percentage</h2><p>Go from 5% to everyone in a week.</p></div>
+            </div>
+        </div>
+        <button type="button" id="tour-previous">Previous slide</button>
+        <button type="button" id="tour-next">Next slide</button>
+    </section>
+    <ul id="articles">{{ cards }}</ul>
+{% endblock %}
+{% block scripts %}
+    <script>
+        {
+            let slide = 0;
+            const show = (step) => {
+                slide = Math.min(2, Math.max(0, slide + step));
+                document.querySelector('#tour-slides .track').style.transform = `translateX(${-20 * slide}rem)`;
+            };
+            document.getElementById('tour-previous').addEventListener('click', () => show(-1));
+            document.getElementById('tour-next').addEventListener('click', () => show(1));
+        }
+    </script>
+{% endblock %}

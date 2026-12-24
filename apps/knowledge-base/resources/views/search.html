@@ -1,0 +1,13 @@
+{% extends "layout" %}
+{% block title %}{% if q %}Search: {{ q }} — Lantern Docs{% else %}Search — Lantern Docs{% endif %}{% endblock %}
+{% block content %}
+    <h1>Search</h1>
+    {% if not q %}
+        <p id="summary">Type a word to search the v{{ version }} docs.</p>
+    {% elif count == 0 %}
+        <p id="summary">No results for “{{ q }}” in v{{ version }}.</p>
+    {% else %}
+        <p id="summary">{{ count }} {% if count == 1 %}result{% else %}results{% endif %} for “{{ q }}” in v{{ version }}</p>
+    {% endif %}
+    <ol id="results">{{ results }}</ol>
+{% endblock %}

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>{% block title %}Clay &amp; Kiln{% endblock %}</title>
+    {% if canonical %}<link rel="canonical" href="{{ canonical }}">{% endif %}
+    <style>
+        body { font-family: sans-serif; max-width: 60rem; margin: 1.5rem auto; }
+        nav a { margin-right: 1rem; }
+        .grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: .75rem; }
+        .grid article { border: 1px solid #ccc; padding: .5rem; }
+        .error { color: #b00020; }
+        label { display: block; margin: .4rem 0; }
+        footer { margin-top: 2rem; color: #555; font-size: .85rem; }
+        pre { background: #f4f4f4; padding: .75rem; }
+    </style>
+</head>
+<body>
+    <nav>
+        <a href="{{ url('/') }}">Catalogue</a>
+        <a href="{{ url('/cart') }}" id="cart-link">Cart ({{ in_cart | default(0) }})</a>
+        <a href="{{ route('account::overview') }}">Account</a>
+        {% if customer %}<span id="customer">Signed in as {{ customer }}</span>{% endif %}
+    </nav>
+    {% if session("status") %}<p role="status">{{ session("status") }}</p>{% endif %}
+    {% if session("problem") %}<p class="error" role="alert">{{ session("problem") }}</p>{% endif %}
+    {% block content %}{% endblock %}
+    <footer>
+        <span id="lock"></span> · <span id="offline">Checking offline mode</span>
+    </footer>
+    <script>
+        document.getElementById('lock').textContent = window.isSecureContext ? 'Secure connection' : 'Connection not secure';
+        (() => {
+            const offline = document.getElementById('offline');
+            if (!('serviceWorker' in navigator)) {
+                offline.textContent = 'Offline mode needs a secure connection';
+                return;
+            }
+            navigator.serviceWorker.register('/sw.js').then(() => navigator.serviceWorker.ready).then(
+                (registration) => { offline.textContent = 'Ready offline for ' + new URL(registration.scope).host; },
+                (error) => { offline.textContent = 'Offline mode failed: ' + error.message; },
+            );
+        })();
+    </script>
+</body>
+</html>

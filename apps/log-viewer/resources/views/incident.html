@@ -1,0 +1,23 @@
+{% extends "layout" %}
+{% block title %}{{ name }}{% endblock %}
+{% block content %}
+<h1>{{ name }}</h1>
+<p id="summary">{{ title }}</p>
+<p>
+    <label>Note <input id="note" name="note"></label>
+    <output id="note-length">0 characters</output>
+</p>
+<ul>
+    <li><a href="/incidents/{{ id }}/trace">Trace</a></li>
+    <li><a href="/incidents/{{ id }}/spans">Spans</a></li>
+    <li><a href="/incidents/{{ id }}/metrics">Metrics</a></li>
+    <li><a href="/incidents/{{ id }}/chain">Causes</a></li>
+    <li><a href="/incidents/{{ id }}/raw">Raw dump</a></li>
+    <li><a href="/incidents/{{ id }}/attachments">Attachments</a></li>
+</ul>
+<script>
+    document.getElementById('note').addEventListener('input', (event) => {
+        document.getElementById('note-length').textContent = `${event.target.value.length} characters`;
+    });
+</script>
+{% endblock %}

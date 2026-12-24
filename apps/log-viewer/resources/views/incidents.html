@@ -1,0 +1,10 @@
+{% extends "layout" %}
+{% block title %}Incidents{% endblock %}
+{% block content %}
+<h1>Incidents</h1>
+<ul id="incidents">
+    {% for incident in incidents %}
+    <li><a id="open-{{ incident.id }}" href="/incidents/{{ incident.id }}" target="_blank">{{ incident.name }}</a> {{ incident.title }}</li>
+    {% endfor %}
+</ul>
+{% endblock %}

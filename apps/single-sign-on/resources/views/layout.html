@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>{% block title %}Workbench{% endblock %}</title>
+    <style>
+        body { font-family: sans-serif; max-width: 52rem; margin: 1.5rem auto; padding: 0 1rem; }
+        nav a { margin-right: 1rem; }
+        .problem { color: #b00020; }
+        .card { border: 1px solid #ccd; border-radius: .4rem; padding: 1rem; margin: 1rem 0; }
+        .grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: .75rem; }
+        .grid figure { margin: 0; text-align: center; font-size: .75rem; }
+        button, .button { padding: .4rem .8rem; }
+        iframe { border: 1px solid #ccd; width: 100%; }
+    </style>
+</head>
+<body>
+    <nav><a href="/">Workbench</a> <a href="/dashboard">Dashboard</a> <a href="/team">Team</a> <a href="/status">System status</a></nav>
+    {% if session("status") %}<p role="status">{{ session("status") }}</p>{% endif %}
+    {% if session("problem") %}<p role="alert" class="problem">{{ session("problem") }}</p>{% endif %}
+    {% block content %}{% endblock %}
+    {% block scripts %}{% endblock %}
+</body>
+</html>

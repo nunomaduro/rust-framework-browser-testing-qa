@@ -1,0 +1,264 @@
+{% extends "layout" %}
+{% block title %}Logs{% endblock %}
+{% block head %}
+<style>
+    #toolbar { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; margin: .5rem 0; }
+    /* A fixed layout, so the browser doesn't measure 20,000 rows to size the columns. */
+    #log { table-layout: fixed; width: 100%; border-collapse: collapse; font: 12px/1 ui-monospace, monospace; }
+    #log col.narrow { width: 2rem; }
+    #log col.time { width: 6rem; }
+    #log col.level { width: 5rem; }
+    #log col.service { width: 7rem; }
+    #log col.actions { width: 15rem; }
+    #log tr { height: 22px; }
+    #log td, #log th { padding: 0 6px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #log tr.selected { background: #eef4ff; }
+    #log tr[aria-selected=true] { outline: 2px solid #0a5bd3; outline-offset: -2px; }
+    #log tr[data-acked] .message { color: #777; }
+    #log button { font: inherit; height: 18px; padding: 0 4px; }
+    .grip { cursor: grab; user-select: none; color: #999; }
+    .level.error { color: #b00020; }
+    .level.warn { color: #9a6700; }
+    #drawer { position: fixed; left: 0; right: 0; bottom: 0; height: 9rem; padding: .5rem 1.5rem; background: #fff; border-top: 2px solid #333; overflow: auto; }
+    body.with-drawer { padding-bottom: 10rem; }
+    #drawer dl { display: grid; grid-template-columns: 6rem 1fr 6rem 1fr; gap: 2px 1rem; margin: 0; }
+    #drawer dt { color: #666; }
+    #drawer dd { margin: 0; }
+    #tail-status { padding: .25rem .5rem; background: #fff8e1; }
+</style>
+{% endblock %}
+{% block content %}
+<h1>Logs</h1>
+<form method="get" action="/logs">
+    <label>Rows
+        <select name="rows" onchange="this.form.submit()">
+            {% for size in sizes %}<option value="{{ size }}"{% if size == rows %} selected{% endif %}>{{ size }}</option>{% endfor %}
+        </select>
+    </label>
+</form>
+<div id="toolbar">
+    <label><input type="checkbox" id="select-all"> Select all</label>
+    <output id="selected">0 selected</output>
+    <label>Level
+        <select id="level">
+            <option value="">All levels</option>
+            {% for level in levels %}<option value="{{ level }}">{{ level|title }}</option>{% endfor %}
+        </select>
+    </label>
+    <label>Search <input type="search" id="q" placeholder="Filter messages"></label>
+    <output id="shown"></output>
+    <output id="acked"></output>
+    <a id="export" href="/logs/export?rows={{ rows }}&amp;level=" download>Export CSV</a>
+    <button type="button" id="follow">Follow tail</button>
+</div>
+<div id="tail-status" hidden></div>
+<p><output id="hovered">Nothing hovered</output> · <output id="compare">Drag one entry onto another to compare them</output> · <output id="cursor">No entry focused</output></p>
+<table id="log" tabindex="0">
+    <colgroup><col class="narrow"><col class="narrow"><col class="time"><col class="level"><col class="service"><col><col class="actions"></colgroup>
+    <thead><tr><th></th><th></th><th>Time</th><th>Level</th><th>Service</th><th>Message</th><th></th></tr></thead>
+    <tbody>{{ body }}</tbody>
+</table>
+<aside id="drawer" hidden>
+    <h2>Entry</h2>
+    <dl>
+        <dt>Time</dt><dd data-field="time"></dd><dt>Level</dt><dd data-field="level"></dd>
+        <dt>Service</dt><dd data-field="service"></dd><dt>Host</dt><dd data-field="host"></dd>
+        <dt>Message</dt><dd data-field="message"></dd><dt>Trace</dt><dd data-field="trace"></dd>
+    </dl>
+    <button type="button" id="close-drawer">Close details</button>
+</aside>
+<script>
+(() => {
+    const byId = (id) => document.getElementById(id);
+    const table = byId('log');
+    const tbody = table.tBodies[0];
+    const selectAll = byId('select-all');
+    const level = byId('level');
+    const search = byId('q');
+    const drawer = byId('drawer');
+    const tailStatus = byId('tail-status');
+    const number = (count) => count.toLocaleString('en-US');
+    const boxOf = (row) => row.cells[0].firstChild;
+
+    let selected = 0;
+    let shown = tbody.rows.length;
+    let acked = tbody.querySelectorAll('tr[data-acked]').length;
+
+    const renderCounts = () => {
+        byId('selected').textContent = `${number(selected)} selected`;
+        byId('shown').textContent = `${number(shown)} of ${number(tbody.rows.length)} entries`;
+        byId('acked').textContent = `${number(acked)} acknowledged`;
+        selectAll.checked = shown > 0 && selected === shown;
+        selectAll.indeterminate = selected > 0 && selected < shown;
+    };
+
+    const matches = (row, needle) =>
+        (level.value === '' || row.dataset.level === level.value) &&
+        (needle === '' || row.cells[5].textContent.toLowerCase().includes(needle));
+
+    // An entry that the filter hides leaves the selection, so "Select all" means what's shown.
+    const filter = () => {
+        const needle = search.value.trim().toLowerCase();
+        shown = 0;
+        selected = 0;
+        for (const row of tbody.rows) {
+            const keep = matches(row, needle);
+            row.hidden = !keep;
+            if (!keep) boxOf(row).checked = false;
+            row.classList.toggle('selected', boxOf(row).checked);
+            if (keep) shown++;
+            if (boxOf(row).checked) selected++;
+        }
+        const url = new URL(byId('export').href);
+        url.searchParams.set('level', level.value);
+        byId('export').href = url.pathname + url.search;
+        renderCounts();
+    };
+    level.addEventListener('change', filter);
+    search.addEventListener('input', filter);
+
+    tbody.addEventListener('change', (event) => {
+        if (event.target.name !== 'ids[]') return;
+        selected += event.target.checked ? 1 : -1;
+        event.target.closest('tr').classList.toggle('selected', event.target.checked);
+        renderCounts();
+    });
+    selectAll.addEventListener('change', () => {
+        selected = 0;
+        for (const row of tbody.rows) {
+            boxOf(row).checked = selectAll.checked && !row.hidden;
+            row.classList.toggle('selected', boxOf(row).checked);
+            if (boxOf(row).checked) selected++;
+        }
+        renderCounts();
+    });
+
+    const inspect = async (row) => {
+        const entry = await (await fetch(`/logs/entries/${row.dataset.row}`)).json();
+        drawer.querySelector('h2').textContent = `Entry ${entry.id}`;
+        for (const field of drawer.querySelectorAll('[data-field]')) field.textContent = entry[field.dataset.field];
+        drawer.dataset.entry = entry.id;
+        drawer.hidden = false;
+        // Leave room below the table, or the drawer would cover its last rows.
+        document.body.classList.add('with-drawer');
+    };
+    byId('close-drawer').addEventListener('click', () => {
+        drawer.hidden = true;
+        document.body.classList.remove('with-drawer');
+    });
+
+    tbody.addEventListener('click', (event) => {
+        const row = event.target.closest('tr');
+        if (event.target.classList.contains('inspect')) inspect(row);
+        if (event.target.classList.contains('ack')) {
+            row.dataset.acked = 'true';
+            event.target.disabled = true;
+            acked++;
+            renderCounts();
+        }
+    });
+
+    let hovered = null;
+    tbody.addEventListener('mouseover', (event) => {
+        const row = event.target.closest('tr');
+        if (row === hovered) return;
+        hovered = row;
+        byId('hovered').textContent = `Hovering entry ${row.dataset.row}`;
+    });
+
+    // Dragging an entry by its grip onto another compares the two.
+    let grabbed = null;
+    tbody.addEventListener('mousedown', (event) => {
+        if (!event.target.classList.contains('grip')) return;
+        grabbed = event.target.closest('tr');
+        event.preventDefault();
+    });
+    document.addEventListener('mouseup', (event) => {
+        const target = grabbed && event.target.closest('tr[data-row]');
+        if (target && target !== grabbed) {
+            byId('compare').textContent = `Comparing entry ${grabbed.dataset.row} with entry ${target.dataset.row}`;
+        }
+        grabbed = null;
+    });
+
+    let cursor = null;
+    const moveTo = (row) => {
+        if (!row) return;
+        cursor?.removeAttribute('aria-selected');
+        cursor = row;
+        row.setAttribute('aria-selected', 'true');
+        row.scrollIntoView({ block: 'nearest' });
+        byId('cursor').textContent = `Entry ${row.dataset.row} focused`;
+    };
+    const next = (row, forward) => {
+        do row = forward ? row.nextElementSibling : row.previousElementSibling;
+        while (row && row.hidden);
+        return row;
+    };
+    const first = () => (tbody.rows[0].hidden ? next(tbody.rows[0], true) : tbody.rows[0]);
+    const last = () => (tbody.lastElementChild.hidden ? next(tbody.lastElementChild, false) : tbody.lastElementChild);
+    table.addEventListener('keydown', (event) => {
+        if (event.target !== table) return;
+        const moves = {
+            j: () => moveTo(cursor ? next(cursor, true) : first()),
+            ArrowDown: () => moveTo(cursor ? next(cursor, true) : first()),
+            k: () => moveTo(cursor && next(cursor, false)),
+            ArrowUp: () => moveTo(cursor && next(cursor, false)),
+            g: () => moveTo(first()),
+            Home: () => moveTo(first()),
+            G: () => moveTo(last()),
+            End: () => moveTo(last()),
+            x: () => cursor && boxOf(cursor).click(),
+            Enter: () => cursor && inspect(cursor),
+        };
+        if (!(event.key in moves)) return;
+        event.preventDefault();
+        moves[event.key]();
+    });
+
+    // The tail redraws its status, button and all, for every entry that arrives.
+    let source = null;
+    let received = 0;
+    const renderTail = () => {
+        const [state, id, label] = source ? ['Following', 'pause', 'Pause tail'] : ['Paused', 'resume', 'Resume tail'];
+        tailStatus.hidden = false;
+        tailStatus.innerHTML = `<span>${state} · ${number(received)} new</span> <button type="button" id="${id}">${label}</button>`;
+    };
+    const append = (entry) => {
+        const acknowledge = entry.level === 'error' ? ' <button type="button" class="ack">Acknowledge</button>' : '';
+        tbody.insertAdjacentHTML(
+            'beforeend',
+            `<tr data-row="${entry.id}" data-level="${entry.level}" data-tailed><td><input type="checkbox" name="ids[]" value="${entry.id}"></td><td class="grip">::</td><td>${entry.time}</td><td><span class="level ${entry.level}">${entry.level.toUpperCase()}</span></td><td>${entry.service}</td><td class="message">${entry.message}</td><td><button type="button" class="inspect">Inspect ${entry.id}</button>${acknowledge}</td></tr>`,
+        );
+        const row = tbody.lastElementChild;
+        row.hidden = !matches(row, search.value.trim().toLowerCase());
+        if (!row.hidden) shown++;
+        received++;
+    };
+    const pause = () => {
+        source.close();
+        source = null;
+        byId('follow').disabled = false;
+        renderTail();
+    };
+    const follow = () => {
+        source = new EventSource(`/logs/tail?after=${tbody.lastElementChild.dataset.row}`);
+        source.addEventListener('update', (event) => {
+            if (event.data === '</stream>') return pause();
+            append(JSON.parse(event.data));
+            renderCounts();
+            renderTail();
+        });
+        byId('follow').disabled = true;
+        renderTail();
+    };
+    byId('follow').addEventListener('click', follow);
+    tailStatus.addEventListener('click', (event) => {
+        if (event.target.id === 'pause') pause();
+        if (event.target.id === 'resume') follow();
+    });
+
+    renderCounts();
+})();
+</script>
+{% endblock %}

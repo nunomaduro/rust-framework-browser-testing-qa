@@ -1,0 +1,27 @@
+{% extends "layout" %}
+{% block title %}Seats · Orpheum Theatre{% endblock %}
+{% block head %}
+    <style>
+        body { margin: 0; }
+        #pane { width: 420px; height: 300px; overflow: auto; }
+        #scaler { width: 1200px; height: 720px; }
+        #viewport { overflow: visible; transform: scale(1.5); transform-origin: 0 0; }
+        #summary-bar { display: flex; gap: 12px; align-items: center; height: 40px; padding: 0 8px; }
+    </style>
+{% endblock %}
+{% block content %}
+    <div id="pane">
+        <div id="scaler">
+            <div id="viewport" data-fixed>
+                {% include "chart" %}
+            </div>
+        </div>
+    </div>
+    <div id="summary-bar">
+        <span id="summary">No seats</span>
+        <a id="continue" href="/" target="_top">Continue to checkout</a>
+        <button type="button" id="clear">Start again</button>
+    </div>
+    <script>window.house = {{ seats|js }};</script>
+    <script src="/seat-map.js"></script>
+{% endblock %}

@@ -1,0 +1,12 @@
+{% extends "layout" %}
+{% block title %}Your orders · Clay &amp; Kiln{% endblock %}
+{% block content %}
+    <h1>{{ customer.name }}'s orders</h1>
+    <ul id="orders">
+        {% for order in orders %}
+            <li><a href="{{ order.receipt }}">Order {{ order.id }}</a> {{ order.total }}</li>
+        {% else %}
+            <li>No orders yet.</li>
+        {% endfor %}
+    </ul>
+{% endblock %}

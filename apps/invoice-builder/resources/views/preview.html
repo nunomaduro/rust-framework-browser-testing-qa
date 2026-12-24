@@ -1,0 +1,16 @@
+{% extends "layout" %}
+{% block title %}Print preview{% endblock %}
+{% block content %}
+    <h1>Print preview</h1>
+    <p class="hint">Nothing is saved yet.</p>
+    <dl id="preview"></dl>
+    <script>
+        // The preview is a GET, so everything the form holds is in the address.
+        const preview = document.getElementById('preview');
+        for (const [name, value] of new URLSearchParams(location.search)) {
+            if (name === '_token' || value === '') continue;
+            preview.append(Object.assign(document.createElement('dt'), { textContent: name }));
+            preview.append(Object.assign(document.createElement('dd'), { textContent: value }));
+        }
+    </script>
+{% endblock %}

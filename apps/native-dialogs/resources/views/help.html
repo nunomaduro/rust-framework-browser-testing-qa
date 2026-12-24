@@ -1,0 +1,33 @@
+{% extends "layout" %}
+{% block title %}Help{% endblock %}
+{% block content %}
+    <main>
+        <h1>Help</h1>
+        <nav aria-label="On this page">
+            <a href="#restoring">Restoring a file</a>
+            <a href="#shortcut-list">All shortcuts</a>
+        </nav>
+        <section id="questions">
+            <details name="help" open>
+                <summary>How do I rename a file?</summary>
+                <p>Double-click its name, or focus its row and press F2.</p>
+            </details>
+            <details name="help">
+                <summary>How do I share a file?</summary>
+                <p>Press Share on its row and add people by their email address.</p>
+            </details>
+            <details name="help">
+                <summary>Where do deleted files go?</summary>
+                <p id="restoring">They wait in the trash, where Restore brings one back.</p>
+            </details>
+            <details name="billing">
+                <summary>How much storage do I get?</summary>
+                <p>Every account starts with 15 GB.</p>
+            </details>
+        </section>
+        <section id="shortcut-section" hidden="until-found">
+            <h2 id="shortcut-list">Every keyboard shortcut</h2>
+            <p>Press Delete to move the focused row to the trash.</p>
+        </section>
+    </main>
+{% endblock %}

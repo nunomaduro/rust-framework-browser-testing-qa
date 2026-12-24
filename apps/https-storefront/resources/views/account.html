@@ -1,0 +1,8 @@
+{% extends "layout" %}
+{% block title %}Your account · Clay &amp; Kiln{% endblock %}
+{% block content %}
+    <h1>Hello, {{ customer.name }}</h1>
+    <p id="placed">You've placed {{ placed }} {{ "order" if placed == 1 else "orders" }}.</p>
+    <p><a href="{{ route('account::orders') }}">Your orders</a> · <a href="{{ shop }}">Back to the shop</a></p>
+    <form method="post" action="{{ route('account::logout') }}">{{ csrf_field() }}<button>Sign out</button></form>
+{% endblock %}

@@ -1,0 +1,108 @@
+{% extends "layout" %}
+{% block title %}Diagnostics{% endblock %}
+{% block head %}
+<style>
+    #tools { display: grid; grid-template-columns: 14rem 1fr; gap: .5rem 1rem; align-items: center; max-width: 60rem; }
+</style>
+{% endblock %}
+{% block content %}
+<h1>Diagnostics</h1>
+<p><label>Note <input id="note" name="note"></label></p>
+<div id="tools">
+    <button type="button" id="recompute">Recompute percentiles</button> <output id="percentiles">Not computed yet</output>
+    <button type="button" id="replay">Replay schedule</button> <output id="fired">0 timers fired</output>
+    <button type="button" id="dump">Dump debug log</button> <output id="dumped">Nothing written to the console</output>
+    <button type="button" id="ping">Ping fleet</button> <output id="pinged">No hosts pinged</output>
+    <button type="button" id="hold">Hold connections</button> <output id="held">No connections held</output>
+    <button type="button" id="fetch-archive">Fetch archive</button> <output id="archive">No archive fetched</output>
+</div>
+{% if watch %}<p><output id="open-streams">Counting live tails</output></p>{% endif %}
+<script>
+(() => {
+    const byId = (id) => document.getElementById(id);
+    const settings = new URLSearchParams(location.search);
+    const setting = (name, fallback) => Number(settings.get(name) ?? fallback);
+    const number = (count) => count.toLocaleString('en-US');
+
+    // The percentiles are computed on the main thread, which answers nothing until they're done.
+    byId('recompute').addEventListener('click', () => {
+        const ms = setting('block', 200);
+        byId('percentiles').textContent = 'Computing';
+        setTimeout(() => {
+            const until = Date.now() + ms;
+            let rounds = 0;
+            while (Date.now() < until) rounds++;
+            byId('percentiles').textContent = `Percentiles recomputed in ${number(ms)} ms`;
+            byId('percentiles').dataset.rounds = rounds;
+        }, 0);
+    });
+
+    byId('replay').addEventListener('click', () => {
+        const timers = setting('timers', 100);
+        let fired = 0;
+        for (let timer = 0; timer < timers; timer++) {
+            setTimeout(() => (byId('fired').textContent = `${number(++fired)} timers fired`), timer % 1000);
+        }
+    });
+
+    byId('dump').addEventListener('click', () => {
+        const messages = setting('messages', 10);
+        for (let line = 1; line <= messages; line++) console.log(`debug: heartbeat ${line} from web-${String(line % 5000 + 1).padStart(5, '0')} ok`);
+        byId('dumped').textContent = `${number(messages)} lines written to the console`;
+    });
+
+    // Chrome fails a request with `ERR_INSUFFICIENT_RESOURCES` once about 1,350 others wait, so ping 1,000 hosts at a time.
+    byId('ping').addEventListener('click', async () => {
+        const hosts = setting('pings', 20);
+        let answered = 0;
+        let slowest = 0;
+        byId('pinged').textContent = `0 of ${number(hosts)} hosts answered`;
+        for (let first = 1; first <= hosts; first += 1000) {
+            await Promise.all(Array.from({ length: Math.min(1000, hosts - first + 1) }, async (_, index) => {
+                const { ms } = await (await fetch(`/diagnostics/ping/${first + index}`)).json();
+                slowest = Math.max(slowest, ms);
+                byId('pinged').textContent = `${number(++answered)} of ${number(hosts)} hosts answered`;
+            }));
+        }
+        byId('pinged').dataset.slowest = slowest;
+    });
+
+    // A browser opens only 6 connections to a host, so each request goes to a subdomain of its own. Each has
+    // a URL of its own too, since the browser's cache sends requests for one URL one after another.
+    byId('hold').addEventListener('click', async () => {
+        const holds = setting('holds', 5);
+        const ms = setting('hold_ms', 500);
+        const started = performance.now();
+        const answers = await Promise.all(Array.from({ length: holds }, async (_, index) => {
+            const origin = settings.has('one_host') ? '' : `${location.protocol}//h${index + 1}.${location.host}`;
+            return (await fetch(`${origin}/diagnostics/hold?ms=${ms}&request=${index + 1}`)).json();
+        }));
+        byId('held').dataset.ms = Math.round(performance.now() - started);
+        byId('held').textContent = `${answers.length} held requests answered, ${Math.max(...answers.map((answer) => answer.open))} open at once`;
+    });
+
+    byId('fetch-archive').addEventListener('click', async () => {
+        const reader = (await fetch(`/diagnostics/archive?mb=${setting('archive', 1)}`)).body.getReader();
+        let bytes = 0;
+        let pieces = 0;
+        let hash = 0x811c9dc5;
+        for (;;) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            pieces++;
+            bytes += value.length;
+            for (let index = 0; index < value.length; index++) hash = Math.imul(hash ^ value[index], 0x01000193);
+        }
+        byId('archive').dataset.pieces = pieces;
+        byId('archive').textContent = `Archive of ${number(bytes)} bytes fetched, checksum ${(hash >>> 0).toString(16).padStart(8, '0')}`;
+    });
+
+    if (byId('open-streams')) {
+        setInterval(async () => {
+            const { open } = await (await fetch('/diagnostics/streams')).json();
+            byId('open-streams').textContent = `${open} live tails open`;
+        }, 200);
+    }
+})();
+</script>
+{% endblock %}

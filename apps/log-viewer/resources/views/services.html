@@ -1,0 +1,47 @@
+{% extends "layout" %}
+{% block title %}Services{% endblock %}
+{% block head %}
+<style>
+    #tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: .5rem; }
+    service-tile[muted] { opacity: .6; }
+</style>
+{% endblock %}
+{% block content %}
+<h1>Services</h1>
+<p><output id="count">{{ tiles }} instances</output> · <output id="muted">0 muted</output> · <output id="restarted">No restarts yet</output></p>
+<div id="tiles">{{ body }}</div>
+<script>
+customElements.define('service-tile', class extends HTMLElement {
+    connectedCallback() {
+        if (this.shadowRoot) return;
+        const number = this.getAttribute('number');
+        const status = this.getAttribute('status');
+        const disabled = status === 'retired' ? ' disabled' : '';
+        const root = this.attachShadow({ mode: 'open' });
+        root.innerHTML = `
+            <style>
+                article { border: 1px solid #ccc; border-radius: 4px; padding: .4rem .6rem; }
+                article.degraded { border-color: #b00020; }
+                h3 { margin: 0; font-size: 1rem; }
+                p { margin: .1rem 0; }
+            </style>
+            <article class="${status}">
+                <h3><slot></slot></h3>
+                <p class="status">${status}</p>
+                <p class="errors">${this.getAttribute('errors')} errors in the last hour</p>
+                <button type="button" class="mute"${disabled}>Mute</button>
+                <button type="button" class="restart" data-tile="${number}"${disabled}>Restart instance ${number}</button>
+            </article>`;
+        root.querySelector('.mute').addEventListener('click', (event) => {
+            const muted = this.toggleAttribute('muted');
+            event.target.textContent = muted ? 'Unmute' : 'Mute';
+            document.getElementById('muted').textContent = `${document.querySelectorAll('service-tile[muted]').length} muted`;
+        });
+        root.querySelector('.restart').addEventListener('click', () => {
+            this.setAttribute('restarts', Number(this.getAttribute('restarts') ?? 0) + 1);
+            document.getElementById('restarted').textContent = `Restarted ${this.textContent}`;
+        });
+    }
+});
+</script>
+{% endblock %}

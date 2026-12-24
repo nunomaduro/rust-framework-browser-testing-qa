@@ -1,0 +1,22 @@
+{% for post in posts %}
+<article class="post" id="post-{{ post.id }}" data-id="{{ post.id }}" data-test="post-{{ post.id }}">
+    <header>
+        <feed-avatar user="{{ post.author }}"></feed-avatar>
+        <strong>{{ post.author }}</strong>
+    </header>
+    <button class="photo" type="button" aria-label="Open {{ post.caption }}">
+        <picture>
+            <source media="(min-width: 900px)" srcset="/photos/{{ post.photo }}?w=640 1x, /photos/{{ post.photo }}?w=1280 2x">
+            <img loading="lazy" src="/photos/{{ post.photo }}?w=320" alt="{{ post.caption }}" width="640" height="480">
+        </picture>
+    </button>
+    <p class="caption">{{ post.caption }}</p>
+    <footer>
+        <button class="like" type="button" aria-pressed="false" data-test="like-{{ post.id }}">♥ <span class="count">{{ post.likes }}</span></button>
+        <button class="save" type="button" data-test="save-{{ post.id }}">Save</button>
+        <button class="share" type="button" data-test="share-{{ post.id }}">Share</button>
+        <a class="comments" href="/posts/{{ post.id }}" data-test="comments-{{ post.id }}">Comments</a>
+        <a class="open" href="/posts/{{ post.id }}" target="_blank" data-test="open-{{ post.id }}">New tab</a>
+    </footer>
+</article>
+{% endfor %}

@@ -1,0 +1,37 @@
+{% extends "layout" %}
+{% block title %}Fleet{% endblock %}
+{% block head %}
+<style>
+    #thresholds { columns: 3; list-style: none; padding: 0; }
+    #thresholds input { width: 4rem; }
+</style>
+{% endblock %}
+{% block content %}
+<h1>Fleet</h1>
+<p>{{ hosts }} hosts</p>
+<form method="get" action="/fleet/host">
+    <label for="host">Host</label>
+    <select id="host" name="host">{{ options }}</select>
+    <button type="submit">Open host</button>
+</form>
+<h2>Maintenance</h2>
+<p>
+    <label for="maintenance">Hosts in maintenance</label>
+    <select id="maintenance" multiple size="6">{{ options }}</select>
+    <output id="maintenance-count">0 hosts in maintenance</output>
+</p>
+<h2>Alert thresholds</h2>
+<p><output id="changed">0 thresholds changed</output></p>
+<ul id="thresholds">{{ fields }}</ul>
+<script>
+    const maintenance = document.getElementById('maintenance');
+    maintenance.addEventListener('change', () => {
+        document.getElementById('maintenance-count').textContent = `${maintenance.selectedOptions.length} hosts in maintenance`;
+    });
+    const changed = new Set();
+    document.getElementById('thresholds').addEventListener('input', (event) => {
+        changed.add(event.target);
+        document.getElementById('changed').textContent = `${changed.size} thresholds changed`;
+    });
+</script>
+{% endblock %}

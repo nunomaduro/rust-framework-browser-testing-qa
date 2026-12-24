@@ -1,0 +1,119 @@
+<!doctype html>
+<!-- Lantern Docs, built from docs@4f9a2c1 -->
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>
+        {% block title %}{% endblock %}
+    </title>
+    <style>
+        body { font-family: sans-serif; margin: 0; color: #1c2430; background: #fff; }
+        a { color: #0a5bd3; }
+        #top { position: sticky; top: 0; z-index: 2; display: flex; gap: 1rem; align-items: center; height: 3.5rem; padding: 0 1rem; background: #f3f5f8; border-bottom: 1px solid #d5dae2; }
+        #top .brand { font-weight: bold; text-decoration: none; }
+        .columns { display: grid; grid-template-columns: 9rem minmax(0, 1fr) 13rem; gap: 1.5rem; padding: 1rem; }
+        #site ul, #toc ol { list-style: none; margin: 0; padding: 0; }
+        #site a { display: block; padding: .2rem 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        footer { padding: 1rem; border-top: 1px solid #d5dae2; }
+
+        /* Shown only to screen readers, until it has the focus. */
+        .skip { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+        .skip:focus { position: static; width: auto; height: auto; clip-path: none; }
+        .offscreen { position: absolute; left: -9999px; }
+
+        .two-columns { column-count: 2; }
+        .secret { color: #e8ebf0; background: #e8ebf0; border-radius: 3px; }
+        .secret:hover { color: inherit; }
+        [role=tabpanel]:not(.active) { content-visibility: hidden; }
+        .code pre { max-height: 6rem; overflow: auto; background: #f3f5f8; }
+        .toast { opacity: 0; transition: opacity .15s; }
+        .toast.shown { opacity: 1; }
+        .accordion .panel { height: 0; overflow: hidden; }
+        .accordion.open .panel { height: auto; }
+        .icon { width: 1.5rem; height: 1.5rem; font-size: 0; background: #d5dae2; border: 0; border-radius: 3px; }
+        .crumbs .between { font-size: 0; }
+        .crumbs a { margin-right: .6rem; }
+
+        .plot { position: relative; width: 320px; }
+        .marker { position: absolute; left: 250px; top: 4px; width: 0; height: 0; white-space: nowrap; font-size: .75rem; }
+        .tip::before { content: "Tip: "; font-weight: bold; }
+        .label { text-transform: uppercase; font-size: .75rem; }
+        .caps { text-transform: uppercase; }
+        .term { position: relative; border-bottom: 1px dotted; }
+        .term [role=tooltip] { display: none; position: absolute; left: 0; top: 1.4rem; width: 14rem; padding: .3rem; background: #1c2430; color: #fff; }
+        .term:hover [role=tooltip], .term:focus [role=tooltip] { display: block; }
+        .hint:hover::after { content: " (" attr(data-tip) ")"; }
+        .link { border: 0; padding: 0; background: none; color: #0a5bd3; font: inherit; }
+        #term-list { display: grid; grid-template-columns: 8rem 1fr; }
+        #term-list .entry { display: contents; }
+        .status.loading { visibility: hidden; }
+        .status.loading .checking { visibility: visible; }
+        .status:not(.loading) .checking { display: none; }
+        .cards { display: flex; gap: 1rem; }
+        .release { content-visibility: auto; contain-intrinsic-size: auto 9rem; }
+
+        .card .summary { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+        #articles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; padding: 0; list-style: none; }
+        #tour-slides { width: 20rem; overflow: hidden; }
+        #tour-slides .track { display: flex; transition: transform .1s; }
+        #tour-slides .slide { flex: 0 0 20rem; }
+        mark { background: #ffe9a8; }
+        .badge { margin-left: .4rem; font-size: .7rem; color: #5b6676; }
+    </style>
+</head>
+<body>
+    <a class="skip" href="#content">Skip to content</a>
+    <header id="top">
+        <a class="brand" href="/docs/{{ version }}">Lantern Docs</a>
+        <form id="search" action="/search" role="search">
+            <input type="hidden" name="version" value="{{ version }}">
+            <label class="offscreen" for="q">Search the docs</label>
+            <input id="q" name="q" type="search" value="{{ q }}" placeholder="Search" list="suggestions">
+            <datalist id="suggestions"><option>rollout percentage</option><option>kill switch</option></datalist>
+            <input type="submit" value="Search">
+        </form>
+        <label>Version
+            <select id="version" name="docs_version">
+                {% for option in versions %}
+                    <option value="{{ option.number }}" data-href="{{ option.href }}"{% if option.number == version %} selected{% endif %}>v{{ option.number }}</option>
+                {% endfor %}
+            </select>
+        </label>
+    </header>
+    <div class="columns">
+        <nav id="site" aria-label="Documentation">
+            <ul>{{ navigation }}</ul>
+        </nav>
+        <main id="content">
+            {% if session("notice") %}<p id="notice" role="status">{{ session("notice") }}</p>{% endif %}
+            {% block content %}{% endblock %}
+        </main>
+        {% block aside %}{% endblock %}
+    </div>
+    <footer>
+        <p id="helpful">Was this page helpful? <button type="button" id="helpful-yes">Yes</button> <button type="button" id="feedback-open">Tell us more</button></p>
+        <dialog id="feedback">
+            <p>What should this page explain better?</p>
+            <form method="dialog"><button>Close</button></form>
+        </dialog>
+        <p id="copyright">&copy; 2026 Lantern Labs, Inc. &middot; Made in Berlin &amp; San Francisco</p>
+    </footer>
+    <template id="thanks-template"><p id="thanks" role="status">Thanks for telling us!</p></template>
+    <script>
+        document.getElementById('version').addEventListener('change', (event) => {
+            location.href = event.target.selectedOptions[0].dataset.href;
+        });
+        // A badge marks what changed since the reader was last here.
+        if (localStorage.getItem('visited')) {
+            for (const badge of document.querySelectorAll('#site .badge')) badge.hidden = false;
+        }
+        localStorage.setItem('visited', '1');
+        document.getElementById('feedback-open').addEventListener('click', () => document.getElementById('feedback').showModal());
+        document.getElementById('helpful-yes').addEventListener('click', () => {
+            document.getElementById('helpful').replaceWith(document.getElementById('thanks-template').content.cloneNode(true));
+        });
+    </script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>
+<!-- served by docs-web-2 -->

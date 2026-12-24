@@ -1,0 +1,27 @@
+{% extends "layout" %}
+{% block title %}Payment · Workbench{% endblock %}
+{% block content %}
+    <h1>Order {{ order.id }}</h1>
+    <p id="payment" role="status" data-status="{{ order.status }}">{% if order.status == "paid" %}Paid{% else %}Waiting for Acme Pay to confirm your payment…{% endif %}</p>
+    <p id="checks">0 checks</p>
+    <a href="/dashboard">Back to the dashboard</a>
+{% endblock %}
+{% block scripts %}
+<script>
+    // Acme Pay confirms with a webhook, which can arrive after the member does...
+    const payment = document.getElementById('payment');
+    let checks = 0;
+    const check = async () => {
+        if (payment.dataset.status === 'paid') return;
+        const order = await (await fetch('/billing/orders/{{ order.id }}')).json();
+        document.getElementById('checks').textContent = `${++checks} checks`;
+        if (order.status === 'paid') {
+            payment.dataset.status = 'paid';
+            payment.textContent = 'Paid';
+            return;
+        }
+        setTimeout(check, 200);
+    };
+    check();
+</script>
+{% endblock %}

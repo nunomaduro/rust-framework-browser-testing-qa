@@ -1,0 +1,58 @@
+{% extends "layout" %}
+{% block title %}Notes for {{ file.name }}{% endblock %}
+{% block content %}
+    <main>
+        <h1>Notes for {{ file.name }}</h1>
+        <p><a href="/">Back to Drive</a></p>
+        <label for="notes">Notes</label>
+        <textarea id="notes" name="notes" rows="8" data-id="{{ file.id }}" data-name="{{ file.name }}"{% if file.trashed %} data-trashed{% endif %}>{{ file.notes }}</textarea>
+        <p id="state">All changes saved.</p>
+        <button type="button" id="save">Save notes</button>
+        <button type="button" id="close">Close</button>
+    </main>
+{% endblock %}
+{% block scripts %}
+    <script>
+        const notes = $('#notes');
+        const draftKey = `drive:draft:${notes.dataset.id}`;
+        let saved = notes.value;
+
+        const show = () => ($('#state').textContent = notes.value === saved ? 'All changes saved.' : 'Unsaved changes.');
+
+        // The draft that the last visit left behind, when it left without saving.
+        const draft = localStorage.getItem(draftKey);
+        localStorage.removeItem(draftKey);
+        if (draft !== null && draft !== saved) {
+            if (confirm(`Restore your unsaved notes for “${notes.dataset.name}”?`)) notes.value = draft;
+            show();
+        }
+
+        // A file in the trash keeps its notes as they are, unless it comes back.
+        if ('trashed' in notes.dataset) {
+            if (confirm(`“${notes.dataset.name}” is in the trash. Restore it to edit its notes?`)) {
+                fetch(`/trash/${notes.dataset.id}/restore`, { method: 'POST', headers: { 'X-CSRF-TOKEN': $('meta[name=csrf-token]').content } }).then(
+                    () => ($('#state').textContent = 'Restored from the trash.'),
+                );
+            } else {
+                notes.readOnly = true;
+                $('#save').disabled = true;
+                $('#state').textContent = 'In the trash, so its notes can’t change.';
+            }
+        }
+
+        notes.addEventListener('input', show);
+        $('#save').addEventListener('click', async () => {
+            await send('PUT', `/files/${notes.dataset.id}/notes`, { notes: notes.value });
+            saved = notes.value;
+            show();
+            toast('Notes saved.');
+        });
+        $('#close').addEventListener('click', () => window.close());
+
+        addEventListener('beforeunload', (event) => {
+            if (notes.value === saved) return;
+            localStorage.setItem(draftKey, notes.value);
+            event.preventDefault();
+        });
+    </script>
+{% endblock %}

@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>{% block title %}Beacon{% endblock %}</title>
+    {% block head %}{% endblock %}
+    <style>
+        body { font-family: sans-serif; max-width: 52rem; margin: 1.5rem auto; }
+        nav a { margin-right: .75rem; }
+        table { border-collapse: collapse; }
+        td, th { border: 1px solid #ccc; padding: .25rem .5rem; text-align: left; }
+        form { margin: .5rem 0; }
+        label { display: block; margin: .4rem 0; }
+        .actions > * { margin: .25rem .5rem .25rem 0; }
+        .error { color: #b00020; }
+        #incidents { margin-top: 60rem; }
+    </style>
+</head>
+<body>
+    <nav>
+        <a href="/">Status</a> <a href="/links">Short links</a> <a href="/explorer">API explorer</a>
+        <a href="/changelog">Changelog</a> <a href="/pricing">Pricing</a> <a href="/podcast">Podcast</a>
+        <a href="/contact">Contact</a>
+    </nav>
+    {% if session("status") %}<p role="status">{{ session("status") }}</p>{% endif %}
+    {% block content %}{% endblock %}
+</body>
+</html>

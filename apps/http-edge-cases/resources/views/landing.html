@@ -1,0 +1,13 @@
+{% extends "layout" %}
+{% block title %}Launch post{% endblock %}
+{% block content %}
+    <h1>Beacon 2.0 is here</h1>
+    <dl>
+        <dt>Method</dt><dd id="method">{{ method }}</dd>
+        <dt>Note</dt><dd id="note">{{ note }}</dd>
+        <dt>Query</dt><dd id="query">{{ query }}</dd>
+        <dt>Host</dt><dd id="host">{{ host }}</dd>
+    </dl>
+    <h2 id="pricing" style="margin-top: 80rem">Pricing</h2>
+    <h2 id="faq">Questions</h2>
+{% endblock %}

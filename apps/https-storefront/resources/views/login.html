@@ -1,0 +1,12 @@
+{% extends "layout" %}
+{% block title %}Sign in · Clay &amp; Kiln{% endblock %}
+{% block content %}
+    <h1>Sign in to your account</h1>
+    <form method="post" action="{{ route('account::login') }}">
+        {{ csrf_field() }}
+        <label>Email <input name="email" type="email" value="{{ old('email', '') }}"></label>
+        <label>Password <input name="password" type="password"></label>
+        <button>Sign in</button>
+    </form>
+    <p><a href="{{ shop }}">Back to the shop</a></p>
+{% endblock %}

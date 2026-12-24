@@ -1,0 +1,28 @@
+{% extends "layout" %}
+{% block title %}Diagnostics · Clay &amp; Kiln{% endblock %}
+{% block content %}
+    <h1>What we saw of your request</h1>
+    <dl>
+        <dt>Scheme</dt><dd id="scheme">{{ scheme }}</dd>
+        <dt>Host</dt><dd id="host">{{ host }}</dd>
+        <dt>Port</dt><dd id="port">{{ port }}</dd>
+        <dt>Secure</dt><dd id="secure">{{ "yes" if secure else "no" }}</dd>
+        <dt>Your address</dt><dd id="address">{{ address }}</dd>
+        <dt>Connection</dt><dd id="connection">{{ connection }}</dd>
+        <dt>URL</dt><dd id="url">{{ full_url }}</dd>
+        <dt>Visits this session</dt><dd id="visits">{{ visits }}</dd>
+        <dt>Customer</dt><dd id="who">{{ who }}</dd>
+        <dt>Session cookie</dt><dd id="has-session">{{ "sent" if has_session else "not sent" }}</dd>
+    </dl>
+    <h2>Cookies</h2>
+    <ul id="carried">
+        {% for cookie in carried %}<li data-cookie="{{ cookie[0] }}">{{ cookie[0] }}={{ cookie[1] }}</li>{% endfor %}
+    </ul>
+    <h2>Links we'd send you</h2>
+    <ul id="links">
+        <li><a id="cart-url" href="{{ cart_url }}">{{ cart_url }}</a></li>
+        <li><a id="checkout-url" href="{{ checkout_url }}">{{ checkout_url }}</a></li>
+        <li><a id="orders-url" href="{{ orders_url }}">{{ orders_url }}</a></li>
+        <li><a id="tracking-url" href="{{ tracking_url }}">Track order 1001</a></li>
+    </ul>
+{% endblock %}

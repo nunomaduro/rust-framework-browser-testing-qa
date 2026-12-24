@@ -1,0 +1,95 @@
+{% extends "layout" %}
+{% block title %}System status · Workbench{% endblock %}
+{% block content %}
+    <h1>System status</h1>
+    <p>Workbench asks Acme Help's API straight from this page.</p>
+
+    <section class="card">
+        <button type="button" id="check">Check the services</button>
+        <p id="services" role="status">Not checked yet.</p>
+    </section>
+    <section class="card">
+        <button type="button" id="incidents-button">Load the incident log</button>
+        <p id="incidents" role="status">Not loaded.</p>
+    </section>
+    <section class="card">
+        <button type="button" id="roadmap-button">Load the roadmap</button>
+        <p id="roadmap" role="status">Not loaded.</p>
+    </section>
+    <section class="card">
+        <label for="note">Note for support</label>
+        <input id="note" name="note">
+        <button type="button" id="save-note">Send the note</button>
+        <p id="note-state" role="status"></p>
+    </section>
+    <section class="card">
+        <button type="button" id="visitor-button">Show my help center visitor</button>
+        <p id="visitor" role="status">Unknown.</p>
+        <a id="help-center" href="{{ help }}/">Open the help center</a>
+    </section>
+    <section class="card">
+        <button type="button" id="history-button">Load the uptime history</button>
+        <ul id="history"></ul>
+    </section>
+    <section class="card">
+        <button type="button" id="export-button">Export the audit log</button>
+        <p id="export" role="status">Not exported.</p>
+    </section>
+{% endblock %}
+{% block scripts %}
+<script>
+    const help = {{ help | tojson }};
+    const show = (id, text) => (document.getElementById(id).textContent = text);
+    const on = (id, handler) => document.getElementById(id).addEventListener('click', handler);
+
+    on('check', async () => {
+        const services = await (await fetch(`${help}/api/status`)).json();
+        show('services', services.map((service) => `${service.name}: ${service.state}`).join(', '));
+    });
+    // The incident log is for Acme's own pages, so the browser refuses to hand it over...
+    on('incidents-button', async () => {
+        try {
+            const incidents = await (await fetch(`${help}/api/incidents`)).json();
+            show('incidents', `${incidents.length} incidents`);
+        } catch (error) {
+            show('incidents', `The incident log isn't available: ${error.message}`);
+        }
+    });
+    // Nothing catches this one...
+    on('roadmap-button', () => {
+        show('roadmap', 'Loading…');
+        fetch(`${help}/api/roadmap`)
+            .then((response) => response.json())
+            .then((roadmap) => show('roadmap', `${roadmap.length} items`));
+    });
+    on('save-note', async () => {
+        const response = await fetch(`${help}/api/notes/1`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json', 'X-Workbench-Version': '7' },
+            body: JSON.stringify({ note: document.getElementById('note').value }),
+        });
+        const saved = await response.json();
+        show('note-state', `Support has your note: ${saved.note}`);
+    });
+    on('visitor-button', async () => {
+        const visitor = await (await fetch(`${help}/api/visitor`, { credentials: 'include' })).json();
+        show('visitor', visitor.id ? `Visitor ${visitor.id}` : 'No visitor yet.');
+    });
+    on('history-button', () => {
+        for (const month of ['January', 'February', 'March']) {
+            fetch(`${help}/api/uptime/${month}`)
+                .then((response) => response.json())
+                .then((uptime) => {
+                    const item = document.createElement('li');
+                    item.textContent = `${uptime.month}: ${uptime.percent}%`;
+                    document.getElementById('history').append(item);
+                });
+        }
+    });
+    on('export-button', async () => {
+        show('export', 'Exporting…');
+        const entries = await (await fetch(`${help}/api/audit`)).json();
+        show('export', `${entries.length} entries, ending with ${entries.at(-1).action}`);
+    });
+</script>
+{% endblock %}

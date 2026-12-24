@@ -1,0 +1,24 @@
+{% extends "layout" %}
+{% block title %}Release podcast{% endblock %}
+{% block content %}
+    <h1>Release podcast</h1>
+    <h2>Episode 12: Webhooks that retry</h2>
+    <audio id="player" controls preload="metadata" src="/podcast/episode-12.wav"></audio>
+    <p class="actions">
+        <button type="button" id="play">Play</button>
+        <button type="button" id="pause">Pause</button>
+        <button type="button" id="skip">Skip to the outro</button>
+    </p>
+    <p>Position: <output id="position">0.0</output> s. <output id="state">Stopped</output></p>
+    <script>
+        const player = document.getElementById('player');
+        document.getElementById('play').addEventListener('click', () => player.play());
+        document.getElementById('pause').addEventListener('click', () => player.pause());
+        document.getElementById('skip').addEventListener('click', () => { player.currentTime = 110; });
+        player.addEventListener('playing', () => { document.getElementById('state').textContent = 'Playing'; });
+        player.addEventListener('pause', () => { document.getElementById('state').textContent = 'Paused'; });
+        for (const event of ['timeupdate', 'seeked']) {
+            player.addEventListener(event, () => { document.getElementById('position').textContent = player.currentTime.toFixed(1); });
+        }
+    </script>
+{% endblock %}

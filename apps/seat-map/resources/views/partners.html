@@ -1,0 +1,31 @@
+{% extends "layout" %}
+{% block title %}Partners · Orpheum Theatre{% endblock %}
+{% block head %}
+    <style>
+        body { margin: 24px; }
+        iframe { display: block; width: 420px; height: 340px; border: 1px solid #c9c3b5; }
+        .thumbnail { width: 212px; height: 172px; overflow: hidden; }
+        #preview { transform: scale(.5); transform-origin: 0 0; }
+        #small { zoom: .5; }
+        .row { display: flex; gap: 24px; }
+    </style>
+{% endblock %}
+{% block content %}
+    <h1>Sell our seats on your site</h1>
+    <p>Hotels and tour desks can show the seating chart on their own pages. Copy the code under the size you want.</p>
+    <div class="row">
+        <figure>
+            <figcaption>Full size</figcaption>
+            <iframe id="widget" src="/embed" title="Seating chart"></iframe>
+        </figure>
+        <figure>
+            <figcaption>Half size</figcaption>
+            <div class="thumbnail"><iframe id="preview" src="/embed" title="Seating chart at half size"></iframe></div>
+        </figure>
+        <figure>
+            <figcaption>Half size, for older pages</figcaption>
+            <div class="thumbnail"><iframe id="small" src="/embed" title="Seating chart at half size with zoom"></iframe></div>
+        </figure>
+    </div>
+    <pre id="code">&lt;iframe src="https://orpheum.test/embed" width="420" height="340"&gt;&lt;/iframe&gt;</pre>
+{% endblock %}

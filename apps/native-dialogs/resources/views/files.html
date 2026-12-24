@@ -1,0 +1,123 @@
+{% extends "layout" %}
+{% block content %}
+    <main id="main">
+        <h1>My Drive</h1>
+        <div class="toolbar">
+            <label>Search <input type="search" id="search" name="search" placeholder="Search in Drive"></label>
+            <label>Sort by
+                <select id="sort" name="sort">
+                    <option value="added">Date added</option>
+                    <option value="name">Name</option>
+                    <option value="size">Size</option>
+                </select>
+            </label>
+            <button type="button" id="new-folder">New folder</button>
+            <button type="button" id="sync">Sync now</button>
+            <button type="button" id="sync-help" interestfor="sync-tip" aria-label="About syncing" style="anchor-name: --sync-help">?</button>
+            <div id="sync-tip" popover="hint">Syncing checks your other devices for newer copies.</div>
+            <button type="button" id="upload">Upload</button>
+            <button type="button" id="show-uploads" popovertarget="uploads">Uploads</button>
+            <button type="button" id="open-shortcuts">Shortcuts</button>
+            <button type="button" id="open-settings">Settings</button>
+        </div>
+        <p id="sync-status" role="status"></p>
+        <div id="bulk" class="toolbar" hidden>
+            <strong id="selected-count"></strong>
+            <button type="button" id="trash-selected">Trash selected</button>
+            <button type="button" id="star-selected">Star selected</button>
+        </div>
+        <table id="files">
+            <thead>
+                <tr><th><input type="checkbox" id="select-all" aria-label="Select all"></th><th>Name</th><th>Size</th><th>Location</th><th>Shared</th><th>Actions</th></tr>
+            </thead>
+            <tbody>{% include "rows" %}</tbody>
+        </table>
+        <p id="no-match" hidden>Nothing in your Drive matches.</p>
+        <p><a href="/trash" id="trash-link">Trash ({{ trashed }})</a></p>
+        <storage-meter used="9.2" total="15"></storage-meter>
+    </main>
+
+    <aside id="settings" aria-label="Settings" hidden>
+        <h2>Settings</h2>
+        <label>Display name <input id="display-name" name="display_name" value="Ada"></label>
+        <label>Density
+            <select id="density" name="density">
+                <option value="comfortable">Comfortable</option>
+                <option value="compact">Compact</option>
+            </select>
+        </label>
+        <label><input type="checkbox" id="confirm-trash" name="confirm_trash" checked> Ask before moving to the trash</label>
+        <button type="button" id="close-settings">Done</button>
+    </aside>
+
+    <div id="dropzone" hidden>
+        <p>Drop files anywhere to upload them.</p>
+        <button type="button" id="cancel-upload">Cancel upload</button>
+    </div>
+
+    <div id="uploads" popover="manual">
+        <p>No uploads in progress.</p>
+        <button type="button" popovertarget="uploads" popovertargetaction="hide">Hide uploads</button>
+    </div>
+
+    <dialog id="shortcuts" aria-labelledby="shortcuts-title">
+        <h2 id="shortcuts-title">Keyboard shortcuts</h2>
+        <p>F2 renames the focused row. Delete moves it to the trash.</p>
+        <button type="button" id="close-shortcuts">Got it</button>
+    </dialog>
+
+    <dialog id="details" closedby="any" aria-labelledby="details-name">
+        <h2 id="details-name"></h2>
+        <p><span id="details-kind"></span>, <span id="details-size"></span>, in <span id="details-location"></span></p>
+        <iframe id="preview" title="Preview"></iframe>
+        <button type="button" id="open-activity">View activity</button>
+        <a id="details-notes" href="/">Open notes</a>
+        <form method="dialog"><button value="closed">Close details</button></form>
+    </dialog>
+
+    <dialog id="activity" aria-labelledby="activity-title">
+        <h2 id="activity-title" tabindex="-1" autofocus>Activity</h2>
+        <ol id="activity-list"></ol>
+        <p id="activity-end"></p>
+        <form method="dialog"><button value="closed">Close activity</button></form>
+    </dialog>
+
+    <dialog id="share" aria-labelledby="share-title">
+        <form method="dialog">
+            <h2 id="share-title">Share “<span id="share-name"></span>”</h2>
+            <label>Add people <input type="email" id="share-email" name="email" placeholder="name@example.com" required autofocus></label>
+            <label>Role
+                <select id="share-role" name="role">
+                    {% for role in roles %}<option>{{ role }}</option>{% endfor %}
+                </select>
+            </label>
+            <label>General access
+                <select id="share-access" name="access">
+                    <option value="restricted">Restricted</option>
+                    <option value="anyone">Anyone with the link</option>
+                </select>
+            </label>
+            <ul id="share-people"></ul>
+            <p id="link-summary">The link never expires.</p>
+            <button type="button" id="open-link-settings">Link settings</button>
+            <button value="cancel" formnovalidate>Cancel</button>
+            <button value="share">Send invite</button>
+        </form>
+    </dialog>
+
+    <dialog id="link-settings" aria-labelledby="link-title">
+        <form method="dialog">
+            <h2 id="link-title">Link settings</h2>
+            <label>Link expires
+                <select id="link-expiry" name="expiry">
+                    <option value="never">Never</option>
+                    <option value="in 7 days">In 7 days</option>
+                    <option value="in 30 days">In 30 days</option>
+                </select>
+            </label>
+            <button value="cancel">Cancel</button>
+            <button value="apply">Apply</button>
+        </form>
+    </dialog>
+{% endblock %}
+{% block scripts %}<script src="/drive.js"></script>{% endblock %}

@@ -1,0 +1,19 @@
+{% extends "layout" %}
+{% block title %}This page has moved{% endblock %}
+{% block head %}
+    {% if how == "meta" %}<meta http-equiv="refresh" content="{{ after }};url=/landing?via=meta-{{ after }}">{% endif %}
+{% endblock %}
+{% block content %}
+    <h1>This page has moved</h1>
+    <p id="how">Taking you to the new page by {{ how }}.</p>
+    {% if how == "assign" or how == "replace" %}
+        <script>
+            const go = () => location.{{ how }}('/landing?via={{ how }}-{{ after }}');
+            {% if after == "fetch" %}
+                fetch('/api/v1/slow?ms=300').then(go);
+            {% else %}
+                setTimeout(go, {{ after }});
+            {% endif %}
+        </script>
+    {% endif %}
+{% endblock %}

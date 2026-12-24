@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Preview of {{ file.name }}</title>
+    <style>body { font-family: sans-serif; margin: .5rem; }</style>
+</head>
+<body>
+    <p><strong id="preview-name">{{ file.name }}</strong> can't be previewed yet.</p>
+    <button type="button" id="report">Report a problem</button>
+    <span id="reported"></span>
+    <script>
+        document.querySelector('#report').addEventListener('click', () => {
+            const problem = prompt('What’s wrong with this preview?');
+            document.querySelector('#reported').textContent = problem === null ? 'No report sent.' : `Reported: ${problem}`;
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,36 @@
+{% extends "layout" %}
+{% block title %}Your cart · Clay &amp; Kiln{% endblock %}
+{% block content %}
+    <h1>Your cart</h1>
+    {% if lines %}
+        <table id="lines">
+            {% for line in lines %}
+                <tr><td>{{ line.quantity }} × {{ line.name }}</td><td>{{ line.amount }}</td></tr>
+            {% endfor %}
+        </table>
+        <p>Total <strong id="total">{{ total }}</strong>{% if has_coupon %} <span id="discount">with 10% off</span>{% endif %}</p>
+        <p><a href="{{ checkout }}" id="to-checkout">Go to checkout</a></p>
+    {% else %}
+        <p id="empty">Your cart is empty.</p>
+    {% endif %}
+    <section id="offer">
+        <p>New here? Take 10% off with <code id="coupon-code">{{ coupon }}</code>
+            <button type="button" id="copy-coupon">Copy coupon</button> <span id="copied" role="status"></span></p>
+        <form method="post" action="/cart/coupon">
+            {{ csrf_field() }}
+            <label>Coupon <input name="coupon" autocomplete="off"></label>
+            <button>Apply coupon</button>
+        </form>
+    </section>
+    <script>
+        document.getElementById('copy-coupon').addEventListener('click', async () => {
+            const copied = document.getElementById('copied');
+            if (!navigator.clipboard) {
+                copied.textContent = 'Copying needs a secure connection';
+                return;
+            }
+            await navigator.clipboard.writeText(document.getElementById('coupon-code').textContent);
+            copied.textContent = 'Copied';
+        });
+    </script>
+{% endblock %}

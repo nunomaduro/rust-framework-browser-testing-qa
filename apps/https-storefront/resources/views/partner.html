@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Trusted Reviews: Clay &amp; Kiln</title>
+</head>
+<body>
+    <h1>Clay &amp; Kiln, reviewed</h1>
+    <p><a href="{{ shop }}/preferences" id="visit-shop">Visit the shop</a></p>
+    <iframe id="rating" src="{{ shop }}/widget" width="400" height="160" title="The shop's rating"></iframe>
+    <form method="post" action="{{ shop }}/api/reviews">
+        <label>Your review <input name="review"></label>
+        <button>Send review</button>
+    </form>
+</body>
+</html>

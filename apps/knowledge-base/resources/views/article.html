@@ -1,0 +1,68 @@
+{% extends "layout" %}
+{% block title %}{{ article.title }} — Lantern Docs{% endblock %}
+{% block content %}
+    <nav class="crumbs" id="crumbs" aria-label="Breadcrumb"><a href="/docs/{{ version }}">Docs</a><span class="between"> / </span><a href="/docs/{{ version }}">v{{ version }}</a><span class="between"> / </span><span>{{ article.label }}</span></nav>
+    <article id="article" data-test="article-{{ article.slug }}">
+        <h1>{{ article.title }}</h1>
+        <p class="meta" id="meta">Applies to v{{ version }} <release-badge channel="{{ channel }}"></release-badge> <button type="button" class="icon" id="print">Print this page</button></p>
+        <div id="body">{{ body }}</div>
+    </article>
+{% endblock %}
+{% block aside %}
+    <aside id="toc" aria-label="On this page">
+        <h2>On this page</h2>
+        <ol>{{ contents }}</ol>
+    </aside>
+{% endblock %}
+{% block scripts %}
+    <script>
+        // The tab of the browser names the section that the reader jumped to.
+        {
+            const title = document.title;
+            const retitle = () => {
+                const heading = location.hash ? document.getElementById(location.hash.slice(1)) : null;
+                document.title = heading?.matches('h2') ? `${heading.textContent} · ${title}` : title;
+            };
+            addEventListener('hashchange', retitle);
+            retitle();
+        }
+
+        customElements.define('release-badge', class extends HTMLElement {
+            connectedCallback() {
+                const channel = this.getAttribute('channel');
+                this.attachShadow({ mode: 'open' }).innerHTML = `<span part="label">${channel === 'stable' ? 'Stable release' : 'Old release'}</span>`;
+            }
+        });
+
+        document.getElementById('print').addEventListener('click', () => document.body.classList.add('printing'));
+
+        for (const tab of document.querySelectorAll('[role=tab]')) {
+            tab.addEventListener('click', () => {
+                for (const other of tab.parentElement.children) {
+                    other.setAttribute('aria-selected', String(other === tab));
+                    document.getElementById(other.getAttribute('aria-controls')).classList.toggle('active', other === tab);
+                }
+            });
+        }
+
+        for (const button of document.querySelectorAll('.accordion > button')) {
+            button.addEventListener('click', () => {
+                button.setAttribute('aria-expanded', String(button.parentElement.classList.toggle('open')));
+            });
+        }
+
+        for (const button of document.querySelectorAll('.copy')) {
+            button.addEventListener('click', () => {
+                const [idle, done] = button.children;
+                idle.hidden = true;
+                done.hidden = false;
+                document.getElementById('toast').classList.add('shown');
+                window.copied = button.parentElement.querySelector('pre').textContent;
+            });
+        }
+
+        document.getElementById('check-status')?.addEventListener('click', () => {
+            setTimeout(() => document.getElementById('status').classList.remove('loading'), 300);
+        });
+    </script>
+{% endblock %}

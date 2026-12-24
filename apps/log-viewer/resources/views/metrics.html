@@ -1,0 +1,27 @@
+{% extends "layout" %}
+{% block title %}{{ name }} metrics{% endblock %}
+{% block head %}
+<style>
+    #metrics { border-collapse: collapse; }
+    #metrics th, #metrics td { min-width: 3.5rem; padding: 2px 6px; border: 1px solid #ddd; text-align: right; }
+    #metrics td[aria-selected=true] { background: #ffe08a; }
+</style>
+{% endblock %}
+{% block content %}
+<h1>{{ name }} metrics</h1>
+<p><output id="pinned">Nothing pinned</output></p>
+<table id="metrics">
+    <thead><tr>{{ head }}</tr></thead>
+    <tbody>{{ body }}</tbody>
+</table>
+<script>
+    document.getElementById('metrics').addEventListener('click', (event) => {
+        const cell = event.target.closest('td');
+        if (!cell) return;
+        document.querySelector('#metrics td[aria-selected]')?.removeAttribute('aria-selected');
+        cell.setAttribute('aria-selected', 'true');
+        document.getElementById('pinned').textContent =
+            `Pinned ${cell.parentElement.dataset.service} at minute ${cell.dataset.minute}: ${cell.textContent} errors`;
+    });
+</script>
+{% endblock %}

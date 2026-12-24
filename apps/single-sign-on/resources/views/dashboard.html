@@ -1,0 +1,48 @@
+{% extends "layout" %}
+{% block title %}Dashboard · Workbench{% endblock %}
+{% block content %}
+    <h1>Dashboard</h1>
+    <section class="card" id="account">
+        <img id="avatar" src="{{ partners.identity }}/avatars/{{ member.id }}.svg" alt="{{ member.name }}" width="48" height="48">
+        <p>Signed in as <strong data-test="member-name">{{ member.name }}</strong> of <span data-test="member-organization">{{ member.organization }}</span></p>
+        <p data-test="member-email">{% if member.email %}{{ member.email }}{% else %}No email shared{% endif %}</p>
+        <form method="post" action="/logout">
+            {{ csrf_field() }}
+            <button>Sign out</button>
+            <button name="everywhere" value="1">Sign out everywhere</button>
+        </form>
+    </section>
+
+    <section class="card" id="plan">
+        <h2>Plan</h2>
+        <p>You're on the <strong data-test="plan">{{ plan }}</strong> plan.</p>
+        {% if plan == "Free" %}
+            <form method="post" action="/billing/checkout">
+                {{ csrf_field() }}
+                <button>Upgrade to Pro</button>
+            </form>
+        {% endif %}
+    </section>
+
+    <section class="card">
+        <h2>Help</h2>
+        <p id="help-state" role="status">Loading help…</p>
+        <button type="button" id="more-help">Show more topics</button>
+        <iframe id="help" title="Acme Help" src="{{ partners.help }}/widget" height="40"></iframe>
+    </section>
+{% endblock %}
+{% block scripts %}
+<script>
+    const help = document.getElementById('help');
+    const helpOrigin = new URL({{ partners.help | tojson }}).origin;
+    // The widget can't size its own frame, so it says how tall it is...
+    window.addEventListener('message', (event) => {
+        if (event.origin !== helpOrigin || event.data?.source !== 'acme-help') return;
+        help.height = event.data.height;
+        document.getElementById('help-state').textContent = `Help is ready with ${event.data.topics} topics.`;
+    });
+    document.getElementById('more-help').addEventListener('click', () => {
+        help.contentWindow.postMessage({ source: 'workbench', show: 'all' }, helpOrigin);
+    });
+</script>
+{% endblock %}

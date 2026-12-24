@@ -1,0 +1,35 @@
+{% extends "layout" %}
+{% block title %}Contact{% endblock %}
+{% block content %}
+    <h1>Contact</h1>
+    <ul id="ways">
+        <li><a href="mailto:support@beacon.test?subject=Help" data-test="email">support@beacon.test</a></li>
+        <li><a href="tel:+351210000000" data-test="phone">+351 21 000 0000</a></li>
+        <li><a href="beacon-desk://open?channel=support" data-test="desk">Open the desk app</a></li>
+    </ul>
+    <p>We've had {{ messages }} messages today.</p>
+    <form method="post" action="/contact">
+        {{ csrf_field() }}
+        <label>Email <input name="email" type="email" value="{{ old('email') }}"></label>
+        {% if error("email") %}<p class="error">{{ error("email") }}</p>{% endif %}
+        <label>Topic
+            <select name="topic">
+                <option value="billing" {{ "selected" if old("topic") == "billing" }}>Billing</option>
+                <option value="outage" {{ "selected" if old("topic") == "outage" }}>An outage</option>
+                <option value="other" {{ "selected" if old("topic") == "other" }}>Something else</option>
+            </select>
+        </label>
+        <label>Message <textarea name="message">{{ old('message') }}</textarea></label>
+        {% if error("message") %}<p class="error">{{ error("message") }}</p>{% endif %}
+        <button>Send the message</button>
+    </form>
+    <form method="post" action="/acknowledge">
+        {{ csrf_field() }}
+        <button>Acknowledge the incident</button>
+    </form>
+    <p>Acknowledged <output id="acknowledged">{{ acknowledged }}</output> times.</p>
+    <p><button type="button" id="copy">Copy the address</button> <output id="copied"></output></p>
+    <script>
+        document.getElementById('copy').addEventListener('click', () => { document.getElementById('copied').textContent = 'Copied support@beacon.test'; });
+    </script>
+{% endblock %}

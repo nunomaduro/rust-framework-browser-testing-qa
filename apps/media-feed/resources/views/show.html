@@ -1,0 +1,44 @@
+{% extends "layout" %}
+{% block title %}{{ post.caption }} · Lumen{% endblock %}
+{% block content %}
+    <article id="post" data-id="{{ post.id }}">
+        <p><a href="/">Back to the feed</a></p>
+        <h1>{{ post.caption }}</h1>
+        <img id="photo" src="/photos/{{ post.photo }}?w=960" alt="{{ post.caption }}" width="960" height="720">
+        <p><feed-avatar user="{{ post.author }}"></feed-avatar> {{ post.author }} <span id="viewers"></span></p>
+        <p>
+            <button id="watch" type="button">Watch live</button>
+            <button id="notify" type="button">Notify me of replies</button>
+            <button id="show-sponsor" type="button">Show sponsor</button>
+            <a id="download" href="/posts/{{ post.id }}/original">Download original</a>
+        </p>
+        <section>
+            <h2>Comments</h2>
+            <p><span id="comments-status" role="status">Loading comments…</span> <button id="stop" type="button">Stop</button></p>
+            <ol id="comments"></ol>
+        </section>
+        <section id="sponsor-slot"></section>
+        <section>
+            <h2>More photos</h2>
+            <div id="related">
+                {% for other in related %}
+                    <a class="tile" href="/posts/{{ other.id }}" data-test="related-{{ other.id }}">
+                        <img loading="lazy" src="/photos/{{ other.photo }}?w=480" alt="" width="480" height="360">
+                        {{ other.caption }}
+                    </a>
+                {% endfor %}
+            </div>
+        </section>
+        <section id="more-by">
+            <h2>More by {{ post.author }}</h2>
+            {% for other in related %}
+                <p><img loading="lazy" src="/photos/{{ other.photo }}?w=640" alt="{{ other.caption }}" width="640" height="480"></p>
+            {% endfor %}
+        </section>
+        <section>
+            <h2>Where it was taken</h2>
+            <iframe id="map" loading="lazy" src="/embeds/map/{{ post.id }}" title="Map" width="640" height="320"></iframe>
+        </section>
+    </article>
+    <script src="/js/post.js"></script>
+{% endblock %}

@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>{{ name }} causes</title>
+    <style>
+        body { font: 14px/1.4 system-ui, sans-serif; margin: {{ "6px 9px" if embedded else "1rem 1.5rem" }}; }
+        iframe { display: block; width: calc(100% - 60px); height: {{ 150 + 170 * (depth - 1) }}px; margin: 4px 0 0 40px; padding: 7px 5px 3px 11px; border: 3px solid #999; }
+        .history { height: 600px; background: repeating-linear-gradient(#fafafa 0 20px, #f0f0f0 20px 40px); }
+    </style>
+</head>
+<body>
+    {% if not embedded %}
+    <nav><a href="/logs">Logs</a> <a href="/incidents">Incidents</a></nav>
+    <h1>{{ name }} causes</h1>
+    <p><output id="root-cause">No root cause marked</output></p>
+    <div class="history"></div>
+    {% endif %}
+    <h2>{{ name }}: {{ title }}</h2>
+    {% if depth > 0 %}
+    <p>Caused by {{ cause }}:</p>
+    <iframe id="cause" title="{{ cause }}" src="/incidents/{{ id + 1 }}/chain?depth={{ depth - 1 }}&amp;embedded=true"></iframe>
+    {% else %}
+    <p id="state">No known cause.</p>
+    <div class="history"></div>
+    <button type="button" id="mark">Mark as root cause</button>
+    {% endif %}
+    <script>
+        document.getElementById('mark')?.addEventListener('click', () => {
+            document.getElementById('state').textContent = 'Marked as the root cause.';
+            window.top.postMessage({ rootCause: {{ name|js }} }, location.origin);
+        });
+        if (window.top === window) {
+            addEventListener('message', (event) => {
+                if (event.origin === location.origin && event.data.rootCause) {
+                    document.getElementById('root-cause').textContent = `Root cause: ${event.data.rootCause}`;
+                }
+            });
+        }
+    </script>
+</body>
+</html>

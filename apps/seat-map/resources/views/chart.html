@@ -1,0 +1,66 @@
+<svg id="chart" xmlns="http://www.w3.org/2000/svg" width="800" height="480" viewBox="0 0 800 480" role="group" aria-labelledby="chart-title" data-zoom="1" data-pan="0,0">
+    <title id="chart-title">Seating chart</title>
+    <desc>The stalls, the circle, the gallery, and two boxes, seen from above with the stage at the top.</desc>
+    <defs>
+        <symbol id="wheelchair-space" viewBox="0 0 24 24">
+            <rect x="1" y="1" width="22" height="22" rx="5"/>
+            <path d="M9 6 v7 h6 l3 5 M9 9 h5" fill="none" stroke="#fff" stroke-width="2"/>
+        </symbol>
+        <circle id="spare-seat" r="14"/>
+    </defs>
+
+    <rect id="floor" class="floor" width="800" height="480"/>
+    <rect id="stage" x="250" y="10" width="300" height="40"/>
+    <text id="stage-label" x="400" y="22" text-anchor="middle" pointer-events="none" style="fill: #fff">Stage</text>
+    <text id="pit" x="400" y="64" text-anchor="middle">Orchestra pit<title>Closed for this performance</title></text>
+
+    <path id="section-stalls" class="section" data-section="stalls" d="M190 70 H610 V230 H190 Z"/>
+    <path id="section-circle" class="section" data-section="circle" d="M210 250 A190 190 0 0 0 590 250 L550 250 A150 150 0 0 1 250 250 Z"/>
+    <path id="section-gallery" class="section" data-section="gallery" d="M150 446 H650 V476 H150 Z"/>
+    <path id="section-box-left" class="section" data-section="boxes" d="M40 70 H70 V200 H130 V230 H40 Z"/>
+    <path id="section-box-right" class="section" data-section="boxes" d="M760 70 H730 V200 H670 V230 H760 Z"/>
+
+    <line id="aisle" class="aisle" x1="60" y1="290" x2="170" y2="440" stroke-width="4"><title>The aisle to the fire exit</title></line>
+    <line id="cross-aisle" class="aisle" x1="190" y1="240" x2="610" y2="240" stroke-width="6"><title>The aisle between the stalls and the circle</title></line>
+    <circle id="mixing-desk" cx="400" cy="345" r="22"><title>Mixing desk</title></circle>
+    <text x="400" y="382" text-anchor="middle" pointer-events="none">Mixing desk</text>
+
+    {% for seat in seats if seat.shape == "circle" or seat.shape == "stage" %}
+    <circle id="seat-{{ seat.id }}" data-test="seat-{{ seat.id }}" class="seat{{ ' taken' if seat.taken }}{{ ' restricted' if seat.restricted }}{{ ' gliding' if seat.shape == 'stage' }}" cx="{{ seat.x }}" cy="{{ seat.y }}" r="{{ 10 if seat.shape == 'stage' else 14 }}" fill="{{ '#9aa0a6' if seat.taken else '#3b8f5a' }}" tabindex="0" role="button" aria-label="Seat {{ seat.id }}" aria-pressed="false"{% if seat.taken %} aria-disabled="true"{% endif %} data-seat="{{ seat.id }}" data-row="{{ seat.row }}" data-section="{{ seat.section }}" data-price="{{ seat.price }}"><title>Seat {{ seat.id }}, {{ seat.section_name }}, £{{ seat.price }}</title></circle>
+    {% if seat.shape == "circle" %}<text class="number" x="{{ seat.x }}" y="{{ seat.y }}" pointer-events="none">{{ seat.number }}</text>{% endif %}
+    {% endfor %}
+
+    {% for box, origin in [("L", 55), ("R", 745)] %}
+    <g id="box-{{ box }}" class="box" transform="translate({{ origin }} 90) rotate(90) scale(0.8)">
+        {% for seat in seats if seat.shape == "box" and seat.row == box %}
+        <circle id="seat-{{ seat.id }}" data-test="seat-{{ seat.id }}" class="seat{{ ' taken' if seat.taken }}" cx="{{ seat.x }}" cy="{{ seat.y }}" r="14" fill="{{ '#9aa0a6' if seat.taken else '#3b8f5a' }}" tabindex="0" role="button" aria-label="Seat {{ seat.id }}" aria-pressed="false"{% if seat.taken %} aria-disabled="true"{% endif %} data-seat="{{ seat.id }}" data-row="{{ seat.row }}" data-section="{{ seat.section }}" data-price="{{ seat.price }}"><title>Seat {{ seat.id }}, {{ seat.section_name }}, £{{ seat.price }}</title></circle>
+        {% endfor %}
+    </g>
+    {% endfor %}
+
+    {% for seat in seats if seat.shape == "space" %}
+    <use id="seat-{{ seat.id }}" data-test="seat-{{ seat.id }}" class="seat{{ ' taken' if seat.taken }}" href="#wheelchair-space" x="{{ seat.x }}" y="{{ seat.y }}" width="24" height="24" fill="{{ '#9aa0a6' if seat.taken else '#3b8f5a' }}" tabindex="0" role="button" aria-label="Wheelchair space {{ seat.id }}" aria-pressed="false"{% if seat.taken %} aria-disabled="true"{% endif %} data-seat="{{ seat.id }}" data-row="{{ seat.row }}" data-section="{{ seat.section }}" data-price="{{ seat.price }}"><title>Wheelchair space {{ seat.id }}, £{{ seat.price }}</title></use>
+    {% endfor %}
+
+    <rect id="pillar" x="420" y="172" width="50" height="40"><title>Pillar</title></rect>
+    <circle id="halo" r="19" opacity="0" pointer-events="none"/>
+
+    {% for row, y in [("A", 117), ("B", 157), ("C", 197)] %}
+    <text id="row-{{ row }}" class="row-label" data-row="{{ row }}" x="182" y="{{ y }}" text-anchor="end">Row {{ row }}</text>
+    {% endfor %}
+    <text id="row-D" class="row-label" data-row="D" x="205" y="264" text-anchor="end">Row D</text>
+
+    <a id="link-stalls" data-test="stalls-link" href="/sections/stalls"><text x="400" y="90" text-anchor="middle">Stalls</text></a>
+    <a id="link-circle" href="/sections/circle"><title>See the view from the circle</title><text x="400" y="296" text-anchor="middle">Circle</text></a>
+    <a id="link-gallery" href="/sections/gallery"><text x="140" y="466" text-anchor="end">Gallery</text></a>
+    <a id="link-boxes" href="/sections/boxes"><text x="85" y="262" text-anchor="middle">Boxes</text></a>
+
+    <foreignObject x="600" y="12" width="150" height="36">
+        <button xmlns="http://www.w3.org/1999/xhtml" type="button" id="best">Best available</button>
+    </foreignObject>
+
+    <rect id="camera-platform" x="330" y="208" width="140" height="18" display="none"/>
+    <text id="sold-out" x="400" y="160" text-anchor="middle" visibility="hidden">Sold out</text>
+    <circle id="ping" cx="400" cy="345" r="0"/>
+    <rect id="standing" x="820" y="70" width="120" height="160"/>
+</svg>

@@ -1,0 +1,30 @@
+{% extends "layout" %}
+{% block title %}Team · Workbench{% endblock %}
+{% block content %}
+    <h1>Team</h1>
+    <p id="loaded" role="status">Loading pictures…</p>
+    <div class="grid" id="people">
+        {% for person in people %}
+            <figure data-test="person-{{ person.number }}">
+                <img src="{{ identity }}/avatars/{{ person.number }}.svg?name={{ person.name | urlencode }}" alt="{{ person.name }}" width="64" height="64">
+                <figcaption>{{ person.name }}</figcaption>
+            </figure>
+        {% endfor %}
+    </div>
+    <p><a id="directory" href="{{ identity }}/directory">Open the whole company directory on Acme ID</a></p>
+{% endblock %}
+{% block scripts %}
+<script>
+    const pictures = [...document.querySelectorAll('#people img')];
+    const count = () => {
+        const loaded = pictures.filter((picture) => picture.complete && picture.naturalWidth > 0).length;
+        const failed = pictures.filter((picture) => picture.complete && picture.naturalWidth === 0).length;
+        document.getElementById('loaded').textContent = `${loaded} of ${pictures.length} pictures loaded` + (failed ? `, ${failed} failed` : '');
+    };
+    for (const picture of pictures) {
+        picture.addEventListener('load', count);
+        picture.addEventListener('error', count);
+    }
+    count();
+</script>
+{% endblock %}

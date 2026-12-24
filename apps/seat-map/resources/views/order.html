@@ -1,0 +1,11 @@
+{% extends "layout" %}
+{% block title %}Order {{ order.id }} · Orpheum Theatre{% endblock %}
+{% block content %}
+    <main style="display: block">
+        <h1>Thank you, {{ order.name }}</h1>
+        <p id="reserved">Your seats: {{ order.seats|join(", ") }}</p>
+        <p id="paid">Total: £{{ order.total }}</p>
+        <p>We sent the tickets to {{ order.email }}.</p>
+        <a href="/">Back to the seating chart</a>
+    </main>
+{% endblock %}

@@ -1,0 +1,40 @@
+{% extends "layout" %}
+{% block content %}
+    <div id="toolbar" role="toolbar" aria-label="Sheet">
+        <button type="button" id="undo" disabled>Undo</button>
+        <button type="button" id="redo" disabled>Redo</button>
+        <button type="button" id="add-row">Add row</button>
+        <button type="button" id="remove-rows">Remove rows</button>
+        <button type="button" id="save">Save now</button>
+        <button type="button" id="help">Keyboard help</button>
+        <label><input type="checkbox" id="autosave" name="autosave" checked> Autosave</label>
+        <span id="save-state" role="status">All changes saved</span>
+    </div>
+    <div id="bar">
+        <label>Cell <input name="cell" id="name-box" autocomplete="off" spellcheck="false"></label>
+        <label>Formula <input name="formula" id="formula" autocomplete="off" spellcheck="false"></label>
+    </div>
+    <div id="sheet">
+        <table id="grid" role="grid" aria-label="Budget"></table>
+        <div id="fill-handle" data-test="fill-handle" title="Drag to fill down" hidden></div>
+        <input id="editor" name="editor" aria-label="Cell editor" autocomplete="off" spellcheck="false" hidden>
+        <ul id="suggestions" role="listbox" aria-label="Categories" hidden></ul>
+        <div id="note" role="tooltip" hidden></div>
+    </div>
+    <div id="menu" role="menu" aria-label="Cell" hidden>
+        <button type="button" role="menuitem" data-action="above">Insert row above</button>
+        <button type="button" role="menuitem" data-action="below">Insert row below</button>
+        <button type="button" role="menuitem" data-action="delete">Delete row</button>
+        <button type="button" role="menuitem" data-action="cut">Cut</button>
+        <button type="button" role="menuitem" data-action="copy">Copy</button>
+        <button type="button" role="menuitem" data-action="paste">Paste</button>
+        <button type="button" role="menuitem" data-action="note">Edit note</button>
+    </div>
+    <div id="footer">
+        <span id="status" role="status"><span id="selection"></span> · <span id="sum"></span> · <span id="count"></span></span>
+        <label>Monthly limit <input name="limit" id="limit" inputmode="numeric" autocomplete="off"></label>
+        <span id="over"></span>
+    </div>
+    <script>window.saved = {{ sheet|js }};</script>
+    <script src="/ledger.js"></script>
+{% endblock %}

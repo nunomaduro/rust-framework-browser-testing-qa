@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>{% block title %}Error{% endblock %} - Beacon</title>
+</head>
+<body>
+    {# An unknown address has no session, so this layout reads none. #}
+    <nav><a href="/">Status</a> <a href="/contact">Contact</a></nav>
+    {% block content %}{% endblock %}
+</body>
+</html>

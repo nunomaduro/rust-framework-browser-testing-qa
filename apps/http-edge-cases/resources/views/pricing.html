@@ -1,0 +1,21 @@
+{% extends "layout" %}
+{% block title %}Pricing{% endblock %}
+{% block content %}
+    <h1>Pricing</h1>
+    <p>The {{ kind }} price list, built <output id="served">{{ served }}</output> times.</p>
+    <table>
+        <tr><th>Free</th><td>3 requests a minute</td></tr>
+        <tr><th>Team</th><td>$49 a month</td></tr>
+    </table>
+    <label>Requests a month <input id="volume" name="volume" type="number" value="1000"></label>
+    <p>Estimate: <output id="estimate">$0</output></p>
+    <p><a href="/pricing">Current</a> <a href="/pricing/live">Live</a> <a href="/pricing/archive">Archived</a></p>
+    <script>
+        // What the page worked out, which only a page restored from memory still has...
+        window.estimates = 0;
+        document.getElementById('volume').addEventListener('input', (event) => {
+            window.estimates += 1;
+            document.getElementById('estimate').textContent = `$${Math.ceil(Number(event.target.value) / 1000) * 2}`;
+        });
+    </script>
+{% endblock %}

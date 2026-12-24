@@ -17,6 +17,10 @@ if [ ! -d "$HOME/.agent-browser/browsers/chrome-headless-shell" ]; then
   npx --yes @puppeteer/browsers@3.3.3 install chrome-headless-shell@159.0.8154.112 --path ~/.agent-browser/browsers
 fi
 
+# The framework's own driver looks for Chrome in ~/.laravel/browsers.
+mkdir -p ~/.laravel
+[ -e ~/.laravel/browsers ] || ln -s ~/.agent-browser/browsers ~/.laravel/browsers
+
 # Fetch the framework once, so the first test run in each application only compiles.
 for manifest in apps/*/Cargo.toml benchmarks/browser/rust-app/Cargo.toml; do
   [ -f "$manifest" ] && cargo fetch --manifest-path "$manifest" || true

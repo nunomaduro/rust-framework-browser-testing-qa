@@ -1,0 +1,45 @@
+{% extends "layout" %}
+{% block content %}
+    <h1>Workbench</h1>
+    {% if member %}
+        <p id="who">You're signed in as {{ member.name }}.</p>
+        <a href="/dashboard" data-test="open-dashboard">Open your dashboard</a>
+    {% else %}
+        <p id="who">Plan your team's work. Sign in with the Acme ID your company gave you.</p>
+        <a class="button" href="/login" data-test="sign-in">Sign in with Acme ID</a>
+        <button type="button" id="popup">Sign in with a popup</button>
+        <p id="popup-state" role="status"></p>
+        <details>
+            <summary>Other ways to sign in</summary>
+            <ul>
+                <li><a href="/login?via=form" data-test="sign-in-form">Sign in with a posted answer</a></li>
+                <li><a href="/login?via=protected-form" data-test="sign-in-protected">Sign in with a posted answer, checked for forgery</a></li>
+                <li><a href="/login?via=relay" data-test="sign-in-relay">Sign in with a relayed answer</a></li>
+            </ul>
+        </details>
+    {% endif %}
+{% endblock %}
+{% block scripts %}
+<script>
+    const identity = new URL({{ identity | tojson }}).origin;
+    const state = document.getElementById('popup-state');
+    document.getElementById('popup')?.addEventListener('click', () => {
+        window.open('/login?via=popup', 'acme-sign-in', 'popup,width=480,height=640');
+        state.textContent = 'Waiting for the Acme ID window…';
+    });
+    // Only Acme ID's own page may answer, whatever else has a handle on this window...
+    window.addEventListener('message', async (event) => {
+        if (event.origin !== identity || event.data?.source !== 'acme-id') return;
+        state.textContent = 'Signing you in…';
+        const { code, state: answered, error } = event.data;
+        const response = await fetch('/auth/popup', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content },
+            body: JSON.stringify({ code, state: answered, error }),
+        });
+        const result = await response.json();
+        if (result.redirect) location.assign(result.redirect);
+        else state.textContent = result.problem;
+    });
+</script>
+{% endblock %}

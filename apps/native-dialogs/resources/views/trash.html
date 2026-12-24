@@ -1,0 +1,50 @@
+{% extends "layout" %}
+{% block title %}Trash{% endblock %}
+{% block content %}
+    <main>
+        <h1>Trash</h1>
+        {% if files %}
+            <ul id="trash">
+                {% for file in files %}
+                    <li data-test="trashed-{{ file.id }}">
+                        <span class="label">{{ file.name }}</span>
+                        <form method="post" action="/trash/{{ file.id }}/restore">
+                            {{ csrf_field() }}
+                            <button>Restore</button>
+                        </form>
+                        <form method="post" action="/trash/{{ file.id }}/delete" data-name="{{ file.name }}" onsubmit="return confirm(`Delete “${this.dataset.name}” forever?`)">
+                            {{ csrf_field() }}
+                            <button>Delete forever</button>
+                        </form>
+                    </li>
+                {% endfor %}
+            </ul>
+            <button type="button" id="empty-trash" data-count="{{ files|length }}">Empty trash</button>
+        {% endif %}
+        <p id="trash-state">{% if files %}{% else %}The trash is empty.{% endif %}</p>
+    </main>
+{% endblock %}
+{% block scripts %}
+    <script>
+        // One handler asks twice, and tells how it ended.
+        $('#empty-trash')?.addEventListener('click', async ({ currentTarget }) => {
+            const count = currentTarget.dataset.count;
+            if (!confirm('Empty the trash?')) return;
+
+            const typed = prompt(`Everything in the trash will be deleted forever.\nType ${count} to delete ${count === '1' ? 'the item' : `all ${count} items`}.`);
+            if (typed === null) return;
+            if (typed.trim() !== count) {
+                alert(`“${typed}” isn’t ${count}.`);
+                $('#trash-state').textContent = 'Nothing was deleted.';
+
+                return;
+            }
+
+            const { deleted } = await send('DELETE', '/trash');
+            alert(`Deleted ${deleted} forever.`);
+            $('#trash').remove();
+            currentTarget.remove();
+            $('#trash-state').textContent = 'The trash is empty.';
+        });
+    </script>
+{% endblock %}

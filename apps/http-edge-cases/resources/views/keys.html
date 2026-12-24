@@ -1,0 +1,20 @@
+{% extends "layout" %}
+{% block title %}API keys{% endblock %}
+{% block content %}
+    <h1>API keys</h1>
+    <p>Live key: <code id="key">{{ key }}</code></p>
+    <form method="post" action="/keys">
+        {{ csrf_field() }}
+        <input type="hidden" name="code" value="{{ code }}">
+        <button>Rotate the key</button>
+    </form>
+    <button type="button" id="sign-out">Sign out everywhere</button>
+    <output id="signed-out"></output>
+    <script>
+        document.getElementById('sign-out').addEventListener('click', async () => {
+            const token = document.querySelector('[name=_token]').value;
+            const response = await fetch('/session/end', { method: 'POST', headers: { 'X-CSRF-TOKEN': token } });
+            document.getElementById('signed-out').textContent = response.status === 204 ? 'Signed out.' : `Failed with ${response.status}.`;
+        });
+    </script>
+{% endblock %}

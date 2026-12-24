@@ -1,0 +1,48 @@
+{% extends "layout" %}
+{% block title %}Explore · Lumen{% endblock %}
+{% block content %}
+    <section id="hero" style="background-image: url('/photos/hero.svg?w=1280')"><h1>Explore</h1></section>
+    <section id="featured" data-slides='{{ featured|tojson }}'>
+        <h2>Featured</h2>
+        <img class="slide" src="/photos/{{ featured[0] }}?w=640" alt="Featured photo" width="320" height="240">
+    </section>
+    <p><button id="open-collections" type="button" aria-expanded="false">Collections</button></p>
+    <div id="collections" hidden>
+        {% for post in collections %}
+            <img loading="lazy" src="/photos/{{ post.photo }}?w=200" alt="{{ post.caption }}" width="200" height="150">
+        {% endfor %}
+    </div>
+    <div id="grid">
+        {% for post in posts %}
+            <a class="tile" href="/posts/{{ post.id }}" data-test="tile-{{ post.id }}">
+                <picture>
+                    <source media="(min-width: 900px)" srcset="{% if post.photo %}/photos/{{ post.photo }}?w=480{% endif %}">
+                    <img id="photo-{{ post.id }}" loading="lazy" src="{% if post.photo %}/photos/{{ post.photo }}?w=240{% endif %}" alt="{{ post.caption }}" width="480" height="360">
+                </picture>
+            </a>
+        {% endfor %}
+    </div>
+    <h2>Photos near you</h2>
+    <iframe id="map" src="/embeds/map/1" title="Map" width="640" height="320"></iframe>
+    <script>
+        document.querySelector('#open-collections').addEventListener('click', (event) => {
+            const collections = document.querySelector('#collections');
+            collections.hidden = !collections.hidden;
+            event.target.setAttribute('aria-expanded', String(!collections.hidden));
+        });
+
+        // The slideshow swaps in a new element each second, which starts to load as it goes in...
+        const featured = document.querySelector('#featured');
+        const slides = JSON.parse(featured.dataset.slides);
+        let shown = 0;
+        setInterval(() => {
+            shown = (shown + 1) % slides.length;
+            const slide = new Image(320, 240);
+            slide.className = 'slide';
+            slide.alt = 'Featured photo';
+            slide.src = `/photos/${slides[shown]}?w=640`;
+            featured.querySelector('.slide').replaceWith(slide);
+            featured.dataset.shown = String(Number(featured.dataset.shown ?? 0) + 1);
+        }, 1000);
+    </script>
+{% endblock %}

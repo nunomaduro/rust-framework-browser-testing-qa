@@ -1,0 +1,26 @@
+{% extends "layout" %}
+{% block content %}
+    <h1>Hand-thrown pottery</h1>
+    <p><button type="button" id="check-stock">Check stock</button> <span id="stock-summary"></span></p>
+    <div class="grid" id="products">
+        {% for product in products %}
+            <article data-test="product-{{ product.id }}">
+                <a href="{{ route('shop::product', product.id) }}"><img src="/images/{{ product.id }}.svg" alt="{{ product.name }}" width="120" height="90"></a>
+                <h2>{{ product.name }}</h2>
+                <p>{{ product.shown_price }} <span class="stock" data-product="{{ product.id }}"></span></p>
+            </article>
+        {% endfor %}
+    </div>
+    <script>
+        document.getElementById('check-stock').addEventListener('click', async () => {
+            const badges = [...document.querySelectorAll('.stock')];
+            const counts = await Promise.all(badges.map(async (badge) => {
+                const answer = await (await fetch('/stock/' + badge.dataset.product)).json();
+                badge.textContent = answer.stock ? answer.stock + ' left' : 'Sold out';
+                badge.classList.add('known');
+                return answer.stock;
+            }));
+            document.getElementById('stock-summary').textContent = counts.reduce((sum, count) => sum + count, 0) + ' pieces in the warehouse';
+        });
+    </script>
+{% endblock %}

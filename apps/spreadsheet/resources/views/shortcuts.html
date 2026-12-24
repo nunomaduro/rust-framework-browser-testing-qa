@@ -1,0 +1,23 @@
+{% extends "layout" %}
+{% block title %}Shortcuts · Ledger{% endblock %}
+{% block content %}
+    <h1>Keyboard shortcuts</h1>
+    <table id="shortcuts">
+        <thead><tr><th>Keys</th><th>What they do</th></tr></thead>
+        <tbody>
+            <tr><td><kbd>F2</kbd>, or any character</td><td>Edit the cell</td></tr>
+            <tr><td><kbd>Enter</kbd>, <kbd>Tab</kbd></td><td>Save the cell and move down, or right</td></tr>
+            <tr><td><kbd>Escape</kbd></td><td>Leave the cell as it was</td></tr>
+            <tr><td><kbd>Shift</kbd> + arrows, <kbd>Shift</kbd> + click</td><td>Select a range</td></tr>
+            <tr><td><kbd>Ctrl</kbd> + click</td><td>Add a cell to the selection, or take it out</td></tr>
+            <tr><td><kbd>Shift</kbd> + <kbd>Space</kbd>, <kbd>Ctrl</kbd> + <kbd>Space</kbd></td><td>Select the row, or the column</td></tr>
+            <tr><td><kbd>Ctrl</kbd> + <kbd>+</kbd>, <kbd>Ctrl</kbd> + <kbd>-</kbd></td><td>Insert a row, or delete the selected rows</td></tr>
+            <tr><td><kbd>Ctrl</kbd> + <kbd>Z</kbd>, <kbd>Ctrl</kbd> + <kbd>Y</kbd></td><td>Undo, redo</td></tr>
+            <tr><td><kbd>Ctrl</kbd> + <kbd>S</kbd></td><td>Save now</td></tr>
+            <tr><td><kbd>Shift</kbd> + <kbd>F2</kbd></td><td>Write a note on the cell</td></tr>
+            <tr><td><kbd>Alt</kbd> + <kbd>↓</kbd></td><td>Pick a category from the list</td></tr>
+            <tr><td><kbd>F1</kbd></td><td>Open this page</td></tr>
+        </tbody>
+    </table>
+    <p><a href="/" id="back">Back to the budget</a></p>
+{% endblock %}

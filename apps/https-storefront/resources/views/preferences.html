@@ -1,0 +1,24 @@
+{% extends "layout" %}
+{% block title %}Preferences · Clay &amp; Kiln{% endblock %}
+{% block content %}
+    <h1>Preferences</h1>
+    <p>Prices show in <strong id="shown-currency">{{ currency }}</strong>. This page's script reads <code id="script-currency"></code>.</p>
+    <form method="post" action="/preferences">
+        {{ csrf_field() }}
+        <label>Currency
+            <select name="currency">
+                {% for code in ["EUR", "USD", "GBP"] %}<option{% if code == currency %} selected{% endif %}>{{ code }}</option>{% endfor %}
+            </select>
+        </label>
+        <label><input type="checkbox" name="newsletter" value="weekly"> Send me the weekly newsletter</label>
+        <button>Save preferences</button>
+    </form>
+    <h2>What your browser sent</h2>
+    <ul id="carried">
+        {% for cookie in carried %}<li data-cookie="{{ cookie[0] }}">{{ cookie[0] }}={{ cookie[1] }}</li>{% endfor %}
+    </ul>
+    <script>
+        const currency = document.cookie.split('; ').find((pair) => pair.startsWith('currency='));
+        document.getElementById('script-currency').textContent = currency ? decodeURIComponent(currency.split('=')[1]) : 'nothing';
+    </script>
+{% endblock %}

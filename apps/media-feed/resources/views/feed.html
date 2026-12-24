@@ -1,0 +1,31 @@
+{% extends "layout" %}
+{% block content %}
+    <section id="stories" aria-label="Stories">
+        {% for story in stories %}
+            <a class="story" href="/posts/{{ story.id }}" data-test="story-{{ story.id }}">
+                <img data-src="/photos/{{ story.photo }}?w=160" alt="" width="72" height="72">
+                {{ story.author }} {{ story.id }}
+            </a>
+        {% endfor %}
+    </section>
+    <aside id="trending" data-loads="0"><strong>Trending</strong><ul></ul></aside>
+    <p><button id="refresh" type="button">Refresh</button> <span id="feed-status" role="status"></span></p>
+    <button id="fresh" type="button" hidden></button>
+    <div id="posts" data-next="{% if next %}{{ next }}{% endif %}" data-newest="{{ newest }}" data-poll="{{ settings.poll_every_ms }}">
+        {% include "posts" %}
+    </div>
+    <div id="more">
+        <button id="load-more" type="button">Load more</button>
+        <button id="cancel" type="button" hidden>Cancel</button>
+        <label><input type="checkbox" id="auto" {% if settings.loads_on_scroll %}checked{% endif %}> Load photos as I scroll</label>
+    </div>
+    <div id="sentinel"></div>
+    <dialog id="lightbox" data-state="closed" aria-label="Photo">
+        <p><button id="close-lightbox" type="button">Close</button> <button id="hd" type="button">View in HD</button> <button id="make-card" type="button">Make a share card</button></p>
+        <img id="lightbox-image" alt="" width="800" height="600">
+        <p id="lightbox-caption"></p>
+        <ul id="lightbox-comments"></ul>
+        <img id="share-card" alt="Share card" width="200" height="150" hidden>
+    </dialog>
+    <script src="/js/feed.js"></script>
+{% endblock %}

@@ -1,0 +1,74 @@
+{% extends "layout" %}
+{% block title %}Beacon status{% endblock %}
+{% block content %}
+    <h1>Beacon status</h1>
+    <table id="components">
+        <thead><tr><th>Component</th><th>State</th></tr></thead>
+        <tbody>
+        {% for component in components %}
+            <tr><td>{{ component.name }}</td><td>{{ component.state }}</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+
+    <p>Figures refreshed <output id="refreshes">0</output> times. Pings answered: <output id="pings">0</output>.
+        Acknowledged <output id="acknowledged">{{ acknowledged }}</output> times.</p>
+    <p class="actions">
+        <button type="button" id="refresh">Refresh figures</button>
+        <button type="button" id="ping-quietly">Ping in the background</button>
+        <button type="button" id="reset-quietly">Reset in the background</button>
+        <button type="button" id="build">Build the live report</button>
+        <a href="/ping" data-test="ping">Ping the API</a>
+        <a href="/ping/reset" data-test="reset">Reset the probes</a>
+        <a href="javascript:void(document.body.dataset.printed = 'yes')" data-test="print">Print this page</a>
+        <a href="/reports/uptime?wait=2000" data-test="impatient" data-give-up="50">Uptime report, if it's quick</a>
+        <a href="/reports/uptime?wait=3000">Uptime report</a>
+        <a href="/reports/live">Live report</a>
+        <a href="/reports/stuck">Report by region</a>
+        <a href="/status.csv" data-test="export">Export as CSV</a>
+        <a href="/legal/terms" download="terms.html" data-test="save-terms">Save the terms</a>
+        <a href="#incidents" data-test="jump">Jump to past incidents</a>
+        <a href="/" data-test="here">Reload the status</a>
+        {% if upstream %}<a href="{{ upstream }}" data-test="upstream">EU region health check</a>{% endif %}
+    </p>
+    <form method="post" action="/acknowledge">
+        {{ csrf_field() }}
+        <button data-test="acknowledge">Acknowledge the incident</button>
+    </form>
+    <form method="post" action="/acknowledge/reset">
+        {{ csrf_field() }}
+        <input name="note" value="seen">
+        <button data-test="dismiss">Dismiss the banner</button>
+    </form>
+    <form method="get" action="/reports/print" target="_blank">
+        <button data-test="printable">Open the printable report</button>
+    </form>
+
+    <h2 id="incidents">Past incidents</h2>
+    <p>9 February: webhooks were delayed for 37 minutes.</p>
+
+    <script>
+        const count = (id) => { const output = document.getElementById(id); output.textContent = Number(output.textContent) + 1; };
+        document.getElementById('refresh').addEventListener('click', () => count('refreshes'));
+        document.getElementById('ping-quietly').addEventListener('click', async () => {
+            const response = await fetch('/ping');
+            if (response.status === 204) count('pings');
+        });
+        document.getElementById('reset-quietly').addEventListener('click', async () => {
+            const response = await fetch('/ping/reset');
+            if (response.status === 205) count('pings');
+        });
+        // The report opens once the server says it can build one...
+        document.getElementById('build').addEventListener('click', async () => {
+            await fetch('/api/v1/slow?ms=300');
+            location.assign('/reports/live');
+        });
+        // A visitor who doesn't want to wait: the link gives up when the report is slow...
+        for (const link of document.querySelectorAll('[data-give-up]')) {
+            link.addEventListener('click', () => setTimeout(() => {
+                window.stop();
+                document.body.dataset.gaveUp = 'yes';
+            }, Number(link.dataset.giveUp)));
+        }
+    </script>
+{% endblock %}

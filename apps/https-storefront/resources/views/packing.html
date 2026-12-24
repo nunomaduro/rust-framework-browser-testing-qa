@@ -1,0 +1,34 @@
+{% extends "layout" %}
+{% block title %}Packing order {{ order.id }} · Clay &amp; Kiln{% endblock %}
+{% block content %}
+    <h1>Packing order {{ order.id }}</h1>
+    <ol id="steps"></ol>
+    <p id="state" role="status">Waiting for the warehouse</p>
+    <script>
+        (async () => {
+            const steps = document.getElementById('steps');
+            const state = document.getElementById('state');
+            const started = performance.now();
+            const response = await fetch(location.pathname + '/feed');
+            const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+            let pending = '';
+            let chunks = 0;
+            for (;;) {
+                const { value, done } = await reader.read();
+                if (done) break;
+                chunks += 1;
+                pending += value;
+                const lines = pending.split('\n');
+                pending = lines.pop();
+                for (const line of lines) {
+                    steps.insertAdjacentHTML('beforeend', '<li></li>');
+                    steps.lastElementChild.textContent = line;
+                    state.textContent = 'Packing';
+                }
+            }
+            steps.dataset.chunks = chunks;
+            steps.dataset.took = Math.round(performance.now() - started);
+            state.textContent = 'Packed and gone';
+        })();
+    </script>
+{% endblock %}

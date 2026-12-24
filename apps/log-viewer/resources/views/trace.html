@@ -1,0 +1,25 @@
+{% extends "layout" %}
+{% block title %}{{ name }} trace{% endblock %}
+{% block head %}
+<style>
+    #trace { max-height: 30rem; overflow: auto; border: 1px solid #ccc; padding: .5rem; }
+    #trace.wrapped { white-space: pre-wrap; }
+</style>
+{% endblock %}
+{% block content %}
+<h1>{{ name }} trace</h1>
+<p>
+    <output id="frames">{{ frames }} frames</output>
+    <a id="excerpt" download="{{ name }}-excerpt.txt" href="{{ excerpt }}">Download excerpt</a>
+    <button type="button" id="wrap" aria-pressed="false">Wrap lines</button>
+</p>
+<pre id="trace">{{ trace }}</pre>
+<script>
+    // The parser splits a long text into nodes of 65,536 characters, and copying a selection is simpler from one.
+    document.getElementById('trace').normalize();
+    document.getElementById('wrap').addEventListener('click', (event) => {
+        const wrapped = document.getElementById('trace').classList.toggle('wrapped');
+        event.target.setAttribute('aria-pressed', String(wrapped));
+    });
+</script>
+{% endblock %}

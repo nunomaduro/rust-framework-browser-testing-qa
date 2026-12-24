@@ -1,0 +1,14 @@
+{% extends "layout" %}
+{% block title %}Wholesale · Clay &amp; Kiln{% endblock %}
+{% block content %}
+    <h1>Wholesale quotes</h1>
+    {% if lines %}
+        <p id="quote">A quote for {{ lines }} lines and {{ pieces }} pieces is on its way.</p>
+        <p>We read <span id="size">{{ size }}</span> bytes, SHA-256 <code id="checksum">{{ checksum }}</code>.</p>
+    {% endif %}
+    <form method="post" action="/wholesale">
+        {{ csrf_field() }}
+        <label>Your list, one <code>product,quantity</code> a line <textarea name="lines" rows="6" cols="60"></textarea></label>
+        <button>Ask for a quote</button>
+    </form>
+{% endblock %}

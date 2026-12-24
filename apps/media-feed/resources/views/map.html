@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Map</title>
+    <style>body { margin: 0; font-family: system-ui, sans-serif; } img { display: block; width: 100%; height: 220px; object-fit: cover; }</style>
+</head>
+<body>
+    <img id="tile" src="/photos/map-{{ id }}.svg?w=640" alt="Map of the place" width="640" height="220">
+    <p><button id="directions" type="button">Directions</button> <span id="route"></span></p>
+    <script>
+        document.querySelector('#directions').addEventListener('click', async () => {
+            const response = await fetch('/embeds/map/{{ id }}/directions');
+            const { minutes } = await response.json();
+            document.querySelector('#route').textContent = `${minutes} min walk`;
+        });
+    </script>
+</body>
+</html>

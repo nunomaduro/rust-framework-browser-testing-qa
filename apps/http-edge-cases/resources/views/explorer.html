@@ -1,0 +1,26 @@
+{% extends "layout" %}
+{% block title %}API explorer{% endblock %}
+{% block content %}
+    <h1>API explorer</h1>
+    <ul id="documents">
+        <li><a href="/api/v1/status.json">Status as JSON</a></li>
+        <li><a href="/api/v1/status.txt">Status as text</a></li>
+        <li><a href="/api/v1/incidents.csv">Incidents as CSV</a></li>
+        <li><a href="/api/v1/status.xml">Status as XML</a></li>
+        <li><a href="/changelog.rss">Changelog feed</a></li>
+        <li><a href="/logo.svg">Logo as SVG</a></li>
+        <li><a href="/logo.png">Logo as PNG</a></li>
+        <li><a href="/embed/badge.xhtml">Badge</a></li>
+        <li><a href="/api/v1/empty">Empty answer</a></li>
+        <li><a href="/api/v1/events.json">Audit log</a></li>
+    </ul>
+    <p><button type="button" id="try">Try the quota endpoint</button></p>
+    <pre id="answer"></pre>
+    <script>
+        document.getElementById('try').addEventListener('click', async () => {
+            const response = await fetch('/api/v1/quota', { headers: { Accept: 'application/json' } });
+            const retry = response.headers.get('Retry-After');
+            document.getElementById('answer').textContent = `${response.status} ${JSON.stringify(await response.json())}` + (retry === null ? '' : ` retry after ${retry}s`);
+        });
+    </script>
+{% endblock %}

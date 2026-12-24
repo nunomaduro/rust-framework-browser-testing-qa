@@ -1,0 +1,18 @@
+{% extends "layout" %}
+{% block title %}{{ name }} attachments{% endblock %}
+{% block content %}
+<h1>{{ name }} attachments</h1>
+<form method="post" action="/incidents/{{ id }}/attachments" enctype="multipart/form-data">
+    {{ csrf_field() }}
+    <label for="files">Files</label>
+    <input type="file" id="files" name="files[]" multiple>
+    <button type="submit">Attach</button>
+    {% if error("files") %}<p class="error">{{ error("files") }}</p>{% endif %}
+</form>
+<output id="count">{{ files|length }} attached</output>
+<ul id="attached">
+    {% for file in files %}
+    <li data-name="{{ file.name }}">{{ file.name }}, {{ file.size }} bytes, checksum {{ file.checksum }}</li>
+    {% endfor %}
+</ul>
+{% endblock %}

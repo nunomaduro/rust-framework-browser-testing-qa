@@ -1,0 +1,91 @@
+<p class="lead">
+    Lantern evaluates feature flags on your own servers, so a flag check never waits on the
+    network.<sup id="fnref-latency"><a href="#fn-latency" data-test="footnote-latency">1</a></sup>
+    This guide takes about five minutes.
+</p>
+
+<h2 id="requirements">Requirements</h2>
+<ul id="requirement-list" class="two-columns">
+    <li>Node 20 or newer<sup id="fnref-node"><a href="#fn-node" data-test="footnote-node">2</a></sup></li>
+    <li>A Lantern account</li>
+    <li>An API key with the <code>flags:read</code> scope</li>
+    <li>Outbound HTTPS to <code>api.lantern.example</code></li>
+</ul>
+<p id="test-key-line">
+    Your test key is <span class="secret" id="test-key">lnt_test_81c2</span>. Hover over it to read it.
+</p>
+
+<h2 id="step-1">Step 1. Install</h2>
+<ol id="steps">
+    <li>Install the CLI</li>
+    <li>Sign in</li>
+    <li>Link your project</li>
+</ol>
+<div class="tabs" id="os">
+    <div role="tablist" aria-label="Operating system">
+        <button role="tab" id="tab-macos" aria-controls="os-macos" aria-selected="true">macOS</button>
+        <button role="tab" id="tab-linux" aria-controls="os-linux" aria-selected="false">Linux</button>
+        <button role="tab" id="tab-windows" aria-controls="os-windows" aria-selected="false">Windows</button>
+    </div>
+    <div role="tabpanel" id="os-macos" class="active"><pre>brew install lantern</pre></div>
+    <div role="tabpanel" id="os-linux"><pre>curl -fsSL https://get.lantern.example | sh</pre></div>
+    <div role="tabpanel" id="os-windows"><pre>winget install Lantern.CLI</pre></div>
+</div>
+
+<h2 id="step-2">Step 2. Configure</h2>
+<p>Create <code>lantern.toml</code> next to your <code>package.json</code>:</p>
+<figure class="code" id="config">
+    <figcaption>lantern.toml</figcaption>
+    <button type="button" class="copy" data-test="copy-config"><span class="idle">Copy</span><span class="done" hidden>Copied!</span></button>
+    <pre id="config-code"><code>[project]
+name	= "checkout"
+key	= "lnt_live_4f9a"
+
+[flags]
+new-checkout	= { rollout = 25 }
+dark-mode	= { rollout = 100 }
+
+[cache]
+directory	= ".lantern"
+ttl	= "30s"
+
+[log]
+level	= "warn"
+# end of lantern.toml</code></pre>
+</figure>
+<p class="toast" id="toast" role="status">Copied to clipboard</p>
+
+<h2 id="step-3">Step 3. Add the snippet</h2>
+<p>Paste this before <code>&lt;/body&gt;</code>:</p>
+<pre id="snippet"><code>&lt;script src=&quot;https://cdn.lantern.example/v2.js&quot; data-key=&quot;lnt_live_4f9a&quot;&gt;&lt;/script&gt;
+&lt;script&gt;
+	if (lantern.isOn(&#39;new-checkout&#39;) &amp;&amp; cart.total &gt; 50) {
+		showNewCheckout();
+	}
+&lt;/script&gt;</code></pre>
+
+<h2 id="troubleshooting">Troubleshooting</h2>
+<details id="trouble-proxy">
+    <summary>The CLI can't reach the API</summary>
+    <p>Set <code>HTTPS_PROXY</code>, then run <code>lantern doctor</code>.</p>
+</details>
+<details id="trouble-key" open>
+    <summary>My key is rejected</summary>
+    A key is shown once. Create a new one under Settings.
+</details>
+<div class="accordion" id="advanced">
+    <button type="button" aria-expanded="false" aria-controls="advanced-panel">Advanced options</button>
+    <div class="panel" id="advanced-panel">
+        <p>Pass <code>--region eu</code> to keep evaluation data in Frankfurt.</p>
+    </div>
+</div>
+<div class="answer" id="answer-offline" hidden="until-found">
+    Offline, Lantern serves the last rules it saved to disk.
+</div>
+
+<section id="footnotes" aria-label="Footnotes">
+    <ol>
+        <li id="fn-latency">The median check takes 40&nbsp;µs on a 2024 laptop. <a href="#fnref-latency" aria-label="Back to the text" data-test="back-latency">↩</a></li>
+        <li id="fn-node">Node 18 works until April 2027. <a href="#fnref-node" aria-label="Back to the text" data-test="back-node">↩</a></li>
+    </ol>
+</section>

@@ -1,0 +1,25 @@
+{% for file in files %}
+    <tr data-test="file-{{ file.id }}" data-id="{{ file.id }}" data-name="{{ file.name }}" data-size="{{ file.size }}" data-kind="{% if file.folder %}Folder{% else %}File{% endif %}" data-modified="{{ file.modified }}" data-access="{{ file.access }}" data-people='{{ file.people|tojson }}' tabindex="0">
+        <td><input type="checkbox" name="selected" value="{{ file.id }}" aria-label="Select {{ file.name }}"></td>
+        <td class="name">{% if file.folder %}📁{% else %}📄{% endif %} <span class="label">{{ file.name }}</span>{% if file.starred %} <span class="star" title="Starred">★</span>{% endif %}</td>
+        <td class="size">{% if file.folder %}—{% else %}{{ file.size }} KB{% endif %}</td>
+        <td class="location">{{ file.location }}</td>
+        <td class="shared">{% if file.people %}{{ file.people|length }} with access{% else %}Only you{% endif %}</td>
+        <td class="actions">
+            <button type="button" class="share" data-action="share" aria-label="Share {{ file.name }}">Share</button>
+            <button type="button" class="more" popovertarget="menu-{{ file.id }}" style="anchor-name: --more-{{ file.id }}" aria-label="More actions for {{ file.name }}">⋯</button>
+            <div id="menu-{{ file.id }}" class="menu" style="position-anchor: --more-{{ file.id }}" popover>
+                <button type="button" data-action="rename">Rename</button>
+                <button type="button" data-action="details">Details</button>
+                <button type="button" popovertarget="move-{{ file.id }}" style="anchor-name: --move-{{ file.id }}">Move to</button>
+                <a href="/files/{{ file.id }}/notes" target="_blank">Notes</a>
+                <button type="button" data-action="trash">Move to trash</button>
+                <div id="move-{{ file.id }}" class="menu" style="position-anchor: --move-{{ file.id }}" popover>
+                    {% for folder in folders %}
+                        {% if folder.id != file.id %}<button type="button" data-action="move" data-folder="{{ folder.name }}">{{ folder.name }}</button>{% endif %}
+                    {% endfor %}
+                </div>
+            </div>
+        </td>
+    </tr>
+{% endfor %}

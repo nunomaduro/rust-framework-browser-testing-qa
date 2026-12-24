@@ -1,0 +1,37 @@
+{% extends "layout" %}
+{% block title %}Invoice {{ invoice.number }}{% endblock %}
+{% block content %}
+    {% set received = invoice.received %}
+    <h1>Invoice {{ invoice.number }}</h1>
+    <p>Status: <strong id="status">{{ invoice.status }}</strong></p>
+    <p>Billed to <span id="client">{{ received.client.name }}</span>{% if received.client.address %}, <span id="city">{{ received.client.address.city }}</span>{% endif %}</p>
+    <table id="lines">
+        <thead><tr><th>Description</th><th>Qty</th><th>Unit</th><th>Price</th></tr></thead>
+        <tbody>
+            {% for item in lines %}
+                <tr><td>{{ item.description }}</td><td>{{ item.qty }}</td><td>{{ item.unit }}</td><td>{{ item.price }}</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    <p>Total due: <strong id="total">{{ invoice.total }}</strong> {{ received.currency }}</p>
+
+    <h2>Attachments</h2>
+    <ul id="attachments">
+        {% for attachment in invoice.attachments %}
+            <li>{{ attachment.label }}: {{ attachment.name }} ({{ attachment.size }} bytes)</li>
+        {% else %}
+            <li>None yet.</li>
+        {% endfor %}
+    </ul>
+    <form id="attach" method="post" action="/invoices/{{ invoice.id }}/attachments" enctype="multipart/form-data" novalidate>
+        {{ csrf_field() }}
+        <label>Label <input name="attachment[label]" value="{{ old('attachment.label', '') }}" required></label>
+        <label for="receipt">Receipt</label> <input type="file" id="receipt" name="attachment[file]" data-test="receipt">
+        <button>Attach</button>
+        {% if error('attachment.label') %}<p class="error" id="label-error">{{ error('attachment.label') }}</p>{% endif %}
+        {% if error('attachment.file') %}<p class="error" id="file-error">{{ error('attachment.file') }}</p>{% endif %}
+    </form>
+
+    <h2>What the server received</h2>
+    <pre id="received">{{ received_json }}</pre>
+{% endblock %}

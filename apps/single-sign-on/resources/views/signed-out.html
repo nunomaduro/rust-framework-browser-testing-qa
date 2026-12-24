@@ -1,0 +1,7 @@
+{% extends "layout" %}
+{% block title %}Signed out · Workbench{% endblock %}
+{% block content %}
+    <h1>You're signed out</h1>
+    <p id="signed-out">Your session at Workbench and at Acme ID has ended.</p>
+    <a href="/login" data-test="sign-in">Sign in again</a>
+{% endblock %}

@@ -1,0 +1,13 @@
+{% extends "layout" %}
+{% block title %}{{ name }} · Orpheum Theatre{% endblock %}
+{% block content %}
+    <main style="display: block">
+        <h1>{{ name }}</h1>
+        {% if from %}<p id="from">The view from seat {{ from }}</p>{% endif %}
+        <p id="free">{{ free }} of {{ seats|length }} seats free</p>
+        <ul>
+            {% for seat in seats %}<li>{{ seat.id }} · £{{ seat.price }}{% if seat.restricted %} · restricted view{% endif %}</li>{% endfor %}
+        </ul>
+        <a href="/">Back to the seating chart</a>
+    </main>
+{% endblock %}

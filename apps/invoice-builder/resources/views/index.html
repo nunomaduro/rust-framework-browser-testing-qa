@@ -1,0 +1,20 @@
+{% extends "layout" %}
+{% block content %}
+    <h1>Invoices</h1>
+    {% if q %}<p id="searched">Invoices matching “{{ q }}”</p>{% endif %}
+    <table id="invoices">
+        <thead><tr><th>Number</th><th>Client</th><th>Status</th><th>Total</th></tr></thead>
+        <tbody>
+            {% for invoice in invoices %}
+                <tr data-test="invoice-{{ invoice.id }}">
+                    <td><a href="/invoices/{{ invoice.id }}">{{ invoice.number }}</a></td>
+                    <td>{{ invoice.received.client.name }}</td>
+                    <td>{{ invoice.status }}</td>
+                    <td>{{ invoice.total }} {{ invoice.received.currency }}</td>
+                </tr>
+            {% else %}
+                <tr><td colspan="4">No invoices yet.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+{% endblock %}

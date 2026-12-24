@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Clay &amp; Kiln's rating</title>
+</head>
+<body class="{{ theme or 'light' }}">
+    <p id="rating">Clay &amp; Kiln: 4.8 out of 5</p>
+    <ul id="carried">
+        {% for cookie in carried %}<li data-cookie="{{ cookie[0] }}">{{ cookie[0] }}={{ cookie[1] }}</li>{% endfor %}
+    </ul>
+</body>
+</html>

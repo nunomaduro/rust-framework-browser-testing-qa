@@ -56,6 +56,16 @@ jobs:
           - apps/postgres-inventory
           - apps/strict-security
           - apps/kanban-canvas
+          - apps/https-storefront
+          - apps/single-sign-on
+          - apps/spreadsheet
+          - apps/seat-map
+          - apps/native-dialogs
+          - apps/knowledge-base
+          - apps/invoice-builder
+          - apps/media-feed
+          - apps/http-edge-cases
+          - apps/log-viewer
           - benchmarks/browser/rust-app
     # A service without an image doesn't start, so only the application that needs them waits for them.
     services:

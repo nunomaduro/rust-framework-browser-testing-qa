@@ -1,0 +1,10 @@
+{% extends "layout" %}
+{% block title %}Return requested · Clay &amp; Kiln{% endblock %}
+{% block content %}
+    <h1>Return requested for order {{ order }}</h1>
+    <dl>
+        <dt>Photo</dt><dd id="file">{{ file }}</dd>
+        <dt>Size</dt><dd id="size">{{ size }}</dd>
+        <dt>SHA-256</dt><dd id="checksum">{{ checksum }}</dd>
+    </dl>
+{% endblock %}

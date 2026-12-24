@@ -1,0 +1,12 @@
+{% extends "layout" %}
+{% block title %}Preferences{% endblock %}
+{% block content %}
+    <h1>Preferences</h1>
+    <p>Today is <span id="today">{{ today }}</span>.</p>
+    <p>Theme: <span id="theme">{{ theme }}</span></p>
+    <p>Launch banner: <span id="banner">{{ banner }}</span></p>
+    <form method="post" action="/preferences">
+        {{ csrf_field() }}
+        <button>Use the dark theme and hide the banner</button>
+    </form>
+{% endblock %}

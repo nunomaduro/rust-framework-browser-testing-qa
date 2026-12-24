@@ -1,0 +1,7 @@
+{% extends "layout" %}
+{% block title %}Order {{ order.id }} · Clay &amp; Kiln{% endblock %}
+{% block content %}
+    <h1>Order {{ order.id }} is on its way</h1>
+    <p id="recipient">It ships to {{ order.name }}.</p>
+    <p><a href="{{ shop }}">Back to the shop</a></p>
+{% endblock %}

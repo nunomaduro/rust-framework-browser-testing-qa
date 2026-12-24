@@ -1,0 +1,14 @@
+{% extends "layout" %}
+{% block title %}Checkout · Clay &amp; Kiln{% endblock %}
+{% block content %}
+    <h1>Checkout</h1>
+    <p id="summary">{{ items }} {{ "piece" if items == 1 else "pieces" }}, {{ total }}</p>
+    <form method="post" action="/checkout">
+        {{ csrf_field() }}
+        <label>Name <input name="name" value="{{ old('name', name or '') }}"></label>
+        {% if error('name') %}<p class="error" id="name-error">{{ error('name') }}</p>{% endif %}
+        <label>Email <input name="email" type="email" value="{{ old('email', email or '') }}"></label>
+        {% if error('email') %}<p class="error" id="email-error">{{ error('email') }}</p>{% endif %}
+        <button>Place order</button>
+    </form>
+{% endblock %}
