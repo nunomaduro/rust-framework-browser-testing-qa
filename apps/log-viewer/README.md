@@ -9,7 +9,7 @@ An operations log viewer: a table that shows 1,000, 5,000, or 20,000 entries at 
 - shapes that could break the page script: 2,000 shadow roots, spans nested 1,500 deep, a text node of 5 MB, an attribute of 1 MB, a table 300 columns wide, frames five deep, and a status that the live tail redraws 50 times a second
 - large values between the browser and the test: 100,000 entries and a string of 5 MB from `script`, the content of a 20 MB page, a script of 1 MB, 20 files and a file of 10 MB through `attach`
 - long tests: 1,000 steps in one chain, 300 awaits, 200 navigations, 20 tabs, 15 visits at once, and pages that close when the test drops them
-- a busy page and a busy proxy: a main thread blocked for 3 seconds, 10,000 timers, 10,000 console messages before a failure, 2,000 requests, a response of 30 MB in pieces, and 50 slow requests held open at once
+- a busy page and a busy proxy: a main thread blocked for 3 seconds, 10,000 timers, 10,000 console messages before a failure, 1,000 requests at once, a response of 30 MB in pieces, and 50 slow requests held open at once
 - a time budget for each of these steps, about four times what it took on a busy machine, and a check that 20 times the rows cost at most 80 times the time
 
 ## Running
