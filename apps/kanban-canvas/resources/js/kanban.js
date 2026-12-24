@@ -58,7 +58,8 @@ function board(board) {
         if (!over) return;
         const below = [...over.querySelectorAll('.card:not(.dragging)')].find((card) => {
             const box = card.getBoundingClientRect();
-            return y < box.top + box.height / 2;
+            // A drop on the middle of a card lands exactly on its half, where a font's fractions of a pixel would pick the side.
+            return y < box.top + box.height / 3;
         });
         over.querySelector('.cards').insertBefore(drag.card, below ?? null);
     };
