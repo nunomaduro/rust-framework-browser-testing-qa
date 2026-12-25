@@ -22,7 +22,7 @@ The suite has 65 tests, 1 of them ignored. With `-- --nocapture`, each timed ste
 
 ## Framework bugs
 
-`shapes::a_button_is_found_by_its_text_beside_collapsed_spans_12_000_deep` is ignored, and fails at [`369cdcd`](https://github.com/nunomaduro/rust-framework/commit/369cdcdaf5d9d836fa4c815dae28429bd5dfb0f5). See [bug 2](../../README.md#open-bugs): a lookup by text overflows the stack beside a deep hidden tree. Chrome itself crashes the tab when a tree that it lays out is 3,000 levels deep, so only a hidden tree gets this far.
+`shapes::a_button_is_found_by_its_text_beside_collapsed_spans_12_000_deep` is ignored, and fails at [`369cdcd`](https://github.com/nunomaduro/rust-framework/commit/369cdcdaf5d9d836fa4c815dae28429bd5dfb0f5). See [bug 1](../../README.md#open-bugs): a lookup by text overflows the stack beside a deep hidden tree. Chrome itself crashes the tab when a tree that it lays out is 3,000 levels deep, so only a hidden tree gets this far.
 
 ## Framework regressions
 

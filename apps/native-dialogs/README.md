@@ -23,7 +23,7 @@ The suite has 70 tests, 1 of them ignored.
 
 ## Framework bugs
 
-`openers::leaving_a_field_that_asks_leaves_its_dialog_to_the_next_step` is ignored, and fails at the pinned commit. See [bug 3](../../README.md#open-bugs): `fill` and `select` fail when taking the focus from another field opens a dialog.
+`openers::leaving_a_field_that_asks_leaves_its_dialog_to_the_next_step` is ignored, and fails at the pinned commit. See [bug 2](../../README.md#open-bugs): `fill` and `select` fail when taking the focus from another field opens a dialog.
 
 ## Framework regressions
 

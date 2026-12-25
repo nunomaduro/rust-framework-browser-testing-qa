@@ -21,7 +21,7 @@ The suite has 15 tests, one of them ignored.
 
 ## Open framework bug
 
-`notes::a_page_that_reloads_offline_sends_nothing` is ignored, and fails at [`369cdcd`](https://github.com/nunomaduro/rust-framework/commit/369cdcdaf5d9d836fa4c815dae28429bd5dfb0f5). See [bug 4](../../README.md#open-bugs): a page that a reload replaces while offline can still reach the application. `notes::notes_wait_for_the_network_and_survive_a_reload` takes the server down during its reload for the same reason.
+`notes::a_page_that_reloads_offline_sends_nothing` is ignored, and fails at [`369cdcd`](https://github.com/nunomaduro/rust-framework/commit/369cdcdaf5d9d836fa4c815dae28429bd5dfb0f5). See [bug 3](../../README.md#open-bugs): a page that a reload replaces while offline can still reach the application. `notes::notes_wait_for_the_network_and_survive_a_reload` takes the server down during its reload for the same reason.
 
 ## Framework regressions
 

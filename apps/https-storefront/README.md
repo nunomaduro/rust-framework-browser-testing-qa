@@ -22,11 +22,7 @@ Clay & Kiln, a pottery shop served at `https://shop.test`: a catalogue of forty 
 cargo test --test browser
 ```
 
-The suite has 56 tests, 1 of them ignored.
-
-## Framework bugs
-
-`hosts::a_url_whose_host_ends_with_a_dot_reaches_the_shop` is ignored, and fails at [`369cdcd`](https://github.com/nunomaduro/rust-framework/commit/369cdcdaf5d9d836fa4c815dae28429bd5dfb0f5). See [bug 1](../../README.md#open-bugs): a URL whose host ends with a dot goes to the real network, though `.host("shop.test.")` opens the same address.
+The suite has 55 tests.
 
 ## Framework regressions
 

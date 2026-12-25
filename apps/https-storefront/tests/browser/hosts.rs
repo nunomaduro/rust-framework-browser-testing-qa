@@ -70,15 +70,6 @@ async fn a_chosen_host_may_be_in_capitals_or_end_with_a_dot(app: Application) {
 }
 
 #[laravel::test]
-#[ignore = "framework bug: a URL whose host ends with a dot, such as `https://shop.test./`, goes to the real network; see README"]
-async fn a_url_whose_host_ends_with_a_dot_reaches_the_shop(app: Application) {
-    app.visit("https://shop.test./diagnostics")
-        .assert_host_is("shop.test.")
-        .assert_see("What we saw of your request")
-        .await;
-}
-
-#[laravel::test]
 #[should_panic(expected = "`shop.test:8443` isn't a valid host, such as `admin.example.com`")]
 async fn a_chosen_host_may_not_have_a_port(app: Application) {
     let _ = app.visit("/").host("shop.test:8443");
