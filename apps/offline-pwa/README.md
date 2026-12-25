@@ -9,7 +9,7 @@ Field notes that work without the server: a service worker caches the notes and 
 - scripts that wait for IndexedDB, `caches`, and `navigator.serviceWorker`
 - a page that reloads itself when a new worker takes over
 
-Most tests take the browser offline with `offline()` and `online()`. In two of them, the browser stays online and a gateway answers `503` in place of the server, which the worker treats the same way.
+Most tests take the browser offline with `offline()` and `online()`. In some, the server is down as well, or instead: a gateway answers `503` in place of the server, which the worker treats the same way.
 
 ## Running
 
@@ -17,7 +17,11 @@ Most tests take the browser offline with `offline()` and `online()`. In two of t
 cargo test --test browser
 ```
 
-The suite has 14 tests.
+The suite has 15 tests, one of them ignored.
+
+## Open framework bug
+
+`notes::a_page_that_reloads_offline_sends_nothing` is ignored, and fails at [`369cdcd`](https://github.com/nunomaduro/rust-framework/commit/369cdcdaf5d9d836fa4c815dae28429bd5dfb0f5). See [bug 4](../../README.md#open-bugs): a page that a reload replaces while offline can still reach the application. `notes::notes_wait_for_the_network_and_survive_a_reload` takes the server down during its reload for the same reason.
 
 ## Framework regressions
 

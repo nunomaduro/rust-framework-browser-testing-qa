@@ -32,10 +32,13 @@ async fn notes_wait_for_the_network_and_survive_a_reload(app: Application) {
         .fill("text", "Second")
         .press("Save note")
         .assert_see_in("#outbox", "2 waiting to be sent.")
-        .refresh()
-        .assert_count("#waiting li", 2)
         .await;
+
+    // The page that the reload replaces can still reach the server, which the next test shows, so take it down too.
+    server.go_down();
+    page.refresh().assert_count("#waiting li", 2).await;
     assert!(server.notes().is_empty());
+    server.come_back();
 
     // The browser tells the page that it's back, and the page sends its notes.
     page.online()
@@ -45,6 +48,25 @@ async fn notes_wait_for_the_network_and_survive_a_reload(app: Application) {
     let mut saved = texts(&server);
     saved.sort();
     assert_eq!(saved, ["First", "Second"]);
+}
+
+/// Chrome tells the old page that it's online while a reload replaces it, and lets its requests out.
+#[laravel::test]
+#[ignore = "framework bug: a page that a reload replaces while offline can still reach the application; see README"]
+async fn a_page_that_reloads_offline_sends_nothing(app: Application) {
+    let server = server(&app);
+    let page = installed(&app).await;
+
+    page.offline()
+        .execute(
+            "const headers = { 'content-type': 'application/json', 'x-csrf-token': document.querySelector('meta[name=csrf-token]').content };
+            addEventListener('online', () => fetch('/api/notes', { method: 'POST', headers, body: JSON.stringify({ id: '1', text: 'Escaped' }) }))",
+        )
+        .refresh()
+        .assert_see("Ready to work offline.")
+        .assert_script("navigator.onLine", false)
+        .await;
+    assert!(texts(&server).is_empty(), "the server has {:?}", texts(&server));
 }
 
 /// The script reads what the page keeps in IndexedDB, through a promise.
