@@ -315,7 +315,6 @@ async fn a_script_that_opens_a_dialog_leaves_it_to_the_next_step(app: Applicatio
 
 /// Choosing takes the focus from the search box, whose `change` event asks first.
 #[laravel::test]
-#[ignore = "framework bug: a step fails when taking the focus from another field opens a dialog; see README"]
 async fn leaving_a_field_that_asks_leaves_its_dialog_to_the_next_step(app: Application) {
     drive(&app);
 

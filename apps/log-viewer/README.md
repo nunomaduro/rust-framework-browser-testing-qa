@@ -18,11 +18,7 @@ An operations log viewer: a table that shows 1,000, 5,000, or 20,000 entries at 
 cargo test --test browser
 ```
 
-The suite has 65 tests, 1 of them ignored. With `-- --nocapture`, each timed step prints a `TIMING` line with what it took and its budget.
-
-## Framework bugs
-
-`shapes::a_button_is_found_by_its_text_beside_collapsed_spans_12_000_deep` is ignored, and fails at [`369cdcd`](https://github.com/nunomaduro/rust-framework/commit/369cdcdaf5d9d836fa4c815dae28429bd5dfb0f5). See [bug 1](../../README.md#open-bugs): a lookup by text overflows the stack beside a deep hidden tree. Chrome itself crashes the tab when a tree that it lays out is 3,000 levels deep, so only a hidden tree gets this far.
+The suite has 65 tests. With `-- --nocapture`, each timed step prints a `TIMING` line with what it took and its budget.
 
 ## Framework regressions
 
@@ -31,3 +27,4 @@ These tests reproduced framework bugs that are now fixed, and stay as regression
 | Test | Bug |
 | --- | --- |
 | `shapes::a_button_redrawn_50_times_a_second_is_pressed_beside_20_000_rows`, `shapes::a_button_replaced_every_50_ms_is_clicked_beside_20_000_rows` | A click on an element that the page re-renders failed once the page was big |
+| `shapes::a_button_is_found_by_its_text_beside_collapsed_spans_12_000_deep` | A lookup by text overflowed the stack beside a deep hidden tree. Chrome itself crashes the tab when a tree that it lays out is 3,000 levels deep, so only a hidden tree gets this far |

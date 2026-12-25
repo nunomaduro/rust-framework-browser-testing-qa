@@ -11,11 +11,11 @@ A bug this repository finds gets its regression test in the framework itself. Th
 | `apps/` | Forty Laravel for Rust applications, each with a browser test suite that stresses a different part of the framework. See [Applications](#applications). |
 | `benchmarks/browser/` | The same 60 browser tests in Laravel Dusk, Pest with Playwright, and Laravel for Rust, and the scripts that time them. See its [README](benchmarks/browser/README.md). |
 
-Each Rust application pins the framework to a commit in its `Cargo.toml`. Bump the `rev` there to test a newer commit. All forty pin [`369cdcd`](https://github.com/nunomaduro/rust-framework/commit/369cdcdaf5d9d836fa4c815dae28429bd5dfb0f5).
+Each Rust application pins the framework to a commit in its `Cargo.toml`. Bump the `rev` there to test a newer commit. All forty pin [`893b47a`](https://github.com/nunomaduro/rust-framework/commit/893b47ab4ba8d14b6c98ee256eb07770fb10cef0).
 
 ## Applications
 
-Each application is a real Laravel for Rust app with its own README. Together they hold 3,166 browser tests, written with `app.visit(...)`. Three of them are ignored: each reproduces an [open framework bug](#open-bugs) and fails until the framework has a fix. The tests that reproduced bugs the framework has since fixed run in every suite.
+Each application is a real Laravel for Rust app with its own README. Together they hold 3,166 browser tests, written with `app.visit(...)`. None are ignored, since the framework has no [open bugs](#open-bugs). The tests that reproduced bugs it has since fixed run in every suite.
 
 | Application | What it stresses | Tests | Ignored |
 | --- | --- | --- | --- |
@@ -41,7 +41,7 @@ Each application is a real Laravel for Rust app with its own README. Together th
 | [`localization`](apps/localization) | Five languages with plurals, numbers, and dates checked against `Intl`, translated validation, RTL | 122 | 0 |
 | [`multi-tenant`](apps/multi-tenant) | Subdomain and domain routes, a login per tenant, shared and separate cookies, two tenants in one test | 22 | 0 |
 | [`booking`](apps/booking) | Fields named `children`, `id`, and `submit`, scripts that declare `navigation` and `history`, date ranges | 18 | 0 |
-| [`offline-pwa`](apps/offline-pwa) | A service worker, an offline page, IndexedDB, an update prompt | 15 | 1 |
+| [`offline-pwa`](apps/offline-pwa) | A service worker, an offline page, IndexedDB, an update prompt | 15 | 0 |
 | [`reverb-chat`](apps/reverb-chat) | Laravel Echo over WebSockets to a Reverb server per test: presence, whispers, `to_others`, reconnection | 15 | 0 |
 | [`rich-editor`](apps/rich-editor) | `contenteditable`, shortcuts, mentions, paste, copy buttons, unsaved-changes warnings | 18 | 0 |
 | [`design-system`](apps/design-system) | Web components: nested shadow roots, slots, form-associated custom elements | 12 | 0 |
@@ -53,18 +53,18 @@ Each application is a real Laravel for Rust app with its own README. Together th
 | [`single-sign-on`](apps/single-sign-on) | Real outside servers: OAuth with PKCE, a popup, `form_post`, cross-origin `fetch` and frames, hosted checkout | 63 | 0 |
 | [`spreadsheet`](apps/spreadsheet) | Every kind of key and chord, `with_key_down`, typing key by key, the mouse on a grid, clipboard, undo, focus | 73 | 0 |
 | [`seat-map`](apps/seat-map) | SVG shapes, transforms, `click_at`, right, middle, and double clicks, hover, drags, scaled frames | 60 | 0 |
-| [`native-dialogs`](apps/native-dialogs) | `confirm`, `prompt`, `alert`, `beforeunload`, modal `<dialog>`, popovers, `inert`, `<details name>` | 70 | 1 |
+| [`native-dialogs`](apps/native-dialogs) | `confirm`, `prompt`, `alert`, `beforeunload`, modal `<dialog>`, popovers, `inert`, `<details name>` | 70 | 0 |
 | [`knowledge-base`](apps/knowledge-base) | What `assert_see` counts as visible text, the source assertions, `page.content()`, titles | 70 | 0 |
 | [`invoice-builder`](apps/invoice-builder) | Nested field names, labels, groups by value, option groups, typed inputs, `formaction`, dynamic rows | 52 | 0 |
 | [`media-feed`](apps/media-feed) | `wait_for_network_idle` per kind of request, broken-image and smoke assertions, clicks that must scroll | 56 | 0 |
 | [`http-edge-cases`](apps/http-edge-cases) | 204s, `mailto:`, downloads, every redirect, error pages, non-HTML documents, streams, caching, range requests | 93 | 0 |
-| [`log-viewer`](apps/log-viewer) | Lookups and steps on 20,000 rows, deep and huge DOM shapes, large values, long tests, with time budgets | 65 | 1 |
+| [`log-viewer`](apps/log-viewer) | Lookups and steps on 20,000 rows, deep and huge DOM shapes, large values, long tests, with time budgets | 65 | 0 |
 
 `inertia-spa`, `inertia-vue`, `reverb-chat`, and `inertia-ssr` need their frontends built before their tests: `npm ci && npm run build` in each directory.
 
 ### Reliability
 
-All forty apps ran once on an orb at [`369cdcd`](https://github.com/nunomaduro/rust-framework/commit/369cdcdaf5d9d836fa4c815dae28429bd5dfb0f5), one suite after another with the default 8 browsers. That is 3,163 test passes and no failures. The ignored repros were left out. This commit has had no serial runs and no runs of every suite at once. The runs below are at older commits.
+All forty apps ran twice on an orb at [`893b47a`](https://github.com/nunomaduro/rust-framework/commit/893b47ab4ba8d14b6c98ee256eb07770fb10cef0), one suite after another with the default 8 browsers. That is 6,332 test passes and no failures. This commit has had no serial runs and no runs of every suite at once. The runs below are at older commits.
 
 The ten newest apps ran on an orb at [`450efaf`](https://github.com/nunomaduro/rust-framework/commit/450efafcdb082517d72923e62557a4781a0b9c04), with no framework fix applied. Each suite ran 3 times with the default 8 browsers and once serially with `--test-threads=1`. Then the ten suites ran at once 3 times, sharing the 8-browser limit, in 94, 98, and 107 seconds. That is 4,116 test passes and no failures. The 70 ignored repros fail on every run, as expected.
 
@@ -136,13 +136,7 @@ Those ten at once took 72, 72, and 101 seconds. `async-content` spends most of i
 
 ### Open bugs
 
-These three bugs are open at [`369cdcd`](https://github.com/nunomaduro/rust-framework/commit/369cdcdaf5d9d836fa4c815dae28429bd5dfb0f5) on `browser-testing-native`. The tests that reproduce them are ignored, and fail when run with `--ignored`. Paths are in the framework's `src/testing/browser/`.
-
-**1. A lookup by text overflows the stack beside a deep hidden tree.** `assert_button_enabled("Expand spans")` fails with "RangeError: Maximum call stack size exceeded" beside a hidden tree 12,000 levels deep. `textOf` at `page.js:76` calls itself for each level, and a lookup by text walks hidden trees too. It got worse since [`450efaf`](https://github.com/nunomaduro/rust-framework/commit/450efafcdb082517d72923e62557a4781a0b9c04): in a page with only a button and the tree, `press` overflows at 6,000 levels, where it took 1.9 seconds before. At 4,500 levels it takes 4.7 seconds, up from 1.2, and at 1,500 it takes 0.6, up from 0.2. The time grows with the square of the depth, because `byText` normalizes the whole text of every level. Most of the slowdown comes from `edgeOf` at `page.js:70`, which marks where each block starts and ends, so `readings` has every level's text searched twice: beside 3,000 levels, `assert_dont_see_in` takes 3.0 seconds with the marks and 1.3 without them. On GitHub's runners this can put `shapes::collapsed_spans_1_500_deep_are_searched` and `shapes::collapsed_spans_3_000_deep_are_searched` over their time budgets: they failed in one of two CI runs. Walk the tree with a stack of its own, from the top, and descend only into children whose text holds the needle. Test: `log-viewer` `shapes::a_button_is_found_by_its_text_beside_collapsed_spans_12_000_deep`.
-
-**2. `fill` and `select` fail when taking the focus from another field opens a dialog.** With `<input id="a" onchange="confirm('Keep it?')"><input id="b">`, `type_in_slowly("a", "hi").fill("b", "there").assert_dialog_opened("Keep it?")` fails at `fill` with "a JavaScript confirm dialog is blocking the page". `select`, `execute`, and `fill` can now open a dialog themselves, through `Driver::changed`, but the `locate` call at `page.rs:357` moves the focus before that, outside of `changed`. Let the step end there when `locate` opens a dialog. No fix was tried. Test: `native-dialogs` `openers::leaving_a_field_that_asks_leaves_its_dialog_to_the_next_step`.
-
-**3. A page that a reload replaces while offline can still reach the application.** After `offline()`, `refresh()` makes Chrome fire `online` on the old page while `navigator.onLine` is still `false`, and a request from that listener reaches the application. Plain Chrome 159 does this over the DevTools protocol too, in 40 of 40 reloads, so `Network.emulateNetworkConditions` alone can't keep a visit offline. An app that sends its waiting changes on `online`, as offline apps do, sends them during the reload. The proxy sees every request, so let it drop them while the visit is offline: with a check of `Visit::is_offline` around the service in `Proxy::serve` at `proxy.rs:109` that returns an error, the test passes, and so does the rest of the suite. The framework's own tests weren't run with it. Test: `offline-pwa` `notes::a_page_that_reloads_offline_sends_nothing`.
+No bugs are open at [`893b47a`](https://github.com/nunomaduro/rust-framework/commit/893b47ab4ba8d14b6c98ee256eb07770fb10cef0) on `browser-testing-native`.
 
 ### Reporting a new bug
 

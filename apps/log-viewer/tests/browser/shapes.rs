@@ -69,7 +69,6 @@ cases!(collapsed_spans_are_searched {
 });
 
 #[laravel::test]
-#[ignore = "framework bug: a lookup by text overflows the stack when a hidden tree is 12,000 levels deep; see README"]
 async fn a_button_is_found_by_its_text_beside_collapsed_spans_12_000_deep(app: Application) {
     let page = app.visit("/incidents/2/spans?depth=12000&collapsed=true").await;
 

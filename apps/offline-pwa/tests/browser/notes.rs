@@ -32,13 +32,10 @@ async fn notes_wait_for_the_network_and_survive_a_reload(app: Application) {
         .fill("text", "Second")
         .press("Save note")
         .assert_see_in("#outbox", "2 waiting to be sent.")
+        .refresh()
+        .assert_count("#waiting li", 2)
         .await;
-
-    // The page that the reload replaces can still reach the server, which the next test shows, so take it down too.
-    server.go_down();
-    page.refresh().assert_count("#waiting li", 2).await;
     assert!(server.notes().is_empty());
-    server.come_back();
 
     // The browser tells the page that it's back, and the page sends its notes.
     page.online()
@@ -50,9 +47,8 @@ async fn notes_wait_for_the_network_and_survive_a_reload(app: Application) {
     assert_eq!(saved, ["First", "Second"]);
 }
 
-/// Chrome tells the old page that it's online while a reload replaces it, and lets its requests out.
+/// Chrome tells the old page that it's online while a reload replaces it, but its requests stay offline.
 #[laravel::test]
-#[ignore = "framework bug: a page that a reload replaces while offline can still reach the application; see README"]
 async fn a_page_that_reloads_offline_sends_nothing(app: Application) {
     let server = server(&app);
     let page = installed(&app).await;
