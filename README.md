@@ -11,7 +11,7 @@ A bug this repository finds gets its regression test in the framework itself. Th
 | `apps/` | Forty Laravel for Rust applications, each with a browser test suite that stresses a different part of the framework. See [Applications](#applications). |
 | `benchmarks/browser/` | The same 60 browser tests in Laravel Dusk, Pest with Playwright, and Laravel for Rust, and the scripts that time them. See its [README](benchmarks/browser/README.md). |
 
-Each Rust application pins the framework to a commit in its `Cargo.toml`. Bump the `rev` there to test a newer commit. All forty pin [`893b47a`](https://github.com/nunomaduro/rust-framework/commit/893b47ab4ba8d14b6c98ee256eb07770fb10cef0).
+Each Rust application pins the framework to a commit in its `Cargo.toml`. Bump the `rev` there to test a newer commit. All forty pin [`1904ee2`](https://github.com/nunomaduro/rust-framework/commit/1904ee2bfeb526a0fc4e944f000b352fd26951c4).
 
 ## Applications
 
@@ -64,7 +64,7 @@ Each application is a real Laravel for Rust app with its own README. Together th
 
 ### Reliability
 
-All forty apps ran twice on an orb at [`893b47a`](https://github.com/nunomaduro/rust-framework/commit/893b47ab4ba8d14b6c98ee256eb07770fb10cef0), one suite after another with the default 8 browsers. That is 6,332 test passes and no failures. This commit has had no serial runs and no runs of every suite at once. The runs below are at older commits.
+The pinned commit, [`1904ee2`](https://github.com/nunomaduro/rust-framework/commit/1904ee2bfeb526a0fc4e944f000b352fd26951c4), has run only in CI. All forty apps ran twice on an orb at [`893b47a`](https://github.com/nunomaduro/rust-framework/commit/893b47ab4ba8d14b6c98ee256eb07770fb10cef0), one suite after another with the default 8 browsers. That is 6,332 test passes and no failures. That commit has had no serial runs and no runs of every suite at once. The runs below are at older commits.
 
 The ten newest apps ran on an orb at [`450efaf`](https://github.com/nunomaduro/rust-framework/commit/450efafcdb082517d72923e62557a4781a0b9c04), with no framework fix applied. Each suite ran 3 times with the default 8 browsers and once serially with `--test-threads=1`. Then the ten suites ran at once 3 times, sharing the 8-browser limit, in 94, 98, and 107 seconds. That is 4,116 test passes and no failures. The 70 ignored repros fail on every run, as expected.
 
@@ -136,7 +136,7 @@ Those ten at once took 72, 72, and 101 seconds. `async-content` spends most of i
 
 ### Open bugs
 
-No bugs are open at [`893b47a`](https://github.com/nunomaduro/rust-framework/commit/893b47ab4ba8d14b6c98ee256eb07770fb10cef0) on `browser-testing-native`.
+No bugs are known to be open at [`1904ee2`](https://github.com/nunomaduro/rust-framework/commit/1904ee2bfeb526a0fc4e944f000b352fd26951c4) on `browser-testing-native`.
 
 ### Reporting a new bug
 

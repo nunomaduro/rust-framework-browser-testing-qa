@@ -1,6 +1,8 @@
 //! Which image each window size shows, and which it downloads: art direction with `<picture>`,
 //! `srcset` with `sizes`, and lazy images that wait until they're near.
 
+use laravel::testing::Device;
+
 use crate::support::*;
 
 async fn hero(app: Application, (width, height): (u32, u32), image: &str) {
