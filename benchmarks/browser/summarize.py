@@ -14,10 +14,9 @@ per_test = list(csv.DictReader(open(f"{out}/per-test.csv")))
 memory = list(csv.DictReader(open(f"{out}/memory.csv")))
 
 SIDES = {
-    "rust-native": "Rust, new driver",
-    "rust-agent": "Rust, agent-browser",
-    "php": "Pest (Playwright)",
     "dusk": "Dusk (ChromeDriver)",
+    "php": "Pest (Playwright)",
+    "rust": "Laravel for Rust",
 }
 HEADER = " | ".join(SIDES.values()) + " |\n" + "| --- " * (len(SIDES) + 1) + "|"
 CONFIGS = {
@@ -107,24 +106,23 @@ for config, label in [
     ("build-incremental", "Rebuild after editing a test"),
     ("build-noop", "`cargo test` with nothing to build"),
 ]:
-    times = [values(raw, config, side, seconds) for side in ("rust-native", "rust-agent")]
-    if all(times):
-        print(f"- {label}: {times[0][0]:.2f} s with the new driver, {times[1][0]:.2f} s with agent-browser")
+    for time in values(raw, config, "rust", seconds):
+        print(f"- {label}: {time:.2f} s")
 
 root = f"{out}/.."
 is_mac = platform.system() == "Darwin"
 playwright = "~/Library/Caches/ms-playwright" if is_mac else "~/.cache/ms-playwright"
 driver = ("mac-arm" if platform.machine() == "arm64" else "mac-intel") if is_mac else "linux"
-shell = "chrome-headless-shell --version | grep -oE '[0-9.]{5,}'"
+shell_version = "--version | grep -oE '[0-9.]{5,}'"
 revision = "grep -oE 'rev = \"[0-9a-f]+' {}/Cargo.toml | cut -d'\"' -f2"
 print("\n## Versions\n")
-# Kept out of the f-strings below: before Python 3.12, those can't hold a backslash.
+# Kept out of the f-strings below: before Python 3.12, those can't hold a backslash or their own quotes.
+chrome = version(f'"$BROWSER_EXECUTABLE_PATH" {shell_version}')
 php = version("php -r 'echo PHP_VERSION;'")
 chromedriver = version(f"{root}/dusk-app/vendor/laravel/dusk/bin/chromedriver-{driver} --version | cut -d' ' -f2")
-print(f"- Rust, new driver: rust-framework {version(revision.format(f'{root}/rust-app-native'))}")
-print(f"- Rust, agent-browser: rust-framework {version(revision.format(f'{root}/rust-app-agent'))}, {version('agent-browser --version')}")
-print(f"- Chrome headless shell for both and Dusk: {version(f'~/.agent-browser/browsers/chrome-headless-shell/*/*/{shell}')}")
-print(f"- {version(f'cd {root}/php-app && ./vendor/bin/pest --version')}, Playwright {version(f'node {root}/php-app/node_modules/playwright/cli.js --version').replace('Version ', '')}, its Chromium headless shell {version(f'{playwright}/chromium_headless_shell-*/*/{shell}')}")
+print(f"- Laravel for Rust: rust-framework {version(revision.format(f'{root}/rust-app'))}")
+print(f"- Chrome headless shell for Rust and Dusk: {chrome}")
+print(f"- {version(f'cd {root}/php-app && ./vendor/bin/pest --version')}, Playwright {version(f'node {root}/php-app/node_modules/playwright/cli.js --version').replace('Version ', '')}, its Chromium headless shell {version(f'{playwright}/chromium_headless_shell-*/*/chrome-headless-shell {shell_version}')}")
 print(f"- Laravel Dusk {version(f'cd {root}/dusk-app && composer show laravel/dusk | grep versions').split()[-1]}, ChromeDriver {chromedriver}")
 print(f"- PHP {php}, {version(f'cd {root}/php-app && php artisan --version')}, Node {version('node --version')}")
 print(f"- {version('rustc --version')}")

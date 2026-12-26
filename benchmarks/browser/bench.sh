@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Benchmarks four browser testing tools with the same 60 tests, 5 scenarios x 10 batches with overhead
-# twice per batch: Laravel for Rust's new driver (rust-app-native) and its agent-browser driver
-# (rust-app-agent), Pest's browser plugin (php-app), and Laravel Dusk (dusk-app), which runs serially.
+# Benchmarks three browser testing tools with the same 60 tests, 5 scenarios x 10 batches with overhead
+# twice per batch: Laravel for Rust (rust-app), Pest's browser plugin (php-app), and Laravel Dusk
+# (dusk-app), which runs serially.
 #
 #   ./bench.sh                 # 5 runs of each configuration
 #   RUNS=3 ./bench.sh          # fewer runs
-#   CLEAN_BUILD=1 ./bench.sh   # also time a clean build of both Rust apps
+#   CLEAN_BUILD=1 ./bench.sh   # also time a clean build of the Rust app
 #
 # Writes results/raw.csv, results/per-test.csv, results/memory.csv and results/summary.md.
 set -euo pipefail
@@ -23,51 +23,48 @@ echo "config,side,run,position,mib,processes,samples,seconds,passed,failed,by_pr
 
 # Build the Rust tests first, timing an incremental rebuild (and a clean one when asked).
 build() {
-    local config="$1" side="$2" start=$EPOCHREALTIME
-    (cd "${apps[$side]}" && cargo test -q --test browser --no-run 2>/dev/null)
-    echo "$config,$side,1,,$(bc <<< "$EPOCHREALTIME - $start"),,,,," >> "$raw"
+    local config="$1" start=$EPOCHREALTIME
+    (cd "${apps[rust]}" && cargo test -q --test browser --no-run 2>/dev/null)
+    echo "$config,rust,1,,$(bc <<< "$EPOCHREALTIME - $start"),,,,," >> "$raw"
 }
-declare -A bins
-for side in rust-native rust-agent; do
-    if [[ "${CLEAN_BUILD:-0}" == 1 ]]; then
-        (cd "${apps[$side]}" && cargo clean -q)
-        build build-clean "$side"
-    fi
-    bins[$side]="$(rust_bin "$side")"
-    touch "${apps[$side]}/tests/browser.rs"
-    build build-incremental "$side"
-    build build-noop "$side"
-done
+if [[ "${CLEAN_BUILD:-0}" == 1 ]]; then
+    (cd "${apps[rust]}" && cargo clean -q)
+    build build-clean
+fi
+bin="$(rust_bin)"
+touch "${apps[rust]}/tests/browser.rs"
+build build-incremental
+build build-noop
 
-# The Rust apps have 50 batches; these filters pick the 10 that the PHP apps have.
+# The Rust app has 50 batches; these filters pick the 10 that the PHP apps have.
 rust60=(b01:: b02:: b03:: b04:: b05:: b06:: b07:: b08:: b09:: b10::)
 
 # Set `command` to what SIDE runs for CONFIG, or fail when the side has no such configuration.
 command_for() {
-    local config="$1" side="$2" junit="$3" bin="${bins[$2]:-}" pest=./vendor/bin/pest
+    local config="$1" side="$2" junit="$3" pest=./vendor/bin/pest
     case "$config/$side" in
         # Startup without a browser: PHP's boot, against the Rust test binary.
-        startup/rust-*) command=("$bin" no-such-test) ;;
+        startup/rust) command=("$bin" no-such-test) ;;
         startup/php) command=("$pest" --filter=no-such-test) ;;
         startup/dusk) command=(php artisan dusk --filter=no-such-test) ;;
 
         # Cold start: the whole process for one visit plus one assertion, browser launch included.
-        cold/rust-*) command=(env BROWSER_MAX_SESSIONS=1 "$bin" b01::overhead_a --exact) ;;
+        cold/rust) command=(env BROWSER_MAX_SESSIONS=1 "$bin" b01::overhead_a --exact) ;;
         cold/php) command=("$pest" --filter="overhead 01a") ;;
         cold/dusk) command=(php artisan dusk --filter='test_overhead_01a$') ;;
 
         # One worker, with each test's time.
-        serial/rust-*) command=(env RUSTC_BOOTSTRAP=1 BROWSER_MAX_SESSIONS=1 "$bin" "${rust60[@]}"
+        serial/rust) command=(env RUSTC_BOOTSTRAP=1 BROWSER_MAX_SESSIONS=1 "$bin" "${rust60[@]}"
             -Z unstable-options --format json --report-time --test-threads=1) ;;
         serial/php) command=("$pest" --log-junit "$junit") ;;
         serial/dusk) command=(php artisan dusk --log-junit "$junit") ;;
 
         # Each tool's default: Pest uses one process per core, Rust one browser per core, at most 8.
-        default/rust-*) command=("$bin" "${rust60[@]}") ;;
+        default/rust) command=("$bin" "${rust60[@]}") ;;
         default/php) command=("$pest" --parallel) ;;
 
         # The same number of workers on each side.
-        workers-*/rust-*) command=(env BROWSER_MAX_SESSIONS="${config#*-}" "$bin" "${rust60[@]}" --test-threads="${config#*-}") ;;
+        workers-*/rust) command=(env BROWSER_MAX_SESSIONS="${config#*-}" "$bin" "${rust60[@]}" --test-threads="${config#*-}") ;;
         workers-*/php) command=("$pest" --parallel --processes="${config#*-}") ;;
         *) return 1 ;;
     esac
@@ -77,7 +74,7 @@ per_test_times() {
     python3 - "$@" >> "$per_test" <<'EOF'
 import json, sys, xml.etree.ElementTree as ET
 side, n, log, junit = sys.argv[1:]
-if side.startswith("rust"):
+if side == "rust":
     for line in open(log):
         if line.startswith("{") and '"exec_time"' in line:
             event = json.loads(line)

@@ -1,4 +1,4 @@
-# Sourced by bench.sh and scale.sh: the four sides, the order they run in, and how a run is measured.
+# Sourced by bench.sh and scale.sh: the three sides, the order they run in, and how a run is measured.
 #
 # Each run gets a cgroup of its own, which holds every process that the side starts, detached daemons
 # and browsers included. Its CPU time comes from the kernel's counter, and stopping the cgroup leaves
@@ -14,14 +14,13 @@ unset LC_ALL
 export LC_NUMERIC=C
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-sides=(rust-native rust-agent php dusk)
+sides=(rust php dusk)
 declare -A apps=(
-    [rust-native]="$here/rust-app-native"
-    [rust-agent]="$here/rust-app-agent"
+    [rust]="$here/rust-app"
     [php]="$here/php-app"
     [dusk]="$here/dusk-app"
 )
-for path in rust-app-native/Cargo.toml rust-app-agent/Cargo.toml php-app/vendor/bin/pest php-app/node_modules/.bin/playwright \
+for path in php-app/vendor/bin/pest php-app/node_modules/.bin/playwright \
     php-app/.env dusk-app/vendor/autoload.php dusk-app/.env; do
     [[ -e "$here/$path" ]] || { echo "$path is missing. Run ./setup.sh first." >&2; exit 1; }
 done
@@ -30,9 +29,10 @@ cgroups=/sys/fs/cgroup/browser-bench
 group="$cgroups/run"
 has_cgroups() { [[ "$(uname)" == Linux ]]; }
 
-# Dusk's test case defaults to the shell's path on Linux.
-for shell in ~/.agent-browser/browsers/chrome-headless-shell/*-159.0.8154.112/*/chrome-headless-shell; do
-    export DUSK_CHROME_BINARY="$shell"
+# Rust and Dusk drive the same browser. Without this, Rust would pick the newest shell installed.
+for shell in ~/.laravel/browsers/chrome-headless-shell/*-159.0.8154.112/*/chrome-headless-shell; do
+    [[ -x "$shell" ]] || { echo "Chrome headless shell 159.0.8154.112 is missing. Run ./setup.sh first." >&2; exit 1; }
+    export BROWSER_EXECUTABLE_PATH="$shell" DUSK_CHROME_BINARY="$shell"
 done
 
 # Move this script to a cgroup that the user owns, so starting a run in another one needs no sudo.
@@ -51,20 +51,20 @@ stop_leftovers() {
 }
 
 # Without cgroups, the processes that a run can leave behind.
-tool_processes() { pgrep -f 'agent-browser|chrome-headless-shell|playwright/cli.js|chromedriver|artisan serve|127.0.0.1:8000' | sort || true; }
+tool_processes() { pgrep -f 'chrome-headless-shell|playwright/cli.js|chromedriver|artisan serve|127.0.0.1:8000' | sort || true; }
 left_processes() {
     if has_cgroups; then cat "$group/cgroup.procs"; else comm -13 <(echo "$running_before") <(tool_processes); fi
 }
 
-# order ROUND: the sides in that round's order. Over four rounds, each side runs once in each
-# position and once straight after each other side.
+# order ROUND: the sides in that round's order. Over three rounds, each side runs once in each
+# position. Over six, it also runs twice straight after each other side.
 order() {
-    local rows=("0 1 3 2" "1 2 0 3" "2 3 1 0" "3 0 2 1") i
-    for i in ${rows[$((($1 - 1) % 4))]}; do echo "${sides[$i]}"; done
+    local rows=("0 1 2" "1 2 0" "2 0 1" "2 1 0" "0 2 1" "1 0 2") i
+    for i in ${rows[$((($1 - 1) % 6))]}; do echo "${sides[$i]}"; done
 }
 
 rust_bin() {
-    (cd "${apps[$1]}" && cargo test --test browser --no-run --message-format=json 2>/dev/null) \
+    (cd "${apps[rust]}" && cargo test --test browser --no-run --message-format=json 2>/dev/null) \
         | jq -r 'select(.executable != null and .target.name == "browser") | .executable'
 }
 

@@ -33,7 +33,7 @@ abstract class DuskTestCase extends BaseTestCase
             default => ['mac', 'mac-x64'],
         };
 
-        return getenv('HOME')."/.agent-browser/browsers/chrome-headless-shell/{$directory}-159.0.8154.112/chrome-headless-shell-{$platform}/chrome-headless-shell";
+        return getenv('HOME')."/.laravel/browsers/chrome-headless-shell/{$directory}-159.0.8154.112/chrome-headless-shell-{$platform}/chrome-headless-shell";
     }
 
     /**
