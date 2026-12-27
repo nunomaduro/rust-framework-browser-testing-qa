@@ -122,8 +122,7 @@ async fn back_returns_to_the_previous_search(app: Application) {
 #[laravel::test]
 async fn a_shortcut_opens_a_search(app: Application) {
     app.visit("/")
-        .assert_see_in("#shortcuts a[href^='/search']", "Berries, last first")
-        .click("#shortcuts a[href^='/search']")
+        .click("Berries, last first")
         .assert_query_string_has("sort", "reverse")
         .assert_see_in("#results li:first-child", "Cranberry")
         .assert_selected("sort", "reverse")

@@ -2,8 +2,8 @@
 //! one-time magic login link, and a signed unsubscribe link that tolerates tracking parameters.
 
 use laravel::auth::{
-    self, Auth, Authenticate, Authenticated, EmailVerification, InvalidVerificationLink, MustVerifyEmail, Passwords,
-    RedirectIfAuthenticated, RequireVerifiedEmail,
+    self, Auth, Authenticate, Authenticated, EmailVerification, InvalidResetToken, InvalidVerificationLink,
+    MustVerifyEmail, Passwords, RedirectIfAuthenticated, RequireVerifiedEmail,
 };
 use laravel::cache;
 use laravel::foundation::ApplicationBuilder;
@@ -263,8 +263,12 @@ async fn show_reset_password(
     Params(token): Params<String>,
     Query(ResetLink { email }): Query<ResetLink>,
 ) -> laravel::Result<View> {
-    if passwords.validate(&email, &token).await?.is_none() {
-        return Ok(view("reset-expired", ()));
+    if let Err(error) = passwords.validate(&email, &token).await {
+        if error.is::<InvalidResetToken>() {
+            return Ok(view("reset-expired", ()));
+        }
+
+        return Err(error);
     }
 
     Ok(view("reset-password", data! { token, email }))

@@ -27,18 +27,16 @@ cases!(opens {
     the_usage: ("Usage", "/docs/usage", "Usage - Docs"),
 });
 
-/// The pager walks the sections in order. Its labels have a colon, which reads as CSS, so the
-/// tests find the links by `rel` and check their text.
-async fn pages(app: Application, from: &str, rel: &str, label: &str, to: &str) {
-    let link = format!("#pager a[rel={rel}]");
-    app.visit(from).assert_see_in(&link, label).click(&link).assert_path_is(to).await;
+/// The pager walks the sections in order.
+async fn pages(app: Application, from: &str, label: &str, to: &str) {
+    app.visit(from).assert_see_link(label).click(label).assert_path_is(to).await;
 }
 
 cases!(pages {
-    next_from_the_introduction: ("/docs/intro", "next", "Next: Installation", "/docs/install"),
-    next_from_the_installation: ("/docs/install", "next", "Next: Usage", "/docs/usage"),
-    previous_from_the_usage: ("/docs/usage", "prev", "Previous: Installation", "/docs/install"),
-    previous_from_the_installation: ("/docs/install", "prev", "Previous: Introduction", "/docs/intro"),
+    next_from_the_introduction: ("/docs/intro", "Next: Installation", "/docs/install"),
+    next_from_the_installation: ("/docs/install", "Next: Usage", "/docs/usage"),
+    previous_from_the_usage: ("/docs/usage", "Previous: Installation", "/docs/install"),
+    previous_from_the_installation: ("/docs/install", "Previous: Introduction", "/docs/intro"),
 });
 
 #[laravel::test]

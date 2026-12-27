@@ -13,7 +13,7 @@ async fn ready(app: &Application) -> Page {
 
 #[laravel::test]
 async fn submit_presses_the_first_submit_button_of_the_page(app: Application) {
-    let invoices = march(&app);
+    let invoices = app.swap(Invoices::default());
     invoices.all().push(draft(1));
     let page = ready(&app).await;
 
@@ -32,7 +32,7 @@ async fn submit_presses_the_first_submit_button_of_the_page(app: Application) {
 
 #[laravel::test]
 async fn each_button_posts_the_form_to_its_own_address(app: Application) {
-    let invoices = march(&app);
+    let invoices = app.swap(Invoices::default());
 
     ready(&app)
         .await
@@ -49,20 +49,21 @@ async fn each_button_posts_the_form_to_its_own_address(app: Application) {
         .assert_see_in("#status", "Sent")
         .await;
 
-    let (draft, sent) = (saved(&invoices, 1), saved(&invoices, 2));
+    let invoices = invoices.all();
+    let (draft, sent) = (&invoices[0], &invoices[1]);
     assert_eq!((draft.posted_to, &draft.received["intent"]), ("/invoices/draft", &json!("draft")));
     assert_eq!((sent.posted_to, &sent.received["intent"]), ("/invoices/send", &json!("send")));
 }
 
 #[laravel::test]
 async fn a_button_outside_the_form_submits_it_as_a_get(app: Application) {
-    let invoices = march(&app);
+    let invoices = app.swap(Invoices::default());
     let page = editor(&app, 1).await;
 
     // The toolbar's button has `form`, `formmethod`, and `formnovalidate`, so an unfinished invoice goes too.
     page.fill("client-name", "Acme & Sons")
         .fill("City", "Vila Nova de Gaia")
-        .fill(&item(0, "description"), "Design")
+        .fill("items[0][description]", "Design")
         .check(("taxes[]", "city tax"))
         .press("Print preview")
         .assert_path_is("/invoices/preview")
@@ -83,23 +84,23 @@ async fn a_button_outside_the_form_submits_it_as_a_get(app: Application) {
 
 #[laravel::test]
 async fn enter_in_a_field_presses_the_forms_first_button(app: Application) {
-    let invoices = march(&app);
+    let invoices = app.swap(Invoices::default());
 
     ready(&app)
         .await
-        .keys(&named("client[address][city]"), ["P", "o", "r", "t", "o", "Enter"])
+        .keys("client[address][city]", ["P", "o", "r", "t", "o", "Enter"])
         .assert_path_is("/invoices/1")
         .assert_see_in("#status", "Draft")
         .assert_see_in("#city", "Porto")
         .await;
 
-    let invoice = saved(&invoices, 1);
+    let invoice = &invoices.all()[0];
     assert_eq!((invoice.posted_to, &invoice.received["intent"]), ("/invoices/draft", &json!("draft")));
 }
 
 #[laravel::test]
 async fn an_image_button_sends_where_it_was_clicked(app: Application) {
-    let invoices = march(&app);
+    let invoices = app.swap(Invoices::default());
 
     ready(&app)
         .await
@@ -112,7 +113,8 @@ async fn an_image_button_sends_where_it_was_clicked(app: Application) {
         .await;
     ready(&app).await.press("post").assert_path_is("/invoices/2").await;
 
-    let (first, second) = (saved(&invoices, 1), saved(&invoices, 2));
+    let invoices = invoices.all();
+    let (first, second) = (&invoices[0], &invoices[1]);
     assert_eq!((&first.received["post.x"], &first.received["post.y"]), (&json!("7"), &json!("11")));
     assert_eq!(first.received.get("intent"), None);
     // A press clicks the middle of the image, which is 40 by 28 pixels.
@@ -121,15 +123,14 @@ async fn an_image_button_sends_where_it_was_clicked(app: Application) {
 
 #[laravel::test]
 async fn the_browsers_validation_stops_send_and_says_why(app: Application) {
-    let invoices = march(&app);
+    let invoices = app.swap(Invoices::default());
     let page = editor(&app, 1).await;
     let invalid = "[...document.forms.invoice.querySelectorAll('input:invalid, select:invalid')].map((field) => field.name)";
-    let message = |name: &str| format!("{}.validationMessage", element(name));
 
     page.press("Send")
         .assert_path_is("/invoices/new")
         .assert_script(invalid, ["client[name]", "currency", "items[0][description]"])
-        .assert_script(&message("client[name]"), "Please fill out this field.")
+        .assert_script("document.forms.invoice.elements['client[name]'].validationMessage", "Please fill out this field.")
         .assert_focused("client-name")
         .await;
     fill_basics(&page).await;
@@ -139,25 +140,25 @@ async fn the_browsers_validation_stops_send_and_says_why(app: Application) {
         .press("Send")
         .assert_path_is("/invoices/new")
         .assert_script(invalid, ["client[email]", "items[0][qty]"])
-        .assert_script(&message("client[email]"), "Please include an '@' in the email address. 'ada' is missing an '@'.")
-        .assert_script(&message("items[0][qty]"), "Value must be greater than or equal to 1.")
+        .assert_script("document.forms.invoice.elements['client[email]'].validationMessage", "Please include an '@' in the email address. 'ada' is missing an '@'.")
+        .assert_script("document.forms.invoice.elements['items[0][qty]'].validationMessage", "Value must be greater than or equal to 1.")
         .assert_focused("email")
         .assert_dont_see("The invoice has")
         .await;
     assert!(invoices.all().is_empty());
 
     page.fill("email", "ada@acme.test")
-        .fill(&item(0, "qty"), "2")
+        .fill("items[0][qty]", "2")
         .assert_script(invalid, Vec::<String>::new())
         .press("Send")
         .assert_path_is("/invoices/1")
         .await;
-    assert_eq!(saved(&invoices, 1).received["client"]["email"], "ada@acme.test");
+    assert_eq!(invoices.all()[0].received["client"]["email"], "ada@acme.test");
 }
 
 #[laravel::test]
 async fn a_draft_skips_the_browsers_validation_and_meets_the_servers(app: Application) {
-    let invoices = march(&app);
+    let invoices = app.swap(Invoices::default());
 
     // "Save draft" has `formnovalidate`, so the empty required fields reach the server.
     editor(&app, 0)
@@ -174,7 +175,7 @@ async fn a_draft_skips_the_browsers_validation_and_meets_the_servers(app: Applic
         .assert_see_in("[data-error='currency']", "The currency field is required.")
         .assert_see_in("[data-error='items']", "The items field is required.")
         // What was typed and chosen is back.
-        .assert_value(&named("client[address][city]"), "Lisbon")
+        .assert_value("client[address][city]", "Lisbon")
         .assert_radio_selected("terms", "net15")
         .assert_not_checked(("taxes[]", "vat"))
         .assert_checked(("taxes[]", "eco \"green\" levy"))

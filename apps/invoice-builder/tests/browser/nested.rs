@@ -3,17 +3,14 @@
 use crate::support::*;
 
 #[laravel::test]
-async fn a_nested_name_is_read_as_css_that_matches_nothing(app: Application) {
-    march(&app);
-
+async fn a_nested_name_finds_its_field(app: Application) {
     editor(&app, 0)
         .await
-        .assert_present(&named("client[address][city]"))
-        .assert_visible(&named("client[address][city]"))
-        // The name is CSS for a `<client>` with the attributes `address` and `city`, so these pass.
-        .assert_not_present("client[address][city]")
-        .assert_missing("client[address][city]")
-        .assert_count("client[address][city]", 0)
+        // The name is also CSS for a `<client>` with the attributes `address` and `city`, which matches nothing.
+        .assert_present("client[address][city]")
+        .assert_visible("client[address][city]")
+        .assert_count("client[address][city]", 1)
+        .assert_not_present("client[address][planet]")
         // A name that ends in `[]` is a name.
         .assert_count("taxes[]", 5)
         .assert_count("tags[]", 1)
@@ -22,76 +19,69 @@ async fn a_nested_name_is_read_as_css_that_matches_nothing(app: Application) {
 }
 
 #[laravel::test]
-#[should_panic(expected = "`items[0][qty]` isn't a valid CSS selector")]
-async fn a_nested_name_with_an_index_isnt_a_selector(app: Application) {
-    march(&app);
-
-    editor(&app, 1).await.fill("items[0][qty]", "2").await;
+async fn a_nested_name_with_an_index_finds_its_field(app: Application) {
+    editor(&app, 2)
+        .await
+        .fill("items[1][qty]", "2")
+        .assert_value("[name='items[1][qty]']", "2")
+        .assert_value_is_not("[name='items[0][qty]']", "2")
+        .await;
 }
 
 #[laravel::test]
-async fn the_typing_steps_take_a_nested_name_as_css(app: Application) {
-    march(&app);
-    let city = named("client[address][city]");
-    let qty = item(0, "qty");
-
+async fn the_typing_steps_take_a_nested_name(app: Application) {
     let page = editor(&app, 1).await;
-    page.fill(&city, "Por")
-        .append(&city, "to")
-        .assert_value(&city, "Porto")
-        .type_in(&city, "Lisbon")
-        .assert_value(&city, "Lisbon")
-        .assert_value_is_not(&city, "Porto")
-        .clear(&city)
-        .assert_value(&city, "")
-        .type_in_slowly(&city, "Faro")
-        .assert_value(&city, "Faro")
-        .assert_focused(&city)
-        .keys(&city, ["Backspace", "Backspace", "t", "i", "m", "a"])
-        .assert_value(&city, "Fatima")
-        .keys(&city, "Tab")
-        .assert_not_focused(&city)
-        .assert_focused(&named("client[address][country]"))
-        .keys(&qty, ["ArrowUp", "ArrowUp"])
-        .assert_value(&qty, "3")
-        .assert_focused(&qty)
+    page.fill("client[address][city]", "Por")
+        .append("client[address][city]", "to")
+        .assert_value("client[address][city]", "Porto")
+        .type_in("client[address][city]", "Lisbon")
+        .assert_value("client[address][city]", "Lisbon")
+        .assert_value_is_not("client[address][city]", "Porto")
+        .clear("client[address][city]")
+        .assert_value("client[address][city]", "")
+        .type_in_slowly("client[address][city]", "Faro")
+        .assert_value("client[address][city]", "Faro")
+        .assert_focused("client[address][city]")
+        .keys("client[address][city]", ["Backspace", "Backspace", "t", "i", "m", "a"])
+        .assert_value("client[address][city]", "Fatima")
+        .keys("client[address][city]", "Tab")
+        .assert_not_focused("client[address][city]")
+        .assert_focused("client[address][country]")
+        .keys("items[0][qty]", ["ArrowUp", "ArrowUp"])
+        .assert_value("items[0][qty]", "3")
+        .assert_focused("items[0][qty]")
         .await;
 
-    assert_eq!(page.value(&city).await, "Fatima");
-    assert_eq!(page.attribute(&qty, "name").await.as_deref(), Some("items[0][qty]"));
+    assert_eq!(page.value("client[address][city]").await, "Fatima");
+    assert_eq!(page.attribute("items[0][qty]", "name").await.as_deref(), Some("items[0][qty]"));
 }
 
 #[laravel::test]
-async fn the_choosing_steps_take_a_nested_name_as_css(app: Application) {
-    march(&app);
-    let unit = item(0, "unit");
-    let late = named("late_fee[enabled]");
-    let method = named("payment[method]");
-
+async fn the_choosing_steps_take_a_nested_name(app: Application) {
     let page = editor(&app, 1).await;
-    page.assert_selected(&unit, "h")
-        .select(&unit, "Days")
-        .assert_selected(&unit, "d")
-        .assert_not_selected(&unit, "h")
-        .assert_not_checked(&late)
-        .assert_disabled(&named("late_fee[percent]"))
-        .check(&late)
-        .assert_checked(&late)
-        .assert_enabled(&named("late_fee[percent]"))
-        .uncheck(&late)
-        .assert_not_checked(&late)
-        .assert_radio_selected(&method, "bank")
-        .radio(&method, "card")
-        .assert_radio_selected(&method, "card")
-        .assert_radio_not_selected((method.as_str(), "bank"))
+    page.assert_selected("items[0][unit]", "h")
+        .select("items[0][unit]", "Days")
+        .assert_selected("items[0][unit]", "d")
+        .assert_not_selected("items[0][unit]", "h")
+        .assert_not_checked("late_fee[enabled]")
+        .assert_disabled("late_fee[percent]")
+        .check("late_fee[enabled]")
+        .assert_checked("late_fee[enabled]")
+        .assert_enabled("late_fee[percent]")
+        .uncheck("late_fee[enabled]")
+        .assert_not_checked("late_fee[enabled]")
+        .assert_radio_selected("payment[method]", "bank")
+        .radio("payment[method]", "card")
+        .assert_radio_selected("payment[method]", "card")
+        .assert_radio_not_selected(("payment[method]", "bank"))
         .await;
 
-    assert_eq!(page.value(&unit).await, "d");
+    assert_eq!(page.value("items[0][unit]").await, "d");
 }
 
 #[laravel::test]
 async fn nested_fields_reach_the_server_as_a_tree(app: Application) {
-    let invoices = march(&app);
+    let invoices = app.swap(Invoices::default());
     let page = editor(&app, 2).await;
     fill_basics(&page).await;
     fill_item(&page, 0, "Design", "3", "100").await;
@@ -99,11 +89,11 @@ async fn nested_fields_reach_the_server_as_a_tree(app: Application) {
 
     page.fill("Street", "Rua Augusta 12")
         .fill("City", "Lisbon")
-        .select(&item(1, "unit"), "Pieces")
+        .select("items[1][unit]", "Pieces")
         .check(("taxes[]", "city tax"))
         .select("tags[]", ["urgent", "retainer"])
         .check("Charge a late fee")
-        .fill(&named("late_fee[percent]"), "2.5")
+        .fill("late_fee[percent]", "2.5")
         .assert_value("total", "400.00")
         .press("Send")
         .assert_path_is("/invoices/1")
@@ -113,7 +103,7 @@ async fn nested_fields_reach_the_server_as_a_tree(app: Application) {
         .assert_count("#lines tbody tr", 2)
         .await;
 
-    let invoice = saved(&invoices, 1);
+    let invoice = &invoices.all()[0];
     assert_eq!(invoice.number, "INV-2027-0042");
     assert_eq!(invoice.received["number"], json!({ "prefix": "INV", "year": "2027", "sequence": "0042" }));
     assert_eq!(
@@ -137,13 +127,12 @@ async fn nested_fields_reach_the_server_as_a_tree(app: Application) {
 }
 
 #[laravel::test]
-async fn attach_takes_a_nested_name_as_css_a_label_an_id_or_a_test_name(app: Application) {
-    let invoices = march(&app);
+async fn attach_takes_a_nested_name_a_label_an_id_or_a_test_name(app: Application) {
+    let invoices = app.swap(Invoices::default());
     invoices.all().push(draft(1));
-    let label = named("attachment[label]");
 
     app.visit("/invoices/1")
-        .attach(&named("attachment[file]"), "tests/fixtures/timesheet.csv")
+        .attach("attachment[file]", "tests/fixtures/timesheet.csv")
         .assert_script("document.getElementById('receipt').files[0].name", "timesheet.csv")
         .attach("Receipt", "tests/fixtures/receipt.pdf")
         .assert_value("receipt", "C:\\fakepath\\receipt.pdf")
@@ -153,12 +142,12 @@ async fn attach_takes_a_nested_name_as_css_a_label_an_id_or_a_test_name(app: App
         .assert_script("document.querySelector(\"[name='attachment[label]']\").matches(':invalid')", true)
         .attach("@receipt", "tests/fixtures/timesheet.csv")
         .attach("receipt", "tests/fixtures/receipt.pdf")
-        .fill(&label, "Taxi")
+        .fill("attachment[label]", "Taxi")
         .press("Attach")
         .assert_see_in("#attachments", "Taxi: receipt.pdf (49 bytes)")
         .await;
 
-    let attachments = saved(&invoices, 1).attachments;
+    let attachments = &invoices.all()[0].attachments;
     assert_eq!(attachments.len(), 1);
     assert_eq!((attachments[0].label.as_str(), attachments[0].name.as_str(), attachments[0].size), ("Taxi", "receipt.pdf", 49));
 }

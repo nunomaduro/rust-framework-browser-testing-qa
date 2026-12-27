@@ -4,7 +4,7 @@ use crate::support::*;
 
 #[laravel::test]
 async fn a_pair_finds_a_checkbox_by_a_value_with_spaces_quotes_or_brackets(app: Application) {
-    let invoices = march(&app);
+    let invoices = app.swap(Invoices::default());
     let page = editor(&app, 1).await;
     fill_basics(&page).await;
     fill_item(&page, 0, "Design", "1", "100").await;
@@ -18,7 +18,7 @@ async fn a_pair_finds_a_checkbox_by_a_value_with_spaces_quotes_or_brackets(app: 
         .assert_not_checked(("taxes[]", "vat"))
         .assert_checked(("taxes[]", "city tax"))
         .assert_checked(("taxes[]", "eco \"green\" levy"))
-        .assert_checked((named("taxes[]"), "withholding[11.5]"))
+        .assert_checked(("taxes[]", "withholding[11.5]"))
         // Without a value, the name stands for the first checkbox of the group.
         .assert_not_checked("taxes[]")
         // Checking a checked box, or unchecking an unchecked one, leaves it alone.
@@ -30,12 +30,12 @@ async fn a_pair_finds_a_checkbox_by_a_value_with_spaces_quotes_or_brackets(app: 
         .assert_path_is("/invoices/1")
         .await;
 
-    assert_eq!(saved(&invoices, 1).received["taxes"], json!(["city tax", "eco \"green\" levy", "withholding[11.5]"]));
+    assert_eq!(invoices.all()[0].received["taxes"], json!(["city tax", "eco \"green\" levy", "withholding[11.5]"]));
 }
 
 #[laravel::test]
 async fn a_pair_finds_a_radio_button_by_a_value_with_spaces_quotes_or_brackets(app: Application) {
-    let invoices = march(&app);
+    let invoices = app.swap(Invoices::default());
     let page = editor(&app, 1).await;
     fill_item(&page, 0, "Design", "1", "100").await;
 
@@ -57,14 +57,12 @@ async fn a_pair_finds_a_radio_button_by_a_value_with_spaces_quotes_or_brackets(a
         .assert_path_is("/invoices/1")
         .await;
 
-    assert_eq!(saved(&invoices, 1).received["terms"], "custom[45]");
+    assert_eq!(invoices.all()[0].received["terms"], "custom[45]");
 }
 
 #[laravel::test]
 #[should_panic(expected = "radio button")]
 async fn a_selected_radio_button_fails_assert_radio_not_selected_by_the_groups_name(app: Application) {
-    march(&app);
-
     // The radio buttons are named `terms`, and so is the id of the `<fieldset>` around them.
     editor(&app, 0)
         .await
@@ -76,8 +74,6 @@ async fn a_selected_radio_button_fails_assert_radio_not_selected_by_the_groups_n
 
 #[laravel::test]
 async fn a_label_stands_for_its_radio_button(app: Application) {
-    march(&app);
-
     editor(&app, 0)
         .await
         .check("Net 15")
@@ -86,12 +82,12 @@ async fn a_label_stands_for_its_radio_button(app: Application) {
         .assert_radio_not_selected("Net 30")
         .assert_not_checked("Net 30")
         // The buttons of "Paid by" are hidden behind their labels, which take the click.
-        .assert_radio_selected(&named("payment[method]"), "bank")
-        .radio(&named("payment[method]"), "card")
+        .assert_radio_selected("payment[method]", "bank")
+        .radio("payment[method]", "card")
         .assert_radio_selected("method-card", "card")
         .assert_radio_not_selected("Bank transfer")
         .check("Cash")
-        .assert_radio_selected(&named("payment[method]"), "cash")
+        .assert_radio_selected("payment[method]", "cash")
         .assert_radio_not_selected(("method-card", "card"))
         .await;
 }
@@ -99,16 +95,12 @@ async fn a_label_stands_for_its_radio_button(app: Application) {
 #[laravel::test]
 #[should_panic(expected = "isn't visible and enabled")]
 async fn checking_a_disabled_checkbox_by_its_label_fails(app: Application) {
-    march(&app);
-
     // Only a client with a VAT number can have the reverse charge.
     editor(&app, 0).await.assert_disabled("Reverse charge").check("Reverse charge").await;
 }
 
 #[laravel::test]
 async fn checking_by_a_label_with_a_link_in_it_checks_the_box(app: Application) {
-    march(&app);
-
     editor(&app, 0)
         .await
         .check("Client agreed to the terms of payment")
@@ -119,8 +111,6 @@ async fn checking_by_a_label_with_a_link_in_it_checks_the_box(app: Application) 
 
 #[laravel::test]
 async fn a_value_narrows_every_part_of_a_selector_list(app: Application) {
-    march(&app);
-
     // The VAT is checked and the city tax isn't.
     editor(&app, 0)
         .await
@@ -132,21 +122,19 @@ async fn a_value_narrows_every_part_of_a_selector_list(app: Application) {
 
 #[laravel::test]
 async fn a_fieldset_disables_its_fields_but_not_the_checkbox_in_its_legend(app: Application) {
-    march(&app);
-
     editor(&app, 0)
         .await
         .assert_enabled("Charge a late fee")
-        .assert_disabled(&named("late_fee[percent]"))
+        .assert_disabled("late_fee[percent]")
         .assert_disabled("Charged after days")
         .check("Charge a late fee")
-        .assert_checked(&named("late_fee[enabled]"))
-        .assert_enabled(&named("late_fee[percent]"))
+        .assert_checked("late_fee[enabled]")
+        .assert_enabled("late_fee[percent]")
         .assert_enabled("Charged after days")
-        .fill(&named("late_fee[percent]"), "2.5")
+        .fill("late_fee[percent]", "2.5")
         .uncheck("Charge a late fee")
-        .assert_disabled(&named("late_fee[percent]"))
-        .assert_value(&named("late_fee[percent]"), "2.5")
+        .assert_disabled("late_fee[percent]")
+        .assert_value("late_fee[percent]", "2.5")
         // A checkbox that a script enables is checked by its label like any other.
         .assert_disabled("Reverse charge")
         .assert_disabled("#reverse")

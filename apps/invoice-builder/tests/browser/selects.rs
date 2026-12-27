@@ -5,8 +5,6 @@ use crate::support::*;
 
 #[laravel::test]
 async fn select_takes_a_value_or_a_label_in_any_option_group(app: Application) {
-    march(&app);
-
     editor(&app, 0)
         .await
         .assert_selected("currency", "")
@@ -43,43 +41,36 @@ async fn select_takes_a_value_or_a_label_in_any_option_group(app: Application) {
 
 #[laravel::test]
 async fn a_value_wins_over_another_options_label(app: Application) {
-    march(&app);
-    let after = named("late_fee[after]");
-
     // The options show 7, 14, 28, and 49 days, with the values 1, 2, 4, and 7 weeks.
     editor(&app, 0)
         .await
         .check("Charge a late fee")
-        .assert_selected(&after, "2")
-        .select(&after, "28")
-        .assert_selected(&after, "4")
-        .select(&after, "7")
-        .assert_selected(&after, "7")
-        .assert_script(&format!("{}.selectedOptions[0].label", element("late_fee[after]")), "49")
-        .select(&after, "14")
-        .assert_selected(&after, "2")
+        .assert_selected("late_fee[after]", "2")
+        .select("late_fee[after]", "28")
+        .assert_selected("late_fee[after]", "4")
+        .select("late_fee[after]", "7")
+        .assert_selected("late_fee[after]", "7")
+        .assert_script("document.forms.invoice.elements['late_fee[after]'].selectedOptions[0].label", "49")
+        .select("late_fee[after]", "14")
+        .assert_selected("late_fee[after]", "2")
         .await;
 }
 
 #[laravel::test]
 #[should_panic(expected = "the option `Real` is disabled")]
 async fn a_disabled_option_cant_be_selected(app: Application) {
-    march(&app);
-
     editor(&app, 0).await.select("currency", "Real").await;
 }
 
 #[laravel::test]
 #[should_panic(expected = "the option `XBT` is disabled")]
 async fn an_option_of_a_disabled_group_cant_be_selected(app: Application) {
-    march(&app);
-
     editor(&app, 0).await.assert_enabled("currency").select("currency", "XBT").await;
 }
 
 #[laravel::test]
 async fn a_list_replaces_what_a_multiple_select_has_selected(app: Application) {
-    let invoices = march(&app);
+    let invoices = app.swap(Invoices::default());
     let page = editor(&app, 1).await;
     fill_basics(&page).await;
     fill_item(&page, 0, "Design", "1", "100").await;
@@ -109,13 +100,11 @@ async fn a_list_replaces_what_a_multiple_select_has_selected(app: Application) {
         .assert_path_is("/invoices/1")
         .await;
 
-    assert_eq!(saved(&invoices, 1).received["tags"], json!(["recurring", "pro bono"]));
+    assert_eq!(invoices.all()[0].received["tags"], json!(["recurring", "pro bono"]));
 }
 
 #[laravel::test]
 async fn a_list_on_a_single_select_keeps_only_its_last_option(app: Application) {
-    march(&app);
-
     editor(&app, 0)
         .await
         .select("currency", ["EUR", "Swiss franc", "USD"])

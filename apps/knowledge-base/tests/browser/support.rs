@@ -11,7 +11,7 @@ pub const WHATS_NEW: &str = "/docs/2.1/whats-new";
 pub const UPGRADING: &str = "/docs/2.1/upgrading";
 pub const CHANGELOG: &str = "/docs/2.1/changelog";
 
-/// The link to a section in the table of contents, which a label with CSS punctuation can't find.
+/// The link to a section in the table of contents, since a click on its label finds the heading first.
 pub fn contents_link(id: &str) -> String {
     format!("#toc a[href='#{id}']")
 }

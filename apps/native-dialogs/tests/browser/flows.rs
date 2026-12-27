@@ -33,7 +33,7 @@ async fn a_file_goes_to_the_trash_and_comes_back(app: Application) {
     let drive = drive(&app);
 
     app.visit("/")
-        .assert_see_in("#trash-link", "Trash (0)")
+        .assert_see_link("Trash (0)")
         .click(&more(MEETING))
         .click("Move to trash")
         .accept_dialog()
@@ -165,7 +165,7 @@ async fn two_people_see_each_others_changes_after_a_reload(app: Application) {
         .assert_see_in(&row(BUDGET), "Budget.xlsx")
         .refresh()
         .assert_see_in(&row(BUDGET), "Budget 2027.xlsx")
-        .assert_see_in("#trash-link", "Trash (1)")
+        .assert_see_link("Trash (1)")
         .await;
     assert_eq!(drive.names(false), ["Projects", "Budget 2027.xlsx", "Roadmap.pdf", "Meeting notes.txt", "Archive", "Invoices"]);
 }

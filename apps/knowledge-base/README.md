@@ -63,6 +63,6 @@ These tests state what the framework does where a reader could expect something 
 | `source::a_shadow_root_is_seen_and_isnt_in_the_source` | The source and `page.text` leave out shadow roots, which `assert_see` reads. |
 | `source::the_text_of_an_element_includes_what_it_hides_and_its_scripts` | `page.text` returns hidden text and the source of scripts. |
 | `titles::assert_title_takes_a_plain_space_for_another_character` | A no-break space in a title doesn't match a space, though it does in `assert_see`. |
-| `contents::a_label_that_is_also_a_selector_isnt_found_as_a_link` | `assert_dont_see_link("example.com")` passes while the link is on the page. |
+| `contents::only_a_label_that_starts_like_a_selector_isnt_found_as_a_link` | `assert_dont_see_link("#hashtag")` passes while the link is on the page. |
 | `contents::a_link_is_found_only_by_its_whole_text_in_its_own_case` | `assert_see_link` compares letter case, and `assert_see` doesn't. |
 | `contents::a_click_on_a_label_takes_the_heading_and_a_press_takes_the_first_link` | `click` by text takes the first element that says it, which is the heading and not its link. |

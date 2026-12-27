@@ -40,8 +40,8 @@ async fn a_visitor_tries_the_links_writes_a_message_and_acknowledges(app: Applic
     let started = Instant::now();
 
     // The email and phone links open other programs, so the visitor copies the address instead...
-    page.click("@email")
-        .click("@phone")
+    page.click("support@beacon.test")
+        .click("+351 21 000 0000")
         .press("Copy the address")
         .assert_see_in("#copied", "Copied support@beacon.test")
         .assert_tab_count(1)

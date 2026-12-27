@@ -44,39 +44,42 @@ async fn a_click_on_a_label_takes_the_heading_and_a_press_takes_the_first_link(a
         .await;
 }
 
-/// `AGENTS.md` item 6. The assertion that the link is missing passes while the link is there.
+/// A label that starts with `#` is always CSS, so the assertion that its link is missing passes while the
+/// link is there. A label such as `example.com` is CSS only when an element matches it.
 #[laravel::test]
-async fn a_label_that_is_also_a_selector_isnt_found_as_a_link(app: Application) {
-    for (label, section) in [("#hashtag", "tags"), ("example.com", "domains")] {
-        let link = contents_link(section);
+async fn only_a_label_that_starts_like_a_selector_isnt_found_as_a_link(app: Application) {
+    let link = contents_link("tags");
 
-        app.visit(WHATS_NEW)
-            .assert_visible(&link)
-            .assert_see_in(&link, label)
-            .assert_see(label)
-            .assert_dont_see_link(label)
-            .assert_count(label, 0)
-            .click(&link)
-            .assert_fragment_is(section)
-            .await;
-    }
-}
-
-#[laravel::test]
-#[should_panic(expected = "`FAQ (new)` isn't a valid CSS selector")]
-async fn a_label_with_brackets_isnt_a_valid_selector(app: Application) {
     app.visit(WHATS_NEW)
-        .assert_see_in(&contents_link("faq"), "FAQ (new)")
-        .press("FAQ (new)")
+        .assert_visible(&link)
+        .assert_see_in(&link, "#hashtag")
+        .assert_see("#hashtag")
+        .assert_dont_see_link("#hashtag")
+        .assert_count("#hashtag", 0)
+        .click(&link)
+        .assert_fragment_is("tags")
+        .assert_see_link("example.com")
+        .press("example.com")
+        .assert_fragment_is("domains")
         .await;
 }
 
 #[laravel::test]
-#[should_panic(expected = "`C++ SDK` isn't a valid CSS selector")]
-async fn a_label_with_plus_signs_isnt_a_valid_selector(app: Application) {
+async fn a_label_with_brackets_finds_its_link(app: Application) {
+    app.visit(WHATS_NEW)
+        .assert_see_in(&contents_link("faq"), "FAQ (new)")
+        .press("FAQ (new)")
+        .assert_fragment_is("faq")
+        .await;
+}
+
+#[laravel::test]
+async fn a_label_with_plus_signs_finds_its_link(app: Application) {
     app.visit(WHATS_NEW)
         .assert_see_in(&contents_link("cpp-sdk"), "C++ SDK")
         .assert_see_link("C++ SDK")
+        .press("C++ SDK")
+        .assert_fragment_is("cpp-sdk")
         .await;
 }
 

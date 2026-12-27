@@ -4,7 +4,7 @@ An invoice editor whose form posts nested data: a segmented invoice number, a cl
 
 ## What it stresses
 
-- field names with brackets, such as `client[address][city]` and `items[0][qty]`, in every step and assertion that takes a field. A selector reads them as CSS, so the tests write `[name='items[0][qty]']`
+- field names with brackets, such as `client[address][city]` and `items[0][qty]`, in every step and assertion that takes a field
 - finding a field by its id, its name, or its label: a label that wraps its field or points at it, a hint or a required marker inside a label, two labels for one field, the same label on every row, an id that is another field's name or a link's text, two elements with one id, and `aria-label`, `placeholder`, and `title`, which aren't labels
 - checkboxes and radio buttons by their group's name and a value with spaces, quotes, or brackets, and by their labels
 - select boxes: values and labels, option groups, a disabled option and a disabled group, two options with one label, a label that is another option's value, and a multiple select given a list
