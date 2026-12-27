@@ -16,11 +16,6 @@ pub fn download_script(selector: &str) -> String {
 /// link's `Blob`.
 pub const DOWNLOAD_PAGE: &str = "async () => { const click = HTMLAnchorElement.prototype.click; let link; HTMLAnchorElement.prototype.click = function () { link = this; }; try { document.getElementById('download-page').click(); } finally { HTMLAnchorElement.prototype.click = click; } return [link.download, await (await fetch(link.href)).text()]; }";
 
-/// The selector of the checkbox that selects order `number`.
-pub fn select_box(number: &str) -> String {
-    format!("[data-test=row-{number}] .row-select")
-}
-
 /// Generate one test per row, each calling `$check` with the row's arguments.
 macro_rules! cases {
     ($check:path { $($name:ident: ($($argument:expr),* $(,)?),)* }) => {

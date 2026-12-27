@@ -8,7 +8,7 @@ const STATUSES: [u16; 5] = [301, 302, 303, 307, 308];
 
 #[laravel::test]
 async fn a_get_follows_every_redirect_status_as_a_get(app: Application) {
-    let portal = portal(&app);
+    let portal = app.swap(Portal::default());
     let page = app.visit("/links").await;
 
     for status in STATUSES {
@@ -41,7 +41,7 @@ async fn a_get_follows_every_redirect_status_as_a_get(app: Application) {
 
 #[laravel::test]
 async fn a_post_keeps_its_method_and_body_only_through_307_and_308(app: Application) {
-    let portal = portal(&app);
+    let portal = app.swap(Portal::default());
     let page = app.visit("/links").await;
 
     for status in STATUSES {
@@ -72,7 +72,7 @@ async fn a_post_keeps_its_method_and_body_only_through_307_and_308(app: Applicat
 
 #[laravel::test]
 async fn a_chain_of_ten_redirects_is_one_step(app: Application) {
-    let portal = portal(&app);
+    let portal = app.swap(Portal::default());
     let page = app.visit("/links").await;
 
     quickly(
@@ -98,7 +98,7 @@ async fn a_chain_of_ten_redirects_is_one_step(app: Application) {
 
 #[laravel::test]
 async fn a_redirect_loop_ends_on_the_browsers_error_page(app: Application) {
-    let portal = portal(&app);
+    let portal = app.swap(Portal::default());
     let page = app.visit("/links").await;
 
     quickly("the loop", page.click("A link to itself")).await;
@@ -156,7 +156,7 @@ async fn a_redirect_keeps_or_adds_a_fragment_and_a_query(app: Application) {
 
 #[laravel::test]
 async fn a_redirect_to_another_host_of_the_application_arrives_there(app: Application) {
-    let portal = portal(&app);
+    let portal = app.swap(Portal::default());
     let page = app.visit("/links").await;
 
     page.click("Documentation")
@@ -177,7 +177,7 @@ async fn a_redirect_to_another_host_of_the_application_arrives_there(app: Applic
 
 #[laravel::test]
 async fn a_redirect_to_a_mailto_address_leaves_the_page_as_it_is(app: Application) {
-    let portal = portal(&app);
+    let portal = app.swap(Portal::default());
     let page = app.visit("/links").await;
 
     quickly("the click", page.click("Write to support")).await;
@@ -215,7 +215,7 @@ cases!(moves_on_without_an_entry {
 /// Open a page whose script moves on, and go back. `entry` says whether the page stays in the
 /// history: then `back()` opens it again, and its script moves on once more.
 async fn moves_on_by_script(app: Application, how: &str, after: &str, entry: bool) {
-    let portal = portal(&app);
+    let portal = app.swap(Portal::default());
     let page = app.visit("/links").await;
 
     page.navigate(format!("/moved/script?how={how}&after={after}"))

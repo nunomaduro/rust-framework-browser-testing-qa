@@ -3,24 +3,20 @@
 
 use crate::support::*;
 
-fn button(style: &str) -> String {
-    format!("#toolbar [data-style={style}]")
-}
-
 #[laravel::test]
 async fn the_toolbar_has_one_tab_stop(app: Application) {
     app.visit("/toolbar")
         .assert_count("#toolbar [tabindex='0']", 1)
-        .assert_attribute(&button("bold"), "tabindex", "0")
-        .assert_attribute(&button("italic"), "tabindex", "-1")
+        .assert_attribute("#toolbar [data-style=bold]", "tabindex", "0")
+        .assert_attribute("#toolbar [data-style=italic]", "tabindex", "-1")
         .await;
 }
 
 async fn arrows(app: Application, keys: &[&str], focused: &str) {
     app.visit("/toolbar")
-        .keys(&button("bold"), keys.to_vec())
-        .assert_focused(&button(focused))
-        .assert_attribute(&button(focused), "tabindex", "0")
+        .keys("#toolbar [data-style=bold]", keys.to_vec())
+        .assert_focused(&format!("#toolbar [data-style={focused}]"))
+        .assert_attribute(&format!("#toolbar [data-style={focused}]"), "tabindex", "0")
         .assert_count("#toolbar [tabindex='0']", 1)
         .await;
 }
@@ -38,7 +34,7 @@ cases!(arrows {
 #[laravel::test]
 async fn tab_leaves_the_toolbar_in_one_step(app: Application) {
     app.visit("/toolbar")
-        .keys(&button("bold"), ["ArrowRight", "Tab"])
+        .keys("#toolbar [data-style=bold]", ["ArrowRight", "Tab"])
         .assert_focused("#after-toolbar")
         .await;
 }
@@ -46,20 +42,20 @@ async fn tab_leaves_the_toolbar_in_one_step(app: Application) {
 #[laravel::test]
 async fn shift_tab_returns_to_the_last_button_used(app: Application) {
     app.visit("/toolbar")
-        .keys(&button("bold"), ["ArrowRight", "ArrowRight", "Tab"])
+        .keys("#toolbar [data-style=bold]", ["ArrowRight", "ArrowRight", "Tab"])
         .keys(":focus", "Shift+Tab")
-        .assert_focused(&button("underline"))
+        .assert_focused("#toolbar [data-style=underline]")
         .await;
 }
 
 #[laravel::test]
 async fn space_presses_a_button(app: Application) {
     app.visit("/toolbar")
-        .keys(&button("bold"), ["ArrowRight", " "])
-        .assert_aria_attribute(&button("italic"), "pressed", "true")
+        .keys("#toolbar [data-style=bold]", ["ArrowRight", " "])
+        .assert_aria_attribute("#toolbar [data-style=italic]", "pressed", "true")
         .assert_attribute_contains("#sample", "class", "italic")
         .keys(":focus", " ")
-        .assert_aria_attribute(&button("italic"), "pressed", "false")
+        .assert_aria_attribute("#toolbar [data-style=italic]", "pressed", "false")
         .assert_attribute_doesnt_contain("#sample", "class", "italic")
         .await;
 }
@@ -67,18 +63,18 @@ async fn space_presses_a_button(app: Application) {
 #[laravel::test]
 async fn clicking_a_button_moves_the_tab_stop_to_it(app: Application) {
     app.visit("/toolbar")
-        .click(&button("underline"))
-        .assert_aria_attribute(&button("underline"), "pressed", "true")
-        .assert_attribute(&button("underline"), "tabindex", "0")
-        .assert_attribute(&button("bold"), "tabindex", "-1")
+        .click("#toolbar [data-style=underline]")
+        .assert_aria_attribute("#toolbar [data-style=underline]", "pressed", "true")
+        .assert_attribute("#toolbar [data-style=underline]", "tabindex", "0")
+        .assert_attribute("#toolbar [data-style=bold]", "tabindex", "-1")
         .await;
 }
 
 #[laravel::test]
 async fn several_styles_stay_pressed(app: Application) {
     app.visit("/toolbar")
-        .click(&button("bold"))
-        .click(&button("strike"))
+        .click("#toolbar [data-style=bold]")
+        .click("#toolbar [data-style=strike]")
         .assert_attribute("#sample", "class", "bold strike")
         .await;
 }

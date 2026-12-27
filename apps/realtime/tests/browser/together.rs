@@ -140,7 +140,7 @@ async fn a_mention_lights_up_the_other_badge(app: Application) {
 
 #[laravel::test]
 async fn the_other_person_reads_the_mention(app: Application) {
-    let hub = hub(&app);
+    let hub = app.swap(Hub::default());
     let ada = app.visit("/")
         .fill("name", "Ada")
         .press("Join")
@@ -166,7 +166,7 @@ async fn the_other_person_reads_the_mention(app: Application) {
 
 #[laravel::test]
 async fn reading_in_one_browser_clears_the_badge_in_the_other(app: Application) {
-    let hub = hub(&app);
+    let hub = app.swap(Hub::default());
     hub.notify("Ada", "Deploy finished");
     let laptop = app.visit("/")
         .fill("name", "Ada")
@@ -189,7 +189,7 @@ async fn reading_in_one_browser_clears_the_badge_in_the_other(app: Application) 
 
 #[laravel::test]
 async fn reading_one_notice_shows_on_the_other_list(app: Application) {
-    let hub = hub(&app);
+    let hub = app.swap(Hub::default());
     let notice = hub.notify("Ada", "Review the release");
     let laptop = app.visit("/")
         .fill("name", "Ada")
@@ -216,7 +216,7 @@ async fn reading_one_notice_shows_on_the_other_list(app: Application) {
 
 #[laravel::test]
 async fn one_person_online_in_two_browsers_counts_once(app: Application) {
-    let hub = hub(&app);
+    let hub = app.swap(Hub::default());
     let laptop = app.visit("/")
         .fill("name", "Ada")
         .press("Join")
@@ -297,7 +297,7 @@ async fn a_late_joiner_sees_the_history(app: Application) {
 
 #[laravel::test]
 async fn the_server_and_two_people_talk_at_once(app: Application) {
-    let hub = hub(&app);
+    let hub = app.swap(Hub::default());
     let ada = app.visit("/")
         .fill("name", "Ada")
         .press("Join")

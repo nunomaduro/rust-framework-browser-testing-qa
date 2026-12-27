@@ -48,15 +48,13 @@ async fn a_click_on_a_label_takes_the_heading_and_a_press_takes_the_first_link(a
 /// link is there. A label such as `example.com` is CSS only when an element matches it.
 #[laravel::test]
 async fn only_a_label_that_starts_like_a_selector_isnt_found_as_a_link(app: Application) {
-    let link = contents_link("tags");
-
     app.visit(WHATS_NEW)
-        .assert_visible(&link)
-        .assert_see_in(&link, "#hashtag")
+        .assert_visible(&"#toc a[href='#tags']")
+        .assert_see_in(&"#toc a[href='#tags']", "#hashtag")
         .assert_see("#hashtag")
         .assert_dont_see_link("#hashtag")
         .assert_count("#hashtag", 0)
-        .click(&link)
+        .click(&"#toc a[href='#tags']")
         .assert_fragment_is("tags")
         .assert_see_link("example.com")
         .press("example.com")
@@ -67,7 +65,7 @@ async fn only_a_label_that_starts_like_a_selector_isnt_found_as_a_link(app: Appl
 #[laravel::test]
 async fn a_label_with_brackets_finds_its_link(app: Application) {
     app.visit(WHATS_NEW)
-        .assert_see_in(&contents_link("faq"), "FAQ (new)")
+        .assert_see_in("#toc a[href='#faq']", "FAQ (new)")
         .press("FAQ (new)")
         .assert_fragment_is("faq")
         .await;
@@ -76,7 +74,7 @@ async fn a_label_with_brackets_finds_its_link(app: Application) {
 #[laravel::test]
 async fn a_label_with_plus_signs_finds_its_link(app: Application) {
     app.visit(WHATS_NEW)
-        .assert_see_in(&contents_link("cpp-sdk"), "C++ SDK")
+        .assert_see_in("#toc a[href='#cpp-sdk']", "C++ SDK")
         .assert_see_link("C++ SDK")
         .press("C++ SDK")
         .assert_fragment_is("cpp-sdk")
@@ -93,8 +91,8 @@ async fn a_link_is_found_only_by_its_whole_text_in_its_own_case(app: Application
         .assert_see_link("Step 1. Install")
         .assert_dont_see_link("Step 1.")
         // A link by its selector, whatever its text.
-        .assert_see_link(&site_link("install"))
-        .assert_dont_see_link(&site_link("faq"))
+        .assert_see_link("#site a[href='/docs/2.1/install']")
+        .assert_dont_see_link("#site a[href='/docs/2.1/faq']")
         .await;
 }
 
@@ -102,7 +100,7 @@ async fn a_link_is_found_only_by_its_whole_text_in_its_own_case(app: Application
 async fn a_link_with_a_hidden_badge_is_found_by_the_text_it_shows(app: Application) {
     app.visit(INSTALL)
         .assert_missing("#site .badge")
-        .assert_see_in(&site_link("glossary"), "Glossary")
+        .assert_see_in("#site a[href='/docs/2.1/glossary']", "Glossary")
         .assert_see_link("Glossary")
         .click("Glossary")
         .assert_path_is("/docs/2.1/glossary")

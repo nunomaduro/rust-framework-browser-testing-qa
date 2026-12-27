@@ -5,7 +5,7 @@ use crate::support::*;
 /// The page has no storage, and the browser treats its requests as another site's.
 #[laravel::test]
 async fn a_statement_in_a_sandbox(app: Application) {
-    let page = log_in(&app, "Ada").await;
+    let page = app.visit("/").fill("name", "Ada").press("Log in").assert_see("Hello Ada").await;
 
     page.click("Statement")
         .assert_tab_count(2)
@@ -26,7 +26,7 @@ async fn a_statement_in_a_sandbox(app: Application) {
 
 #[laravel::test]
 async fn going_through_a_sandbox_and_back(app: Application) {
-    let page = log_in(&app, "Ada").await;
+    let page = app.visit("/").fill("name", "Ada").press("Log in").assert_see("Hello Ada").await;
 
     page.fill("amount", "10")
         .press("Send")
@@ -50,8 +50,8 @@ async fn going_through_a_sandbox_and_back(app: Application) {
 /// Each person's requests come from the same origin, `null`, so only the visit's cookie tells them apart.
 #[laravel::test]
 async fn two_people_in_sandboxes(app: Application) {
-    let ada = log_in(&app, "Ada").await;
-    let grace = log_in(&app, "Grace").await;
+    let ada = app.visit("/").fill("name", "Ada").press("Log in").assert_see("Hello Ada").await;
+    let grace = app.visit("/").fill("name", "Grace").press("Log in").assert_see("Hello Grace").await;
 
     ada.navigate("/statement").fill("note", "Ada's").press("Print with a note").assert_see_in("#printed", "Ada's").await;
     grace.navigate("/statement").fill("note", "Grace's").press("Print with a note").assert_see_in("#printed", "Grace's").await;
@@ -61,8 +61,7 @@ async fn two_people_in_sandboxes(app: Application) {
 
 #[laravel::test]
 async fn mail_in_a_sandboxed_frame_runs_no_script(app: Application) {
-    log_in(&app, "Ada")
-        .await
+    app.visit("/").fill("name", "Ada").press("Log in").assert_see("Hello Ada").await
         .click("Messages")
         .assert_script("document.querySelector('#mail').contentDocument.body.innerText", "You won!\n\nClaim")
         .await;

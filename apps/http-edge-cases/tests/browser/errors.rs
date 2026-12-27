@@ -11,14 +11,14 @@ async fn an_unknown_address_shows_the_applications_404_page(app: Application) {
         .assert_see("No page or short link has this address.")
         .assert_path_is("/nowhere")
         .await;
-    assert_eq!(status_of(&page).await, 404);
+    assert_eq!(page.script::<u16>("performance.getEntriesByType('navigation')[0].responseStatus").await, 404);
 
     // A handler that aborts gets the same page as no route at all...
     page.navigate("/legal/cookies")
         .assert_title("Page not found - Beacon")
         .assert_path_is("/legal/cookies")
         .await;
-    assert_eq!(status_of(&page).await, 404);
+    assert_eq!(page.script::<u16>("performance.getEntriesByType('navigation')[0].responseStatus").await, 404);
 }
 
 #[laravel::test]
@@ -32,12 +32,12 @@ async fn a_403_page_shows_the_handlers_message(app: Application) {
         .back()
         .assert_see_in("#error", "403 Forbidden")
         .await;
-    assert_eq!(status_of(&page).await, 403);
+    assert_eq!(page.script::<u16>("performance.getEntriesByType('navigation')[0].responseStatus").await, 403);
 }
 
 #[laravel::test]
 async fn a_form_sent_after_the_session_expired_gets_the_419_page(app: Application) {
-    let portal = portal(&app);
+    let portal = app.swap(Portal::default());
     let page = app
         .visit("/keys")
         .press("Rotate the key")
@@ -53,7 +53,7 @@ async fn a_form_sent_after_the_session_expired_gets_the_419_page(app: Applicatio
         .assert_path_is("/keys")
         .await;
 
-    assert_eq!(status_of(&page).await, 419);
+    assert_eq!(page.script::<u16>("performance.getEntriesByType('navigation')[0].responseStatus").await, 419);
     assert_eq!(portal.statuses("/keys"), [200, 302, 200, 419]);
     // The page's link starts over, with the key of a new session...
     page.click("Open the page again")
@@ -72,12 +72,12 @@ async fn a_form_sent_after_signing_out_everywhere_gets_the_419_page(app: Applica
         .assert_see_in("#error", "419 Page Expired")
         .await;
 
-    assert_eq!(status_of(&page).await, 419);
+    assert_eq!(page.script::<u16>("performance.getEntriesByType('navigation')[0].responseStatus").await, 419);
 }
 
 #[laravel::test]
 async fn the_fourth_request_in_a_minute_gets_a_429_with_retry_after(app: Application) {
-    let portal = portal(&app);
+    let portal = app.swap(Portal::default());
     let page = app.visit("/explorer").await;
 
     for _ in 0..3 {
@@ -102,7 +102,7 @@ async fn the_fourth_request_in_a_minute_gets_a_429_with_retry_after(app: Applica
         .assert_title("Too many requests - Beacon")
         .assert_see("The free plan allows 3 requests a minute.")
         .await;
-    assert_eq!(status_of(&page).await, 429);
+    assert_eq!(page.script::<u16>("performance.getEntriesByType('navigation')[0].responseStatus").await, 429);
     assert_eq!(portal.statuses("/api/v1/quota"), [200, 200, 200, 429, 429]);
 }
 
@@ -119,7 +119,7 @@ async fn a_500_page_hides_the_error_though_debug_mode_is_on(app: Application) {
         .assert_source_missing("connection refused")
         .assert_no_javascript_errors()
         .await;
-    assert_eq!(status_of(&page).await, 500);
+    assert_eq!(page.script::<u16>("performance.getEntriesByType('navigation')[0].responseStatus").await, 500);
 }
 
 #[laravel::test]
@@ -130,7 +130,7 @@ async fn a_failed_step_on_a_500_page_reports_the_applications_error(app: Applica
 
 #[laravel::test]
 async fn maintenance_mode_answers_503_until_it_ends(app: Application) {
-    let portal = portal(&app);
+    let portal = app.swap(Portal::default());
     let page = app.visit("/").await;
 
     portal.state().maintenance = true;
@@ -139,7 +139,7 @@ async fn maintenance_mode_answers_503_until_it_ends(app: Application) {
         .assert_title("Down for maintenance - Beacon")
         .assert_see_in("#error", "503 Service Unavailable")
         .await;
-    assert_eq!(status_of(&page).await, 503);
+    assert_eq!(page.script::<u16>("performance.getEntriesByType('navigation')[0].responseStatus").await, 503);
     let retry: String = page
         .script("fetch('/changelog').then((response) => `${response.status} ${response.headers.get('Retry-After')}`)")
         .await;

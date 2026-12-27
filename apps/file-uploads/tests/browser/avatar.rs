@@ -19,7 +19,7 @@ async fn choosing_a_file_previews_it_before_upload(app: Application) {
     let _disks = disks();
 
     app.visit("/avatar")
-        .attach("avatar", fixture("avatar.png"))
+        .attach("avatar", "tests/fixtures/avatar.png")
         .assert_see_in("#chosen", "avatar.png (316 bytes)")
         .assert_button_enabled("Save avatar")
         .assert_visible("#preview")
@@ -32,8 +32,8 @@ async fn choosing_another_file_replaces_the_first(app: Application) {
     let _disks = disks();
 
     app.visit("/avatar")
-        .attach("avatar", fixture("avatar.png"))
-        .attach("avatar", fixture("photo.jpg"))
+        .attach("avatar", "tests/fixtures/avatar.png")
+        .attach("avatar", "tests/fixtures/photo.jpg")
         .assert_see_in("#chosen", "photo.jpg")
         .assert_script("document.getElementById('avatar').files.length", 1)
         .await;
@@ -44,7 +44,7 @@ async fn uploads(app: Application, file: &str, width: u32, content_type: &str, s
     let (public, _local) = disks();
 
     app.visit("/avatar")
-        .attach("avatar", fixture(file))
+        .attach("avatar", format!("tests/fixtures/{file}"))
         .press("Save avatar")
         .assert_path_is("/avatar")
         .assert_see_in("[role=status]", &format!("Avatar saved: {file}"))
@@ -70,7 +70,7 @@ async fn the_status_reports_the_size(app: Application) {
     let _disks = disks();
 
     app.visit("/avatar")
-        .attach("avatar", fixture("avatar.png"))
+        .attach("avatar", "tests/fixtures/avatar.png")
         .press("Save avatar")
         .assert_see_in("[role=status]", "(316 bytes, image/png)")
         .await;
@@ -81,7 +81,7 @@ async fn a_caption_goes_with_the_upload(app: Application) {
     let _disks = disks();
 
     app.visit("/avatar")
-        .attach("avatar", fixture("avatar.png"))
+        .attach("avatar", "tests/fixtures/avatar.png")
         .fill("caption", "My face")
         .press("Save avatar")
         .assert_see_in("[role=status]", "My face saved: avatar.png")
@@ -93,7 +93,7 @@ async fn the_stored_file_has_the_uploaded_bytes(app: Application) {
     let (public, _local) = disks();
 
     app.visit("/avatar")
-        .attach("avatar", fixture("avatar.png"))
+        .attach("avatar", "tests/fixtures/avatar.png")
         .press("Save avatar")
         .assert_visible("#current")
         .await;
@@ -107,7 +107,7 @@ async fn the_avatar_survives_a_reload(app: Application) {
     let _disks = disks();
 
     app.visit("/avatar")
-        .attach("avatar", fixture("avatar.png"))
+        .attach("avatar", "tests/fixtures/avatar.png")
         .press("Save avatar")
         .refresh()
         .assert_visible("#current")
@@ -121,7 +121,7 @@ async fn the_stored_image_downloads_from_its_url(app: Application) {
 
     let response: (u16, String, u64) = app
         .visit("/avatar")
-        .attach("avatar", fixture("photo.jpg"))
+        .attach("avatar", "tests/fixtures/photo.jpg")
         .press("Save avatar")
         .assert_visible("#current").await
         .script("fetch(document.getElementById('current').src).then(async (r) => [r.status, r.headers.get('content-type'), (await r.arrayBuffer()).byteLength])")
@@ -135,10 +135,10 @@ async fn uploading_again_replaces_the_avatar(app: Application) {
     let _disks = disks();
 
     app.visit("/avatar")
-        .attach("avatar", fixture("avatar.png"))
+        .attach("avatar", "tests/fixtures/avatar.png")
         .press("Save avatar")
         .assert_see_in("#current-name", "avatar.png")
-        .attach("avatar", fixture("anim.gif"))
+        .attach("avatar", "tests/fixtures/anim.gif")
         .press("Save avatar")
         .assert_see_in("#current-name", "anim.gif")
         .assert_attribute_contains("#current", "src", "current.gif")
@@ -151,7 +151,7 @@ async fn removing_the_avatar_deletes_the_file(app: Application) {
     let (public, _local) = disks();
 
     app.visit("/avatar")
-        .attach("avatar", fixture("avatar.png"))
+        .attach("avatar", "tests/fixtures/avatar.png")
         .press("Save avatar")
         .press("Remove avatar")
         .assert_see_in("[role=status]", "Avatar removed.")
@@ -167,7 +167,7 @@ async fn rejects(app: Application, file: &str, message: &str) {
     let (public, _local) = disks();
 
     app.visit("/avatar")
-        .attach("avatar", fixture(file))
+        .attach("avatar", format!("tests/fixtures/{file}"))
         .press("Save avatar")
         .assert_path_is("/avatar")
         .assert_see_in("#avatar-error", message)
@@ -201,7 +201,7 @@ async fn a_rejected_upload_keeps_the_caption(app: Application) {
     let _disks = disks();
 
     app.visit("/avatar")
-        .attach("avatar", fixture("notes.txt"))
+        .attach("avatar", "tests/fixtures/notes.txt")
         .fill("caption", "Kept caption")
         .press("Save avatar")
         .assert_present("#avatar-error")
@@ -214,7 +214,7 @@ async fn a_long_caption_is_rejected(app: Application) {
     let _disks = disks();
 
     app.visit("/avatar")
-        .attach("avatar", fixture("avatar.png"))
+        .attach("avatar", "tests/fixtures/avatar.png")
         .fill("caption", &"c".repeat(41))
         .press("Save avatar")
         .assert_see_in("#caption-error", "greater than 40 characters")
@@ -226,9 +226,9 @@ async fn a_rejected_upload_keeps_the_previous_avatar(app: Application) {
     let _disks = disks();
 
     app.visit("/avatar")
-        .attach("avatar", fixture("avatar.png"))
+        .attach("avatar", "tests/fixtures/avatar.png")
         .press("Save avatar")
-        .attach("avatar", fixture("notes.txt"))
+        .attach("avatar", "tests/fixtures/notes.txt")
         .press("Save avatar")
         .assert_present("#avatar-error")
         .assert_see_in("#current-name", "avatar.png")
@@ -236,13 +236,12 @@ async fn a_rejected_upload_keeps_the_previous_avatar(app: Application) {
         .await;
 }
 
-
 /// The picker reports the chosen file's name and size before anything uploads.
 async fn reports_choice(app: Application, file: &str, size: u64) {
     let _disks = disks();
 
     app.visit("/avatar")
-        .attach("avatar", fixture(file))
+        .attach("avatar", format!("tests/fixtures/{file}"))
         .assert_see_in("#chosen", &format!("{file} ({size} bytes)"))
         .assert_button_enabled("Save avatar")
         .await;
@@ -262,7 +261,7 @@ async fn a_text_file_shows_no_preview(app: Application) {
     let _disks = disks();
 
     app.visit("/avatar")
-        .attach("avatar", fixture("notes.txt"))
+        .attach("avatar", "tests/fixtures/notes.txt")
         .assert_missing("#preview")
         .await;
 }
@@ -272,7 +271,7 @@ async fn captions(app: Application, caption: &str) {
     let _disks = disks();
 
     app.visit("/avatar")
-        .attach("avatar", fixture("anim.gif"))
+        .attach("avatar", "tests/fixtures/anim.gif")
         .fill("caption", caption)
         .press("Save avatar")
         .assert_see_in("[role=status]", &format!("{caption} saved: anim.gif"))
@@ -293,9 +292,9 @@ async fn replaces(app: Application, first: &str, second: &str, extension: &str) 
     let (public, _local) = disks();
 
     app.visit("/avatar")
-        .attach("avatar", fixture(first))
+        .attach("avatar", format!("tests/fixtures/{first}"))
         .press("Save avatar")
-        .attach("avatar", fixture(second))
+        .attach("avatar", format!("tests/fixtures/{second}"))
         .press("Save avatar")
         .assert_see_in("#current-name", second)
         .assert_attribute_contains("#current", "src", &format!("current.{extension}"))
@@ -324,7 +323,7 @@ async fn removing_without_an_avatar_still_succeeds(app: Application) {
     let _disks = disks();
 
     app.visit("/avatar")
-        .attach("avatar", fixture("avatar.png"))
+        .attach("avatar", "tests/fixtures/avatar.png")
         .press("Save avatar")
         .press("Remove avatar")
         .assert_see("No avatar yet")
@@ -337,7 +336,7 @@ async fn refused_keeps_caption(app: Application, file: &str) {
     let (public, _local) = disks();
 
     app.visit("/avatar")
-        .attach("avatar", fixture(file))
+        .attach("avatar", format!("tests/fixtures/{file}"))
         .fill("caption", "Still here")
         .press("Save avatar")
         .assert_present("#avatar-error")

@@ -21,7 +21,7 @@ async fn a_click_reaches_a_post_far_down_the_page(app: Application) {
 /// The button is in the window, but the sticky header is over it.
 #[laravel::test]
 async fn a_click_reaches_a_button_under_the_sticky_header(app: Application) {
-    let feed = feed(&app);
+    let feed = app.swap(Feed::default());
 
     let page = app.visit("/").assert_data_attribute("#trending", "loads", "1").await;
     page.execute(
@@ -40,7 +40,7 @@ async fn a_click_reaches_a_button_under_the_sticky_header(app: Application) {
 /// The comments scroll inside their own box, which is itself below the window.
 #[laravel::test]
 async fn a_click_reaches_a_comment_at_the_end_of_its_scrolling_list(app: Application) {
-    let feed = feed(&app);
+    let feed = app.swap(Feed::default());
     feed.discuss(3, 40);
     let last = feed.comments(3).last().expect("the post has comments").id;
 
@@ -54,7 +54,7 @@ async fn a_click_reaches_a_comment_at_the_end_of_its_scrolling_list(app: Applica
 /// Both rows scroll sideways and snap: the stories to the start of an item, the photos to its center.
 #[laravel::test]
 async fn a_click_reaches_the_end_of_a_row_that_snaps(app: Application) {
-    feed(&app);
+    app.swap(Feed::default());
 
     let page = app.visit("/").await;
     page.click("@story-19").assert_path_is("/posts/19").await;
@@ -64,7 +64,7 @@ async fn a_click_reaches_the_end_of_a_row_that_snaps(app: Application) {
 
 #[laravel::test]
 async fn scrolling_to_the_end_loads_the_next_page(app: Application) {
-    let feed = feed(&app);
+    let feed = app.swap(Feed::default());
 
     let page = app.visit("/").assert_count(".post", 6).await;
     page.execute("window.scrollTo(0, document.body.scrollHeight)")
@@ -80,7 +80,7 @@ async fn scrolling_to_the_end_loads_the_next_page(app: Application) {
 /// The click scrolls the last post to the middle of the window, which brings the end of the list in.
 #[laravel::test]
 async fn a_click_on_the_last_post_loads_the_next_page(app: Application) {
-    let feed = feed(&app);
+    let feed = app.swap(Feed::default());
 
     let page = app.visit("/").await;
     page.click("@like-25").assert_count(".post", 12).assert_see_in("@like-25", "1").await;
@@ -92,7 +92,7 @@ async fn a_click_on_the_last_post_loads_the_next_page(app: Application) {
 /// The browser reloads the page it goes back to, and scrolls it to where the reader was.
 #[laravel::test]
 async fn back_returns_to_the_tile_the_reader_left_from(app: Application) {
-    feed(&app);
+    app.swap(Feed::default());
 
     let page = app.visit("/explore").await;
     page.click("@tile-4").assert_path_is("/posts/4").await;
@@ -109,7 +109,7 @@ async fn back_returns_to_the_tile_the_reader_left_from(app: Application) {
 /// both its page and the request that its button sends.
 #[laravel::test]
 async fn a_lazy_frame_that_was_scrolled_to_is_waited_for(app: Application) {
-    let feed = feed(&app);
+    let feed = app.swap(Feed::default());
     feed.slow_down("map", 1000);
 
     let page = app.visit("/posts/3").await;

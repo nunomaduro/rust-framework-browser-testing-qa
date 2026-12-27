@@ -8,13 +8,13 @@ const LINK_ON: &str = "Anyone with the link will be able to open “Budget.xlsx�
 
 #[laravel::test]
 async fn a_modal_shows_its_content_only_while_its_open(app: Application) {
-    drive(&app);
+    app.swap(Drive::default());
 
     app.visit("/")
         .assert_present("#share")
         .assert_missing("#share")
         .assert_dont_see("General access")
-        .press(&share(BUDGET))
+        .press(&format!("[data-test=file-{BUDGET}] .share"))
         .assert_visible("#share")
         .assert_see("Share “Budget.xlsx”")
         .assert_see_in("#share", "General access")
@@ -29,17 +29,17 @@ async fn a_modal_shows_its_content_only_while_its_open(app: Application) {
 
 #[laravel::test]
 async fn escape_closes_a_modal_and_the_focus_returns_to_its_opener(app: Application) {
-    let drive = drive(&app);
+    let drive = app.swap(Drive::default());
 
     app.visit("/")
-        .press(&share(ROADMAP))
+        .press(&format!("[data-test=file-{ROADMAP}] .share"))
         .assert_focused("#share-email")
         .assert_focused("Add people")
         .fill("Add people", "grace@example.com")
         .keys("#share-email", "Escape")
         .assert_missing("#share")
-        .assert_focused(&share(ROADMAP))
-        .assert_not_focused(&share(BUDGET))
+        .assert_focused(&format!("[data-test=file-{ROADMAP}] .share"))
+        .assert_not_focused(&format!("[data-test=file-{BUDGET}] .share"))
         .assert_script(RETURNED, "")
         .await;
 
@@ -48,11 +48,11 @@ async fn escape_closes_a_modal_and_the_focus_returns_to_its_opener(app: Applicat
 
 #[laravel::test]
 async fn a_form_closes_its_dialog_with_the_buttons_value(app: Application) {
-    let drive = drive(&app);
+    let drive = app.swap(Drive::default());
 
     // The browser keeps the dialog open while its form is invalid.
     app.visit("/")
-        .press(&share(BUDGET))
+        .press(&format!("[data-test=file-{BUDGET}] .share"))
         .press("Send invite")
         .assert_visible("#share")
         .assert_script("document.querySelector('#share-email').matches(':invalid')", true)
@@ -62,8 +62,8 @@ async fn a_form_closes_its_dialog_with_the_buttons_value(app: Application) {
         .assert_missing("#share")
         .assert_script(RETURNED, "share")
         .assert_see_in("#toast", "Invited grace@example.com.")
-        .assert_see_in(&row(BUDGET), "1 with access")
-        .press(&share(BUDGET))
+        .assert_see_in(&format!("[data-test=file-{BUDGET}]"), "1 with access")
+        .press(&format!("[data-test=file-{BUDGET}] .share"))
         .assert_see_in("#share-people", "grace@example.com (Editor)")
         .assert_value("email", "")
         .await;
@@ -74,18 +74,18 @@ async fn a_form_closes_its_dialog_with_the_buttons_value(app: Application) {
 
 #[laravel::test]
 async fn a_click_on_the_backdrop_closes_only_a_dialog_that_allows_it(app: Application) {
-    drive(&app);
+    app.swap(Drive::default());
 
     // The dialogs are 416 pixels wide, so 440 pixels from the left edge is on the backdrop.
     app.visit("/")
-        .click(&more(PHOTO))
+        .click(&format!("[data-test=file-{PHOTO}] .more"))
         .click("Details")
         .assert_see_in("#details", "File, 4096 KB, in My Drive")
         .click_at("#details", 10, 10)
         .assert_visible("#details")
         .click_at("#details", 440, 10)
         .assert_missing("#details")
-        .press(&share(PHOTO))
+        .press(&format!("[data-test=file-{PHOTO}] .share"))
         .click_at("#share", 440, 10)
         .assert_visible("#share")
         .fill("email", "grace@example.com")
@@ -96,22 +96,21 @@ async fn a_click_on_the_backdrop_closes_only_a_dialog_that_allows_it(app: Applic
 
 #[laravel::test]
 async fn a_dialog_taller_than_the_window_scrolls_to_its_button(app: Application) {
-    drive(&app);
-    let activity = "document.querySelector('#activity')";
+    app.swap(Drive::default());
 
     app.visit("/")
-        .click(&more(BUDGET))
+        .click(&format!("[data-test=file-{BUDGET}] .more"))
         .click("Details")
         .press("View activity")
         .assert_visible("#activity")
         .assert_focused("#activity-title")
-        .assert_script(&format!("{activity}.scrollHeight > innerHeight && {activity}.scrollTop === 0"), true)
+        .assert_script("document.querySelector('#activity').scrollHeight > innerHeight && document.querySelector('#activity').scrollTop === 0", true)
         .assert_see("Ada opened Budget.xlsx 60 days ago")
         // The last line is below the fold of the dialog, where a reader finds it by scrolling.
         .assert_see("Nothing happened to Budget.xlsx before that.")
         .assert_count("#activity-list li", 60)
         .hover("Close activity")
-        .assert_script(&format!("{activity}.scrollTop > 0"), true)
+        .assert_script("document.querySelector('#activity').scrollTop > 0", true)
         .press("Close activity")
         .assert_missing("#activity")
         .assert_visible("#details")
@@ -121,11 +120,11 @@ async fn a_dialog_taller_than_the_window_scrolls_to_its_button(app: Application)
 
 #[laravel::test]
 async fn a_dialog_opens_from_inside_another(app: Application) {
-    drive(&app);
+    app.swap(Drive::default());
 
     // Both dialogs have a Cancel button, and the lower dialog is inert, so its buttons need their dialog's id.
     app.visit("/")
-        .press(&share(BUDGET))
+        .press(&format!("[data-test=file-{BUDGET}] .share"))
         .assert_see_in("#link-summary", "The link never expires.")
         .press("Link settings")
         .assert_visible("#link-settings")
@@ -149,7 +148,7 @@ async fn a_dialog_opens_from_inside_another(app: Application) {
 
 #[laravel::test]
 async fn a_dialog_that_isnt_modal_leaves_the_page_in_reach(app: Application) {
-    drive(&app);
+    app.swap(Drive::default());
 
     app.visit("/")
         .assert_dont_see("F2 renames the focused row.")
@@ -162,7 +161,7 @@ async fn a_dialog_that_isnt_modal_leaves_the_page_in_reach(app: Application) {
         // Escape closes only a modal dialog.
         .keys("#close-shortcuts", "Escape")
         .assert_visible("#shortcuts")
-        .press(&share(ROADMAP))
+        .press(&format!("[data-test=file-{ROADMAP}] .share"))
         .press("Cancel")
         .assert_visible("#shortcuts")
         .press("Got it")
@@ -172,7 +171,7 @@ async fn a_dialog_that_isnt_modal_leaves_the_page_in_reach(app: Application) {
 
 #[laravel::test]
 async fn a_dialog_in_a_shadow_root_opens_over_the_page(app: Application) {
-    drive(&app);
+    app.swap(Drive::default());
 
     app.visit("/")
         .assert_missing("#storage")
@@ -192,10 +191,10 @@ async fn a_dialog_in_a_shadow_root_opens_over_the_page(app: Application) {
 
 #[laravel::test]
 async fn choosing_an_option_that_asks_first_opens_its_dialog(app: Application) {
-    let drive = drive(&app);
+    let drive = app.swap(Drive::default());
 
     app.visit("/")
-        .press(&share(BUDGET))
+        .press(&format!("[data-test=file-{BUDGET}] .share"))
         .select("General access", "Anyone with the link")
         .assert_dialog_opened(LINK_ON)
         .accept_dialog()
@@ -207,12 +206,12 @@ async fn choosing_an_option_that_asks_first_opens_its_dialog(app: Application) {
 
 #[laravel::test]
 async fn a_key_chooses_an_option_that_asks_first(app: Application) {
-    let drive = drive(&app);
+    let drive = app.swap(Drive::default());
 
     // Typing the option's first letter chooses it as `select` would, and the dialog doesn't fail the step.
     let page = app
         .visit("/")
-        .press(&share(BUDGET))
+        .press(&format!("[data-test=file-{BUDGET}] .share"))
         .keys("#share-access", "a")
         .assert_dialog_opened(LINK_ON)
         .dismiss_dialog()

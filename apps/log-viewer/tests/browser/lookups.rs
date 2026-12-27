@@ -4,7 +4,7 @@ use crate::support::*;
 
 #[laravel::test]
 async fn text_in_the_last_of_20_000_rows_is_seen(app: Application) {
-    let page = opened(&app).await;
+    let page = app.visit("/incidents").await;
     within(18000, "open 20,000 rows", page.navigate(BIG)).await;
 
     within(7000, "assert_see the last row", page.assert_see("Payment 20000 failed: card declined after 1 retries")).await;
@@ -28,7 +28,7 @@ async fn a_row_the_filter_hides_is_in_the_source_but_not_seen(app: Application) 
     within(6500, "assert_dont_see 18,000 hidden rows", page.assert_dont_see("Request 19997 to /api/orders")).await;
     within(5500, "assert_see among 18,000 hidden rows", page.assert_see("Payment 20000 failed")).await;
     within(1000, "assert_source_has a hidden row", page.assert_source_has("Request 19997 to /api/orders")).await;
-    within(1000, "assert_missing a hidden row", page.assert_missing(&row(19997)).assert_present(&row(19997))).await;
+    within(1000, "assert_missing a hidden row", page.assert_missing("[data-row='19997']").assert_present("[data-row='19997']")).await;
 }
 
 #[laravel::test]
@@ -36,8 +36,8 @@ async fn assert_see_in_reads_the_whole_table_one_row_and_every_row(app: Applicat
     let page = app.visit(BIG).await;
 
     within(9000, "assert_see_in the table", page.assert_see_in("#log", "Cache miss for key user:19999")).await;
-    within(1000, "assert_see_in one row", page.assert_see_in(&row(19999), "Cache miss for key user:19999")).await;
-    within(1600, "assert_dont_see_in the row before", page.assert_dont_see_in(&row(19998), "user:19999")).await;
+    within(1000, "assert_see_in one row", page.assert_see_in("[data-row='19999']", "Cache miss for key user:19999")).await;
+    within(1600, "assert_dont_see_in the row before", page.assert_dont_see_in("[data-row='19998']", "user:19999")).await;
     within(7000, "assert_see_in 20,000 rows", page.assert_see_in("#log tbody tr", "user:19999")).await;
 }
 
@@ -71,9 +71,9 @@ async fn rows_far_down_are_counted_visible_and_present(app: Application) {
 
     within(1000, "assert_count 20,000 rows", page.assert_count("#log tbody tr", 20000)).await;
     within(1000, "assert_count by name", page.assert_count("ids[]", 20000)).await;
-    within(1000, "assert_visible the last row", page.assert_visible(&row(20000))).await;
-    within(1000, "assert_present the last row", page.assert_present(&row(20000))).await;
-    within(1000, "assert_not_present one past it", page.assert_not_present(&row(20001)).assert_missing(&row(20001))).await;
+    within(1000, "assert_visible the last row", page.assert_visible("[data-row='20000']")).await;
+    within(1000, "assert_present the last row", page.assert_present("[data-row='20000']")).await;
+    within(1000, "assert_not_present one past it", page.assert_not_present("[data-row='20001']").assert_missing("[data-row='20001']")).await;
     page.assert_present("[data-row='20'] .ack").assert_missing("[data-row='20'] .ack").assert_visible("[data-row='30'] .ack").await;
 }
 
@@ -90,7 +90,7 @@ async fn the_text_of_20_000_rows_is_read_whole(app: Application) {
 
 #[laravel::test]
 async fn a_field_is_found_by_its_label_among_5_000(app: Application) {
-    let page = opened(&app).await;
+    let page = app.visit("/incidents").await;
     within(4000, "open 5,000 labels", page.navigate("/fleet?thresholds=5000&hosts=10")).await;
 
     within(1400, "fill by a label that wraps", page.fill("Alert threshold for web-05000", "77")).await;
@@ -125,13 +125,13 @@ async fn the_cost_of_a_lookup_grows_no_faster_than_the_page(app: Application) {
     let mut growth: Vec<Growth> = steps.into_iter().map(|step| Growth { step, times: Vec::new() }).collect();
 
     for rows in [1000, 5000, 20000] {
-        let page = app.visit(logs(rows)).await;
+        let page = app.visit(format!("/logs?rows={rows}")).await;
         let last = format!("Cache miss for key user:{}", rows - 1);
 
         growth[0].times.push(timed(page.assert_see(&last)).await.1);
         growth[1].times.push(timed(page.assert_dont_see(&format!("user:{}", rows + 9))).await.1);
         growth[2].times.push(timed(page.press(&format!("Inspect {rows}"))).await.1);
-        growth[3].times.push(timed(page.click(&format!("{} .inspect", row(rows - 1)))).await.1);
+        growth[3].times.push(timed(page.click(&format!("{} .inspect", format!("[data-row='{}']", rows - 1)))).await.1);
         growth[4].times.push(timed(page.assert_count("#log tbody tr", rows as usize)).await.1);
         growth[5].times.push(timed(page.content()).await.1);
         page.assert_see_in("#drawer", &format!("Entry {}", rows - 1)).await;

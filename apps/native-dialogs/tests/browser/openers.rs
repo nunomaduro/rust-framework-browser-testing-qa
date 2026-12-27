@@ -57,7 +57,7 @@ async fn an_alert_closes_by_itself_and_no_step_sees_it(app: Application) {
 
 #[laravel::test]
 async fn a_dialog_from_a_timer_is_waited_for(app: Application) {
-    drive(&app);
+    app.swap(Drive::default());
 
     app.visit("/")
         .press("Sync now")
@@ -72,20 +72,20 @@ async fn a_dialog_from_a_timer_is_waited_for(app: Application) {
 
 #[laravel::test]
 async fn keys_on_a_row_ask_before_they_rename_and_delete(app: Application) {
-    let drive = drive(&app);
+    let drive = app.swap(Drive::default());
 
     app.visit("/")
-        .keys(&row(MEETING), "F2")
+        .keys(&format!("[data-test=file-{MEETING}]"), "F2")
         .assert_dialog_opened("Rename “Meeting notes.txt” to:")
         .accept_prompt("Minutes.txt")
         .assert_see_in("#toast", "Renamed to “Minutes.txt”.")
-        .assert_see_in(&row(MEETING), "Minutes.txt")
+        .assert_see_in(&format!("[data-test=file-{MEETING}]"), "Minutes.txt")
         // A chord asks the sterner question, whose message has two lines.
-        .keys(&row(ROADMAP), "Shift+Delete")
+        .keys(&format!("[data-test=file-{ROADMAP}]"), "Shift+Delete")
         .assert_dialog_opened("Delete “Roadmap.pdf” forever?\nYou can’t undo this.")
         .accept_dialog()
         .assert_see_in("#toast", "Deleted “Roadmap.pdf” forever.")
-        .keys(&row(BUDGET), "Delete")
+        .keys(&format!("[data-test=file-{BUDGET}]"), "Delete")
         .assert_dialog_opened("Move “Budget.xlsx” to the trash?")
         .accept_dialog()
         .assert_count("#files tbody tr", 4)
@@ -97,7 +97,7 @@ async fn keys_on_a_row_ask_before_they_rename_and_delete(app: Application) {
 
 #[laravel::test]
 async fn a_double_click_on_a_name_renames_it(app: Application) {
-    let drive = drive(&app);
+    let drive = app.swap(Drive::default());
 
     let page = app
         .visit("/")
@@ -107,7 +107,7 @@ async fn a_double_click_on_a_name_renames_it(app: Application) {
         .assert_see_nothing_in("#toast")
         .double_click("[data-test=file-2] .label")
         .accept_prompt("Budget 2027.xlsx")
-        .assert_see_in(&row(BUDGET), "Budget 2027.xlsx")
+        .assert_see_in(&format!("[data-test=file-{BUDGET}]"), "Budget 2027.xlsx")
         .assert_dont_see("Budget.xlsx")
         .await;
     assert_eq!(drive.names(false)[1], "Budget 2027.xlsx");
@@ -119,11 +119,10 @@ async fn a_double_click_on_a_name_renames_it(app: Application) {
 #[laravel::test]
 async fn a_form_submits_only_after_ok(app: Application) {
     let drive = drive_with_trash(&app, &[BUDGET, PHOTO]);
-    let delete = "[data-test=trashed-4] form[data-name] button";
 
     let page = app
         .visit("/trash")
-        .press(delete)
+        .press("[data-test=trashed-4] form[data-name] button")
         .assert_dialog_opened("Delete “Team photo.jpg” forever?")
         .dismiss_dialog()
         .assert_see_in("#trash", "Team photo.jpg")
@@ -132,7 +131,7 @@ async fn a_form_submits_only_after_ok(app: Application) {
     assert_eq!(drive.names(true).len(), 2);
 
     // Enter on the button submits the form too.
-    page.keys(delete, "Enter")
+    page.keys("[data-test=trashed-4] form[data-name] button", "Enter")
         .assert_dialog_opened("Delete “Team photo.jpg” forever?")
         .accept_dialog()
         .assert_see("Deleted “Team photo.jpg” forever.")
@@ -163,20 +162,19 @@ async fn a_guarded_link_is_followed_only_after_ok(app: Application) {
 #[laravel::test]
 async fn a_page_that_asks_as_it_loads_is_answered_after_the_visit(app: Application) {
     let drive = drive_with_trash(&app, &[BUDGET]);
-    let question = "“Budget.xlsx” is in the trash. Restore it to edit its notes?";
 
     // The visit, the reload, and the page that `navigate` opens each end at the dialog.
     app.visit("/files/2/notes")
-        .assert_dialog_opened(question)
+        .assert_dialog_opened("“Budget.xlsx” is in the trash. Restore it to edit its notes?")
         .dismiss_dialog()
         .assert_see("In the trash, so its notes can’t change.")
         .assert_disabled("Save notes")
         .refresh()
-        .assert_dialog_opened(question)
+        .assert_dialog_opened("“Budget.xlsx” is in the trash. Restore it to edit its notes?")
         .dismiss_dialog()
         .navigate("/help")
         .navigate("/files/2/notes")
-        .assert_dialog_opened(question)
+        .assert_dialog_opened("“Budget.xlsx” is in the trash. Restore it to edit its notes?")
         .accept_dialog()
         .assert_see("Restored from the trash.")
         .fill("notes", "Due on Friday")
@@ -190,23 +188,22 @@ async fn a_page_that_asks_as_it_loads_is_answered_after_the_visit(app: Applicati
 
 #[laravel::test]
 async fn a_frame_asks_inside_a_modal_dialog(app: Application) {
-    drive(&app);
-    let question = "What’s wrong with this preview?";
+    app.swap(Drive::default());
     let preview_name = "document.querySelector('#preview').contentDocument.querySelector('#preview-name')?.textContent";
     let report = "document.querySelector('#preview').contentDocument.querySelector('#report').click()";
     let reported = "document.querySelector('#preview').contentDocument.querySelector('#reported').textContent";
 
     app.visit("/")
-        .click(&more(ROADMAP))
+        .click(&format!("[data-test=file-{ROADMAP}] .more"))
         .click("Details")
         .assert_see_in("#details", "Roadmap.pdf")
         .assert_script(preview_name, "Roadmap.pdf")
         .execute(report)
-        .assert_dialog_opened(question)
+        .assert_dialog_opened("What’s wrong with this preview?")
         .accept_prompt("It's blank")
         .assert_script(reported, "Reported: It's blank")
         .execute(report)
-        .assert_dialog_opened(question)
+        .assert_dialog_opened("What’s wrong with this preview?")
         .dismiss_dialog()
         .assert_script(reported, "No report sent.")
         .assert_visible("#details")
@@ -215,14 +212,14 @@ async fn a_frame_asks_inside_a_modal_dialog(app: Application) {
 
 #[laravel::test]
 async fn a_tab_that_a_click_opened_asks_as_it_loads(app: Application) {
-    drive(&app);
+    app.swap(Drive::default());
 
     // Leaving with unsaved notes keeps them as a draft, which the page offers to restore when it opens again.
     app.visit("/files/5/notes")
         .fill("notes", "Ask Grace")
         .click("Back to Drive")
         .assert_path_is("/")
-        .click(&more(MEETING))
+        .click(&format!("[data-test=file-{MEETING}] .more"))
         .click("Notes")
         .assert_dialog_opened("Restore your unsaved notes for “Meeting notes.txt”?")
         .assert_tab_count(2)
@@ -238,10 +235,10 @@ async fn a_tab_that_a_click_opened_asks_as_it_loads(app: Application) {
 
 #[laravel::test]
 async fn a_dialog_in_a_background_tab_waits_while_another_tab_works(app: Application) {
-    let drive = drive(&app);
+    let drive = app.swap(Drive::default());
 
     app.visit("/")
-        .click(&more(BUDGET))
+        .click(&format!("[data-test=file-{BUDGET}] .more"))
         .click("Notes")
         .assert_path_is("/files/2/notes")
         .switch_to_tab(0)
@@ -258,7 +255,7 @@ async fn a_dialog_in_a_background_tab_waits_while_another_tab_works(app: Applica
         .accept_dialog()
         .assert_see_in("#sync-status", "Kept your copy of “Budget.xlsx”.")
         // A tab can be left with its dialog open, and answered on the way back.
-        .right_click(&row(PHOTO))
+        .right_click(&format!("[data-test=file-{PHOTO}]"))
         .switch_to_tab(1)
         .fill("notes", "Due on Monday")
         .press("Save notes")
@@ -275,10 +272,10 @@ async fn a_dialog_in_a_background_tab_waits_while_another_tab_works(app: Applica
 
 #[laravel::test]
 async fn steps_fail_at_once_while_a_confirm_is_open(app: Application) {
-    drive(&app);
+    app.swap(Drive::default());
     let blocked = "failed: a JavaScript confirm dialog is blocking the page: \"Delete “Roadmap.pdf” forever?\\nYou can’t undo this.\". Answer it with `accept_dialog()` or `dismiss_dialog()`, or `accept_prompt(text)` for a prompt";
 
-    let page = app.visit("/").keys(&row(ROADMAP), "Shift+Delete").await;
+    let page = app.visit("/").keys(&format!("[data-test=file-{ROADMAP}]"), "Shift+Delete").await;
     for (step, failed) in [
         ("click(\"Help\")", failure(page.click("Help")).await),
         ("fill(\"search\", \"road\")", failure(page.fill("search", "road")).await),
@@ -301,7 +298,7 @@ async fn steps_fail_at_once_while_a_confirm_is_open(app: Application) {
 
 #[laravel::test]
 async fn a_script_that_opens_a_dialog_leaves_it_to_the_next_step(app: Application) {
-    let drive = drive(&app);
+    let drive = app.swap(Drive::default());
 
     app.visit("/")
         .execute("document.querySelector('#new-folder').click()")
@@ -316,7 +313,7 @@ async fn a_script_that_opens_a_dialog_leaves_it_to_the_next_step(app: Applicatio
 /// Choosing takes the focus from the search box, whose `change` event asks first.
 #[laravel::test]
 async fn leaving_a_field_that_asks_leaves_its_dialog_to_the_next_step(app: Application) {
-    drive(&app);
+    app.swap(Drive::default());
 
     app.visit("/")
         .execute("document.querySelector('#search').addEventListener('change', () => confirm('Keep this search?'))")
@@ -330,7 +327,7 @@ async fn leaving_a_field_that_asks_leaves_its_dialog_to_the_next_step(app: Appli
 
 #[laravel::test]
 async fn reading_the_page_fails_at_once_while_a_prompt_is_open(app: Application) {
-    drive(&app);
+    app.swap(Drive::default());
     let blocked = "failed: a JavaScript prompt dialog is blocking the page: \"Name the new folder:\". Answer it with";
 
     let page = app.visit("/").press("New folder").await;
@@ -350,16 +347,16 @@ async fn reading_the_page_fails_at_once_while_a_prompt_is_open(app: Application)
 
 #[laravel::test]
 async fn a_key_held_for_a_click_is_released_behind_the_dialog(app: Application) {
-    let drive = drive(&app);
+    let drive = app.swap(Drive::default());
 
     // Shift is let go while the dialog is open, so the click after it is a plain one.
     app.visit("/")
-        .click(&more(ROADMAP))
+        .click(&format!("[data-test=file-{ROADMAP}] .more"))
         .with_key_down("Shift", |page| page.click("Move to trash"))
         .assert_dialog_opened("Delete “Roadmap.pdf” forever?\nYou can’t undo this.")
         .accept_dialog()
         .assert_see_in("#toast", "Deleted “Roadmap.pdf” forever.")
-        .click(&more(BUDGET))
+        .click(&format!("[data-test=file-{BUDGET}] .more"))
         .click("Move to trash")
         .assert_dialog_opened("Move “Budget.xlsx” to the trash?")
         .accept_dialog()

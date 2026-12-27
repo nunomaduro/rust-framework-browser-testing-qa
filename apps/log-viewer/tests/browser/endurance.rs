@@ -2,12 +2,6 @@
 
 use crate::support::*;
 
-/// Fail when the last part of a long test took over three times as long as the first, plus a quarter of a second.
-fn assert_steady(what: &str, first: u128, last: u128) {
-    eprintln!("TIMING {what}: the first part took {first} ms and the last {last} ms");
-    assert!(last <= first * 3 + 250, "{what} slowed down from {first} ms to {last} ms");
-}
-
 #[laravel::test]
 async fn a_chain_of_1_000_steps_runs_at_a_steady_pace(app: Application) {
     let page = app.visit("/incidents/1").await;
@@ -25,7 +19,9 @@ async fn a_chain_of_1_000_steps_runs_at_a_steady_pace(app: Application) {
 
     let marks: Vec<f64> = page.script("window.marks").await;
     assert_eq!(marks.len(), 11);
-    assert_steady("100 steps of a chain of 1,000", (marks[1] - marks[0]) as u128, (marks[10] - marks[9]) as u128);
+    let (first, last): (u128, u128) = ((marks[1] - marks[0]) as u128, (marks[10] - marks[9]) as u128);
+    eprintln!("TIMING 100 steps of a chain of 1,000: the first part took {first} ms and the last {last} ms");
+    assert!(last <= first * 3 + 250, "100 steps of a chain of 1,000 slowed down from {first} ms to {last} ms");
     page.assert_value("note", "Seen by 333 people").await;
 }
 
@@ -44,7 +40,9 @@ async fn three_hundred_awaits_run_at_a_steady_pace(app: Application) {
 
     eprintln!("TIMING 300 awaits: {took} ms");
     assert!(took <= 60000, "300 awaits took {took} ms");
-    assert_steady("50 of 300 awaits", times[..50].iter().sum(), times[250..].iter().sum());
+    let (first, last): (u128, u128) = (times[..50].iter().sum(), times[250..].iter().sum());
+    eprintln!("TIMING 50 of 300 awaits: the first part took {first} ms and the last {last} ms");
+    assert!(last <= first * 3 + 250, "50 of 300 awaits slowed down from {first} ms to {last} ms");
 }
 
 #[laravel::test]
@@ -58,7 +56,9 @@ async fn two_hundred_navigations_in_one_visit_stay_fast(app: Application) {
     }
 
     eprintln!("TIMING 200 navigations: {} ms", times.iter().sum::<u128>());
-    assert_steady("20 of 200 navigations", times[..20].iter().sum(), times[180..].iter().sum());
+    let (first, last): (u128, u128) = (times[..20].iter().sum(), times[180..].iter().sum());
+    eprintln!("TIMING 20 of 200 navigations: the first part took {first} ms and the last {last} ms");
+    assert!(last <= first * 3 + 250, "20 of 200 navigations slowed down from {first} ms to {last} ms");
     // The history still holds every page, and the driver still knows which one it's on.
     page.back().assert_path_is("/incidents/199").back().back().assert_path_is("/incidents/197").assert_see_in(":is(h1)", "INC-0197").assert_no_javascript_errors().await;
 }
@@ -117,7 +117,7 @@ async fn pages_that_a_test_drops_close_with_its_next_visit(app: Application) {
     let watcher = app.visit("/diagnostics?watch=true").await;
     let mut tails = Vec::new();
     for _ in 0..5 {
-        tails.push(app.visit(logs(20)).press("Follow tail").assert_see("Inspect 25").await);
+        tails.push(app.visit("/logs?rows=20").press("Follow tail").assert_see("Inspect 25").await);
     }
     watcher.assert_see_in("#open-streams", "5 live tails open").await;
 

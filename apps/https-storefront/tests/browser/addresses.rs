@@ -16,13 +16,12 @@ async fn the_shop_opens_over_https_on_port_443(app: Application) {
         .assert_host_is_not("account.shop.test")
         .await;
 
-    let seen = seen(&page).await;
-    assert_eq!(seen["scheme"], "https");
-    assert_eq!(seen["host"], "shop.test");
-    assert_eq!(seen["port"], "443");
-    assert_eq!(seen["secure"], "yes");
-    assert_eq!(seen["address"], "127.0.0.1");
-    assert_eq!(seen["url"], "https://shop.test/diagnostics");
+    assert_eq!(page.text("#scheme").await, "https");
+    assert_eq!(page.text("#host").await, "shop.test");
+    assert_eq!(page.text("#port").await, "443");
+    assert_eq!(page.text("#secure").await, "yes");
+    assert_eq!(page.text("#address").await, "127.0.0.1");
+    assert_eq!(page.text("#url").await, "https://shop.test/diagnostics");
 }
 
 #[laravel::test]
@@ -37,29 +36,26 @@ async fn plain_http_opens_on_port_80_and_the_application_sees_it(app: Applicatio
         .assert_see_in("#lock", "Connection not secure")
         .await;
 
-    let seen = seen(&page).await;
-    assert_eq!(seen["scheme"], "http");
-    assert_eq!(seen["port"], "80");
-    assert_eq!(seen["secure"], "no");
-    assert_eq!(seen["url"], "http://shop.test/diagnostics?from=email");
+    assert_eq!(page.text("#scheme").await, "http");
+    assert_eq!(page.text("#port").await, "80");
+    assert_eq!(page.text("#secure").await, "no");
+    assert_eq!(page.text("#url").await, "http://shop.test/diagnostics?from=email");
 
     // Either port takes either scheme, since the test's server tells them apart by the first byte...
     page.navigate("http://shop.test:443/diagnostics")
         .assert_scheme_is("http")
         .assert_port_is(443)
         .await;
-    let seen = crate::support::seen(&page).await;
     assert_eq!(
-        (seen["scheme"].as_str(), seen["port"].as_str(), seen["secure"].as_str()),
+        (page.text("#scheme").await.as_str(), page.text("#port").await.as_str(), page.text("#secure").await.as_str()),
         ("http", "443", "no")
     );
     page.navigate("https://shop.test:80/diagnostics")
         .assert_scheme_is("https")
         .assert_port_is(80)
         .await;
-    let seen = crate::support::seen(&page).await;
     assert_eq!(
-        (seen["scheme"].as_str(), seen["port"].as_str(), seen["secure"].as_str()),
+        (page.text("#scheme").await.as_str(), page.text("#port").await.as_str(), page.text("#secure").await.as_str()),
         ("https", "80", "yes")
     );
 }

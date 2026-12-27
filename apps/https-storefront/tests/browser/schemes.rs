@@ -45,8 +45,8 @@ async fn a_later_http_visit_is_upgraded_once_the_checkout_sent_hsts(app: Applica
         .assert_scheme_is("https")
         .await;
 
-    assert_eq!(seen(&page).await["secure"], "yes");
-    assert_eq!(schemes(&log, "/diagnostics"), [("https".to_owned(), "/diagnostics".to_owned())]);
+    assert_eq!(page.text("#secure").await, "yes");
+    assert_eq!(log.under("/diagnostics").into_iter().map(|hit| (hit.scheme, hit.path)).collect::<Vec<_>>(), [("https".to_owned(), "/diagnostics".to_owned())]);
 }
 
 /// The header doesn't name subdomains, and a host that never sent it stays on HTTP.
@@ -75,7 +75,7 @@ async fn an_http_image_on_an_https_page_is_upgraded_and_an_http_script_is_blocke
         .wait_for_network_idle()
         .assert_see_in("#ticker", "No news yet")
         .await;
-    assert_eq!(schemes(&log, "/legacy"), [("https".to_owned(), "/legacy/badge.svg".to_owned())]);
+    assert_eq!(log.under("/legacy").into_iter().map(|hit| (hit.scheme, hit.path)).collect::<Vec<_>>(), [("https".to_owned(), "/legacy/badge.svg".to_owned())]);
 
     // Over HTTP nothing is mixed, so both load as they are...
     page.navigate("http://shop.test/press")
@@ -83,7 +83,7 @@ async fn an_http_image_on_an_https_page_is_upgraded_and_an_http_script_is_blocke
         .assert_no_broken_images()
         .await;
     assert_eq!(
-        schemes(&log, "/legacy/ticker.js"),
+        log.under("/legacy/ticker.js").into_iter().map(|hit| (hit.scheme, hit.path)).collect::<Vec<_>>(),
         [("http".to_owned(), "/legacy/ticker.js".to_owned())]
     );
 }
@@ -97,7 +97,7 @@ async fn a_blocked_http_script_is_in_the_console(app: Application) {
 #[laravel::test]
 async fn acting_as_survives_a_redirect_over_https(app: Application) {
     app.visit("/checkout")
-        .acting_as(&ada())
+        .acting_as(&Customers::default().by_email("ada@example.com").expect("Ada is a customer"))
         // The cart is empty, so the checkout sends the customer back to it...
         .assert_url_is("https://shop.test/cart")
         .assert_see("Your cart is empty.")
@@ -110,7 +110,7 @@ async fn acting_as_survives_a_redirect_over_https(app: Application) {
 #[laravel::test]
 async fn acting_as_survives_the_redirect_from_http_to_https(app: Application) {
     app.visit("http://shop.test/checkout")
-        .acting_as(&ada())
+        .acting_as(&Customers::default().by_email("ada@example.com").expect("Ada is a customer"))
         .assert_url_is("https://shop.test/cart")
         .assert_see_in("#customer", "Signed in as Ada Lovelace")
         .await;

@@ -4,7 +4,8 @@ use crate::support::*;
 
 #[laravel::test]
 async fn cancelling_one_booking_keeps_the_others(app: Application) {
-    let bookings = february(&app);
+    app.travel_to(date(2027, 2, 9).at(12, 0, 0, 0).in_tz("UTC").expect("the date exists"));
+    let bookings = app.swap(Bookings::default());
     bookings.all().extend([taken(1, 10, 12), taken(2, 12, 14), taken(3, 14, 16)]);
 
     app.visit("/bookings")
@@ -20,15 +21,16 @@ async fn cancelling_one_booking_keeps_the_others(app: Application) {
 
 #[laravel::test]
 async fn a_cancelled_stay_frees_its_nights(app: Application) {
-    february(&app).all().push(taken(1, 15, 17));
+    app.travel_to(date(2027, 2, 9).at(12, 0, 0, 0).in_tz("UTC").expect("the date exists"));
+    app.swap(Bookings::default()).all().push(taken(1, 15, 17));
 
     app.visit("/")
-        .assert_disabled(&day("2027-02-15"))
+        .assert_disabled("[data-date='2027-02-15']")
         .click("Bookings")
         .press("Cancel")
         .assert_see_in("@booking-1", "Cancelled")
         .click("Calendar")
-        .assert_enabled(&day("2027-02-15"))
+        .assert_enabled("[data-date='2027-02-15']")
         .back()
         .assert_path_is("/bookings")
         .await;

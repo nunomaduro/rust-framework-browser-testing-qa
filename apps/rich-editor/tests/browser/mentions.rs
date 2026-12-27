@@ -4,7 +4,7 @@ use crate::support::*;
 
 #[laravel::test]
 async fn picking_a_person_with_the_keyboard(app: Application) {
-    let article = article(&app, "");
+    let article = app.swap(Article::new(""));
 
     app.visit("/edit")
         .type_in_slowly("#editor", "Ask @a")
@@ -23,7 +23,7 @@ async fn picking_a_person_with_the_keyboard(app: Application) {
 
 #[laravel::test]
 async fn picking_a_person_with_the_mouse(app: Application) {
-    let article = article(&app, "");
+    let article = app.swap(Article::new(""));
 
     app.visit("/edit")
         .type_in_slowly("#editor", "@gr")
@@ -40,7 +40,7 @@ async fn picking_a_person_with_the_mouse(app: Application) {
 /// The mention can't be edited, so one Backspace removes all of it.
 #[laravel::test]
 async fn a_mention_is_removed_whole(app: Application) {
-    article(&app, "Thanks @[Ada Lovelace]");
+    app.swap(Article::new("Thanks @[Ada Lovelace]"));
 
     app.visit("/edit")
         .assert_value("#editor", "Thanks Ada Lovelace")

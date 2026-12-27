@@ -6,7 +6,7 @@ use laravel::testing::Device;
 use crate::support::*;
 
 async fn hero(app: Application, (width, height): (u32, u32), image: &str) {
-    let downloads = downloads(&app);
+    let downloads = app.swap(Downloads::default());
     let shown: String = app
         .visit("/blank")
         .resize(width, height)
@@ -30,7 +30,7 @@ cases!(hero {
 });
 
 async fn card(app: Application, (width, height): (u32, u32), image: &str) {
-    let downloads = downloads(&app);
+    let downloads = app.swap(Downloads::default());
     let shown: String = app
         .visit("/blank")
         .resize(width, height)
@@ -54,7 +54,7 @@ cases!(card {
 
 /// A sharper screen needs more pixels for the same width, so it picks a larger image than a window of its size.
 async fn card_on(app: Application, device: Device, image: &str) {
-    let downloads = downloads(&app);
+    let downloads = app.swap(Downloads::default());
     let shown: String = app.visit("/").on(device).assert_present("#layout-mode").await.script(&shown_image("#card")).await;
 
     assert_eq!(shown, image);
@@ -107,7 +107,7 @@ async fn the_hero_always_has_its_alternative_text(app: Application) {
 
 #[laravel::test]
 async fn lazy_images_wait_until_they_are_near(app: Application) {
-    let downloads = downloads(&app);
+    let downloads = app.swap(Downloads::default());
     let page = app.visit("/blank")
         .resize(DESKTOP.0, DESKTOP.1)
         .navigate("/")

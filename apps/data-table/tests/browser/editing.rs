@@ -6,10 +6,6 @@ use app::models::Order;
 
 const CUSTOMER: &str = "[data-test=row-A-1001] .cell-edit";
 
-async fn stored(id: i64) -> Order {
-    Order::find(id).await.expect("the order should load").expect("the order exists")
-}
-
 #[laravel::test]
 async fn clicking_a_name_opens_a_focused_input(app: Application) {
     app::seed(37).await.expect("the orders should be seeded");
@@ -35,7 +31,7 @@ async fn enter_saves_the_name(app: Application) {
         .assert_focused(CUSTOMER)
         .await;
 
-    assert_eq!(stored(1).await.customer, "Don Knuth");
+    assert_eq!(Order::find(1).await.expect("the order should load").expect("the order exists").customer, "Don Knuth");
 }
 
 #[laravel::test]
@@ -87,7 +83,7 @@ async fn escape_cancels_the_edit(app: Application) {
         .assert_see_nothing_in("#toast")
         .await;
 
-    assert_eq!(stored(1).await.customer, "Donald Knuth");
+    assert_eq!(Order::find(1).await.expect("the order should load").expect("the order exists").customer, "Donald Knuth");
 }
 
 async fn rejects(app: Application, name: &str, error: &str) {
@@ -102,7 +98,7 @@ async fn rejects(app: Application, name: &str, error: &str) {
         .assert_see_nothing_in("#toast")
         .await;
 
-    assert_eq!(stored(1).await.customer, "Donald Knuth");
+    assert_eq!(Order::find(1).await.expect("the order should load").expect("the order exists").customer, "Donald Knuth");
 }
 
 cases!(rejects {
@@ -169,7 +165,7 @@ async fn status_change(app: Application, number: &str, from: &str, to: &str) {
         .assert_selected(&select, to)
         .await;
 
-    assert_eq!(stored(id).await.status, to);
+    assert_eq!(Order::find(id).await.expect("the order should load").expect("the order exists").status, to);
 }
 
 cases!(status_change {
@@ -181,15 +177,13 @@ cases!(status_change {
 
 #[laravel::test]
 async fn a_cancelled_order_cant_reopen(app: Application) {
-    let select = "[data-test=row-A-1003] .status-select";
-
     app::seed(37).await.expect("the orders should be seeded");
     app.visit("/orders")
-        .select(select, "paid")
+        .select("[data-test=row-A-1003] .status-select", "paid")
         .assert_see_in("#toast", "A cancelled order can't be reopened.")
-        .assert_selected(select, "cancelled")
+        .assert_selected("[data-test=row-A-1003] .status-select", "cancelled")
         .refresh()
-        .assert_selected(select, "cancelled")
+        .assert_selected("[data-test=row-A-1003] .status-select", "cancelled")
         .await;
 }
 

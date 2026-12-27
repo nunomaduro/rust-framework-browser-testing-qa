@@ -39,7 +39,7 @@ async fn two_people_take_the_last_one_on_mysql(app: Application) {
 
 async fn two_people_take_the_last_one(app: Application) {
     let (ada, grace) = (user("Ada").await, user("Grace").await);
-    item("NUT-1", "Nut", 1).await;
+    create!(Item { sku: "NUT-1", name: "Nut", quantity: 1, version: 1 }).await.expect("the item should be created");
     let ada = app.visit("/").acting_as(&ada).await;
     let grace = app.visit("/").acting_as(&grace).await;
 
@@ -51,7 +51,7 @@ async fn two_people_take_the_last_one(app: Application) {
     let mut seen = [ada.text("#status").await, grace.text("#status").await];
     seen.sort();
     assert_eq!(seen, ["Taken. 0 left.", "There are none left."]);
-    assert_eq!(quantity("NUT-1").await, 0);
+    assert_eq!(Item::query().filter(Item::sku.eq("NUT-1")).first_or_fail().await.expect("the item should be there").quantity, 0);
 }
 
 #[laravel::test(app = postgres)]
@@ -69,7 +69,7 @@ async fn a_page_works_around_a_lock_on_mysql(app: Application) {
 /// The test holds the item in a transaction of its own while the browser asks for it.
 async fn a_page_works_around_a_lock(app: Application) {
     let ada = user("Ada").await;
-    let nut = item("NUT-1", "Nut", 3).await;
+    let nut = create!(Item { sku: "NUT-1", name: "Nut", quantity: 3, version: 1 }).await.expect("the item should be created");
     let page = app.visit("/").acting_as(&ada).press("Count").assert_see("There are 3 of Nut.").await;
 
     db::transaction(async |_| {

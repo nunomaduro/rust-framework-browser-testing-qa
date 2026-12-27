@@ -87,7 +87,7 @@ async fn a_packing_feed_arrives_line_by_line(app: Application) {
 
 #[laravel::test]
 async fn a_two_megabyte_order_list_posts_intact(app: Application) {
-    let list = wholesale_list(150_000);
+    let list = (0..150_000).map(|line| format!("{},{}", line % 40 + 1, line % 7 + 1)).collect::<Vec<_>>().join("\r\n");
 
     app.visit("/wholesale")
         .execute(&write_wholesale_list(150_000))
@@ -100,7 +100,7 @@ async fn a_two_megabyte_order_list_posts_intact(app: Application) {
 
 #[laravel::test]
 async fn a_list_of_four_thousand_lines_fills_a_text_area(app: Application) {
-    let list = wholesale_list(4_000).replace("\r\n", "\n");
+    let list = (0..4_000).map(|line| format!("{},{}", line % 40 + 1, line % 7 + 1)).collect::<Vec<_>>().join("\n");
 
     let page = app.visit("/wholesale").fill("lines", &list).await;
 
@@ -114,7 +114,7 @@ async fn thirty_page_views_share_their_connections(app: Application) {
 
     for view in 2..=30 {
         page.navigate("/diagnostics").await;
-        assert_eq!(seen(&page).await["visits"], view.to_string());
+        assert_eq!(page.text("#visits").await, view.to_string());
     }
 
     // The page and its service worker's script may each hold a connection, and no view opens another...

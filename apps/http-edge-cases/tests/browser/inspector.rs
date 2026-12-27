@@ -5,7 +5,7 @@ use crate::support::*;
 
 #[laravel::test]
 async fn a_first_visit_arrives_with_chromes_navigation_headers(app: Application) {
-    let portal = portal(&app);
+    let portal = app.swap(Portal::default());
     let page = app.visit("/inspect").await;
 
     page.assert_see_in("[data-header=host]", "localhost")
@@ -35,7 +35,7 @@ async fn a_first_visit_arrives_with_chromes_navigation_headers(app: Application)
 
 #[laravel::test]
 async fn a_link_sends_a_referer_and_a_form_an_origin(app: Application) {
-    let portal = portal(&app);
+    let portal = app.swap(Portal::default());
     let page = app.visit("/inspect").await;
 
     page.click("Inspect again")
@@ -55,7 +55,7 @@ async fn a_link_sends_a_referer_and_a_form_an_origin(app: Application) {
 
 #[laravel::test]
 async fn a_host_that_isnt_localhost_gets_no_fetch_metadata_over_http(app: Application) {
-    let portal = portal(&app);
+    let portal = app.swap(Portal::default());
     let page = app.visit("/inspect").host("portal.beacon.test").await;
 
     page.assert_see_in("[data-header=host]", "portal.beacon.test")
@@ -78,7 +78,7 @@ async fn a_host_that_isnt_localhost_gets_no_fetch_metadata_over_http(app: Applic
 
 #[laravel::test]
 async fn https_reaches_the_application_as_http_1_1_over_tls(app: Application) {
-    let portal = portal(&app);
+    let portal = app.swap(Portal::default());
     let page = app.visit("https://localhost/inspect").await;
 
     page.assert_scheme_is("https")
@@ -102,7 +102,7 @@ async fn https_reaches_the_application_as_http_1_1_over_tls(app: Application) {
 
 #[laravel::test]
 async fn fetch_sends_put_patch_and_delete_as_they_are(app: Application) {
-    let portal = portal(&app);
+    let portal = app.swap(Portal::default());
     let page = app.visit("/inspect").await;
 
     for method in ["PUT", "PATCH", "DELETE"] {
@@ -130,7 +130,7 @@ async fn fetch_sends_put_patch_and_delete_as_they_are(app: Application) {
 
 #[laravel::test]
 async fn a_form_reaches_put_patch_and_delete_by_spoofing(app: Application) {
-    let portal = portal(&app);
+    let portal = app.swap(Portal::default());
     let page = app.visit("/inspect").await;
 
     for method in ["PUT", "PATCH", "DELETE"] {
@@ -156,7 +156,7 @@ async fn a_form_reaches_put_patch_and_delete_by_spoofing(app: Application) {
 
 #[laravel::test]
 async fn a_5_mb_body_from_fetch_arrives_whole(app: Application) {
-    let portal = portal(&app);
+    let portal = app.swap(Portal::default());
     let page = app.visit("/inspect").await;
 
     page.press("Upload 5 MB")
@@ -173,7 +173,7 @@ async fn a_5_mb_body_from_fetch_arrives_whole(app: Application) {
 
 #[laravel::test]
 async fn a_5_mb_form_arrives_whole_and_back_returns_from_its_answer(app: Application) {
-    let portal = portal(&app);
+    let portal = app.swap(Portal::default());
     let page = app
         .visit("/inspect")
         .execute("document.getElementById('rows').value = 'r'.repeat(5 * 1024 * 1024)")
@@ -208,7 +208,7 @@ async fn answered_after(page: &Page) -> Vec<u32> {
 
 #[laravel::test]
 async fn eight_slow_requests_run_six_at_a_time(app: Application) {
-    let portal = portal(&app);
+    let portal = app.swap(Portal::default());
     let page = app.visit("/inspect").await;
 
     page.press("Send 8 slow requests")
@@ -225,7 +225,7 @@ async fn eight_slow_requests_run_six_at_a_time(app: Application) {
 
 #[laravel::test]
 async fn four_open_streams_leave_two_connections_for_everything_else(app: Application) {
-    let portal = portal(&app);
+    let portal = app.swap(Portal::default());
     let page = app.visit("/inspect").await;
     for open in 1..=4 {
         page.press("Open a stream")
@@ -259,7 +259,7 @@ async fn four_open_streams_leave_two_connections_for_everything_else(app: Applic
 
 #[laravel::test]
 async fn a_seventh_stream_and_every_request_after_it_wait_for_a_stream_to_close(app: Application) {
-    let portal = portal(&app);
+    let portal = app.swap(Portal::default());
     let page = app.visit("/inspect").await;
     for open in 1..=6 {
         page.press("Open a stream")

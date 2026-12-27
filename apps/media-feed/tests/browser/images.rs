@@ -8,8 +8,8 @@ use crate::support::*;
 /// The last tile is 4,000 pixels down, and the collections are in a drawer with `display: none`.
 #[laravel::test]
 async fn lazy_photos_far_below_and_in_a_closed_drawer_load_for_the_assertion(app: Application) {
-    feed(&app);
-    let photos = photos(&app);
+    app.swap(Feed::default());
+    let photos = app.swap(Photos::default());
 
     let page = app.visit("/explore").await;
     assert_eq!(photos.served("reef-1.svg"), 0);
@@ -26,8 +26,8 @@ async fn lazy_photos_far_below_and_in_a_closed_drawer_load_for_the_assertion(app
 
 #[laravel::test]
 async fn a_lazy_photo_that_takes_two_seconds_is_waited_for(app: Application) {
-    feed(&app);
-    let photos = photos(&app);
+    app.swap(Feed::default());
+    let photos = app.swap(Photos::default());
     photos.slow_down("reef-1.svg", 2000);
 
     let page = app.visit("/explore").await;
@@ -47,8 +47,8 @@ async fn a_lazy_photo_that_takes_two_seconds_is_waited_for(app: Application) {
     expected = "expected every image to load, but `http://localhost/photos/orchard-17.svg?w=480`, `<img#photo-12>`, `http://localhost/photos/reef-1.svg?w=480` didn't"
 )]
 async fn broken_photos_are_named(app: Application) {
-    let feed = feed(&app);
-    let photos = photos(&app);
+    let feed = app.swap(Feed::default());
+    let photos = app.swap(Photos::default());
     photos.break_with("orchard-17.svg", Fault::Missing);
     feed.edit(12, |post| post.photo = String::new());
     photos.break_with("reef-1.svg", Fault::Mistyped);
@@ -59,8 +59,8 @@ async fn broken_photos_are_named(app: Application) {
 /// A PNG sent as `text/plain` still shows, and so does a `404` whose body is an image.
 #[laravel::test]
 async fn a_photo_that_the_browser_can_draw_isnt_broken_whatever_its_status_or_type(app: Application) {
-    let feed = feed(&app);
-    let photos = photos(&app);
+    let feed = app.swap(Feed::default());
+    let photos = app.swap(Photos::default());
     feed.edit(29, |post| post.photo = "print-29.png".to_owned());
     photos.break_with("print-29.png", Fault::Mistyped);
     photos.break_with("glacier-28.svg", Fault::MissingWithImage);
@@ -76,8 +76,8 @@ async fn a_photo_that_the_browser_can_draw_isnt_broken_whatever_its_status_or_ty
 /// Each avatar is an image in a shadow root, which swaps in a `data:` URL when its own fails.
 #[laravel::test]
 async fn an_avatar_that_falls_back_to_a_placeholder_isnt_broken(app: Application) {
-    feed(&app);
-    let photos = photos(&app);
+    app.swap(Feed::default());
+    let photos = app.swap(Photos::default());
     photos.break_with("avatar-ada.svg", Fault::Missing);
 
     let page = app.visit("/").assert_no_broken_images().await;
@@ -92,8 +92,8 @@ async fn an_avatar_that_falls_back_to_a_placeholder_isnt_broken(app: Application
 /// The map's tile is in an iframe, and the banner is a CSS background.
 #[laravel::test]
 async fn a_photo_inside_a_frame_and_a_css_background_arent_looked_at(app: Application) {
-    feed(&app);
-    let photos = photos(&app);
+    app.swap(Feed::default());
+    let photos = app.swap(Photos::default());
     photos.break_with("map-1.svg", Fault::Missing);
     photos.break_with("hero.svg", Fault::Missing);
 
@@ -110,8 +110,8 @@ async fn a_photo_inside_a_frame_and_a_css_background_arent_looked_at(app: Applic
 /// scrolls the row to it. The assertion only looks at images that have a `src`.
 #[laravel::test]
 async fn a_story_that_a_script_would_load_on_scroll_isnt_looked_at(app: Application) {
-    feed(&app);
-    let photos = photos(&app);
+    app.swap(Feed::default());
+    let photos = app.swap(Photos::default());
     photos.break_with("meadow-19.svg", Fault::Missing);
 
     let page = app.visit("/").assert_no_broken_images().await;
@@ -128,8 +128,8 @@ async fn a_story_that_a_script_would_load_on_scroll_isnt_looked_at(app: Applicat
 /// The featured photo is a new `<img>` each second, and each takes 300 milliseconds to load.
 #[laravel::test]
 async fn a_slideshow_that_swaps_its_photo_passes_once_a_slide_has_loaded(app: Application) {
-    feed(&app);
-    let photos = photos(&app);
+    app.swap(Feed::default());
+    let photos = app.swap(Photos::default());
 
     let page = app.visit("/explore").await;
     for name in ["dunes-30.svg", "meadow-29.svg", "glacier-28.svg"] {

@@ -4,7 +4,7 @@ use crate::support::*;
 
 #[laravel::test]
 async fn a_card_moves_to_another_column(app: Application) {
-    let board = board(&app);
+    let board = app.swap(Board::default());
 
     app.visit("/")
         .drag("Fix login", "@Next")
@@ -20,7 +20,7 @@ async fn a_card_moves_to_another_column(app: Application) {
 /// The other cards make room while the card moves, so the one it's dropped on isn't where it was.
 #[laravel::test]
 async fn a_card_moves_within_its_column(app: Application) {
-    let board = board(&app);
+    let board = app.swap(Board::default());
 
     app.visit("/").drag("Write docs", "Add search").assert_see_in("#state", "Saved").await;
     assert_eq!(board.column("Ideas"), ["Fix login", "Add search", "Write docs"]);
@@ -32,7 +32,7 @@ async fn a_card_moves_within_its_column(app: Application) {
 /// The third column is in view, near the edge where the board scrolls while a card is held.
 #[laravel::test]
 async fn a_drop_near_the_edge_lands_before_the_board_scrolls(app: Application) {
-    let board = board(&app);
+    let board = app.swap(Board::default());
 
     app.visit("/").drag("Fix login", "@Doing").assert_see_in("#state", "Saved").assert_see_in("@Doing", "Fix login").await;
 
@@ -42,7 +42,7 @@ async fn a_drop_near_the_edge_lands_before_the_board_scrolls(app: Application) {
 /// `drag` never stops on its way, so a script holds the card at the edge until the last column comes.
 #[laravel::test]
 async fn the_board_scrolls_while_a_card_is_held_at_its_edge(app: Application) {
-    let board = board(&app);
+    let board = app.swap(Board::default());
 
     app.visit("/")
         .execute(HOLD_AT_THE_EDGE)
@@ -70,7 +70,7 @@ const HOLD_AT_THE_EDGE: &str = "() => {
 
 #[laravel::test]
 async fn a_card_moves_to_a_column_out_of_view_and_back(app: Application) {
-    let board = board(&app);
+    let board = app.swap(Board::default());
     let page = app.visit("/").drag("Fix login", "@Done").assert_see_in("#state", "Saved").await;
     assert_eq!(board.column("Done"), ["Fix login"]);
 
@@ -81,7 +81,7 @@ async fn a_card_moves_to_a_column_out_of_view_and_back(app: Application) {
 
 #[laravel::test]
 async fn a_double_click_edits_a_card_and_a_click_selects_it(app: Application) {
-    let board = board(&app);
+    let board = app.swap(Board::default());
 
     app.visit("/")
         .click("Write docs")

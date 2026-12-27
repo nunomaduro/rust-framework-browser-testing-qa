@@ -7,19 +7,19 @@ async fn fill_and_slow_typing_filter_20_000_rows(app: Application) {
     let page = app.visit(BIG).await;
 
     within(9000, "fill the search", page.fill("Search", "user:1999").assert_see_in("#shown", "3 of 20,000 entries")).await;
-    page.assert_visible(&row(1999)).assert_visible(&row(19998)).assert_missing(&row(2000)).await;
+    page.assert_visible("[data-row='1999']").assert_visible("[data-row='19998']").assert_missing("[data-row='2000']").await;
 
     within(3000, "type one key slowly", page.type_in_slowly("#q", "8").assert_see_in("#shown", "1 of 20,000 entries")).await;
-    page.assert_value("q", "user:19998").assert_visible(&row(19998)).assert_missing(&row(1999)).await;
+    page.assert_value("q", "user:19998").assert_visible("[data-row='19998']").assert_missing("[data-row='1999']").await;
 
     within(16000, "clear the search", page.clear("q").assert_see_in("#shown", "20,000 of 20,000 entries")).await;
     within(10000, "type ten keys slowly", page.type_in_slowly("q", "job 19992").assert_see_in("#shown", "1 of 20,000 entries")).await;
-    page.assert_visible(&row(19992)).await;
+    page.assert_visible("[data-row='19992']").await;
 }
 
 #[laravel::test]
 async fn select_finds_an_option_among_10_000_by_value_and_by_label(app: Application) {
-    let page = opened(&app).await;
+    let page = app.visit("/incidents").await;
     within(4000, "open 10,000 options twice", page.navigate("/fleet?hosts=10000")).await;
 
     within(1000, "select by value", page.select("host", "h-10000").assert_selected("host", "h-10000")).await;
@@ -62,7 +62,7 @@ async fn a_click_scrolls_400_000_pixels_to_its_row_and_back(app: Application) {
     let page = app.visit(BIG).await;
 
     within(5000, "click 400,000 pixels down", page.click("[data-row='19990'] .ack")).await;
-    page.assert_data_attribute(&row(19990), "acked", "true").assert_attribute_missing(&row(19980), "data-acked").await;
+    page.assert_data_attribute("[data-row='19990']", "acked", "true").assert_attribute_missing("[data-row='19980']", "data-acked").await;
     let scrolled: f64 = page.script("scrollY").await;
     assert!(scrolled > 400_000.0, "the page scrolled to {scrolled}");
 
@@ -95,5 +95,5 @@ async fn keys_move_the_cursor_through_20_000_rows(app: Application) {
     within(5500, "End", page.keys("#log", "End").assert_see_in("#cursor", "Entry 20000 focused")).await;
     within(8500, "keys on the focused table", page.keys(":focus", ["k", "x", "Enter"]).assert_see_in("#drawer", "Entry 19999")).await;
 
-    page.assert_aria_attribute(&row(19999), "selected", "true").assert_checked(("ids[]", "19999")).assert_see_in("#selected", "1 selected").await;
+    page.assert_aria_attribute("[data-row='19999']", "selected", "true").assert_checked(("ids[]", "19999")).assert_see_in("#selected", "1 selected").await;
 }

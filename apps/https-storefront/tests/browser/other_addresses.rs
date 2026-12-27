@@ -11,7 +11,7 @@ async fn a_shop_on_port_8443_also_answers_on_443_and_80(app: Application) {
         .assert_port_is_not(443)
         .assert_attribute("#orders-url", "href", "https://account.shop.test:8443/orders")
         .await;
-    assert_eq!(seen(&page).await["port"], "8443");
+    assert_eq!(page.text("#port").await, "8443");
 
     page.navigate("https://shop.test/diagnostics")
         .assert_port_is(443)
@@ -19,7 +19,7 @@ async fn a_shop_on_port_8443_also_answers_on_443_and_80(app: Application) {
         .await;
     // Cookies don't tell ports apart, so the session came along...
     assert_eq!(
-        (seen(&page).await["port"].as_str(), seen(&page).await["visits"].as_str()),
+        (page.text("#port").await.as_str(), page.text("#visits").await.as_str()),
         ("443", "2")
     );
 
@@ -28,7 +28,7 @@ async fn a_shop_on_port_8443_also_answers_on_443_and_80(app: Application) {
         .assert_scheme_is("http")
         .await;
     assert_eq!(
-        (seen(&page).await["port"].as_str(), seen(&page).await["visits"].as_str()),
+        (page.text("#port").await.as_str(), page.text("#visits").await.as_str()),
         ("80", "1")
     );
 }
@@ -66,7 +66,7 @@ async fn chrome_opens_a_dev_host_over_https_whatever_app_url_says(app: Applicati
     let page = app
         .visit("/diagnostics")
         .cookie("currency", "GBP")
-        .acting_as(&ada())
+        .acting_as(&Customers::default().by_email("ada@example.com").expect("Ada is a customer"))
         .assert_url_is("https://shop.dev/diagnostics")
         .assert_port_is(443)
         .assert_see_in("#lock", "Secure connection")
@@ -74,8 +74,8 @@ async fn chrome_opens_a_dev_host_over_https_whatever_app_url_says(app: Applicati
         .assert_attribute("#checkout-url", "href", "https://shop.dev/checkout")
         .assert_attribute("#orders-url", "href", "https://account.shop.dev/orders")
         .await;
-    assert_eq!(carried(&page).await, ["currency=GBP"]);
-    assert_eq!(seen(&page).await["who"], "Ada Lovelace");
+    assert_eq!(page.script::<Vec<String>>("[...document.querySelectorAll('#carried li')].map((item) => item.textContent)").await, ["currency=GBP"]);
+    assert_eq!(page.text("#who").await, "Ada Lovelace");
 
     page.navigate("http://shop.dev/products/2")
         .assert_scheme_is("https")
@@ -122,7 +122,7 @@ async fn an_internationalised_host_opens_under_its_ascii_name(app: Application) 
         .assert_url_is("https://xn--bcher-kva.test/diagnostics")
         .assert_attribute("#orders-url", "href", "https://account.xn--bcher-kva.test/orders")
         .await;
-    assert_eq!(seen(&page).await["host"], "xn--bcher-kva.test");
+    assert_eq!(page.text("#host").await, "xn--bcher-kva.test");
     assert_eq!(page.url().await, "https://xn--bcher-kva.test/diagnostics");
 
     page.navigate("bücher.test/cart")
@@ -132,7 +132,7 @@ async fn an_internationalised_host_opens_under_its_ascii_name(app: Application) 
         .navigate("https://BÜCHER.test/diagnostics")
         .assert_host_is("xn--bcher-kva.test")
         .await;
-    assert_eq!(seen(&page).await["visits"], "2");
+    assert_eq!(page.text("#visits").await, "2");
 }
 
 #[laravel::test(app = on_an_international_host)]
@@ -141,12 +141,12 @@ async fn a_chosen_internationalised_host_takes_a_cookie_and_a_login(app: Applica
         .visit("/diagnostics")
         .host("konto.bücher.test")
         .cookie("currency", "CHF")
-        .acting_as(&grace())
+        .acting_as(&Customers::default().by_email("grace@example.com").expect("Grace is a customer"))
         .assert_host_is("konto.xn--bcher-kva.test")
         .await;
 
-    assert_eq!(carried(&page).await, ["currency=CHF"]);
-    assert_eq!(seen(&page).await["who"], "Grace Hopper");
+    assert_eq!(page.script::<Vec<String>>("[...document.querySelectorAll('#carried li')].map((item) => item.textContent)").await, ["currency=CHF"]);
+    assert_eq!(page.text("#who").await, "Grace Hopper");
 }
 
 /// The host assertions read the URL as the browser keeps it, so they don't know the name as people write it.
@@ -170,12 +170,11 @@ async fn a_shop_on_an_ip_address_and_port_keeps_its_session_over_http(app: Appli
         .navigate("203.0.113.10/diagnostics")
         .assert_url_is("http://203.0.113.10:8080/diagnostics")
         .await;
-    let seen = seen(&page).await;
     assert_eq!(
-        (seen["host"].as_str(), seen["port"].as_str(), seen["visits"].as_str()),
+        (page.text("#host").await.as_str(), page.text("#port").await.as_str(), page.text("#visits").await.as_str()),
         ("203.0.113.10", "8080", "2")
     );
-    assert_eq!(carried(&page).await, ["currency=GBP"]);
+    assert_eq!(page.script::<Vec<String>>("[...document.querySelectorAll('#carried li')].map((item) => item.textContent)").await, ["currency=GBP"]);
 
     // `APP_URL` is `http`, so the session's cookie isn't secure and the cart works...
     page.navigate("/products/1")
@@ -206,17 +205,16 @@ async fn a_shop_on_an_ipv6_address_opens_with_its_brackets(app: Application) {
         .navigate("[::1]:8000/diagnostics")
         .assert_url_is("http://[::1]:8000/diagnostics")
         .await;
-    let seen = seen(&page).await;
     assert_eq!(
-        (seen["host"].as_str(), seen["port"].as_str(), seen["visits"].as_str()),
+        (page.text("#host").await.as_str(), page.text("#port").await.as_str(), page.text("#visits").await.as_str()),
         ("[::1]", "8000", "3")
     );
-    assert_eq!(carried(&page).await, ["currency=GBP"]);
+    assert_eq!(page.script::<Vec<String>>("[...document.querySelectorAll('#carried li')].map((item) => item.textContent)").await, ["currency=GBP"]);
     assert_eq!(page.url().await, "http://[::1]:8000/diagnostics");
 
     // An IP address has no subdomains, so there the account area is under `/account`...
     app.visit("/account")
-        .acting_as(&ada())
+        .acting_as(&Customers::default().by_email("ada@example.com").expect("Ada is a customer"))
         .assert_url_is("http://[::1]:8000/account")
         .assert_see("Hello, Ada Lovelace")
         .press("Sign out")

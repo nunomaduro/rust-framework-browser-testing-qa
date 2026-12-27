@@ -15,7 +15,7 @@ async fn the_link_in_the_email_signs_in(app: Application) {
         .press("Send the link")
         .assert_see(SENT)
         .await;
-    page.navigate(&email_page(&latest_html::<MagicLink>(&mail)))
+    page.navigate(&email_page(mail.queued::<MagicLink>().last().expect("an email should be queued").html().expect("the email has HTML")))
         .assert_see("Hello, Ada")
         .click("Sign in")
         .assert_path_is("/dashboard")
@@ -50,7 +50,7 @@ async fn the_link_works_only_once(app: Application) {
         .fill("email", "ada@example.com")
         .press("Send the link")
         .await;
-    let link = magic_link(&mail);
+    let link = mail.queued::<MagicLink>().last().expect("a sign-in email should be queued").mailable().url.clone();
     page.navigate(&link)
         .assert_path_is("/dashboard")
         .press("Sign out")
@@ -72,10 +72,10 @@ async fn two_links_each_work_once(app: Application) {
         .fill("email", "ada@example.com")
         .press("Send the link")
         .await;
-    let first = magic_link(&mail);
+    let first = mail.queued::<MagicLink>().last().expect("a sign-in email should be queued").mailable().url.clone();
     app.travel(2.seconds());
     page.navigate("/magic-link").fill("email", "ada@example.com").press("Send the link").await;
-    let second = magic_link(&mail);
+    let second = mail.queued::<MagicLink>().last().expect("a sign-in email should be queued").mailable().url.clone();
     assert_ne!(first, second);
     page.navigate(&first)
         .assert_see("Signed in with your link")
@@ -95,7 +95,7 @@ async fn link_at(app: Application, minutes: i64, works: bool) {
         .press("Send the link")
         .await;
     app.travel(minutes.minutes());
-    page.navigate(&magic_link(&mail)).await;
+    page.navigate(&mail.queued::<MagicLink>().last().expect("a sign-in email should be queued").mailable().url).await;
     if works {
         page.assert_path_is("/dashboard").await;
     } else {
@@ -119,7 +119,7 @@ async fn invalid(app: Application, tamper: fn(&str) -> String) {
         .fill("email", "ada@example.com")
         .press("Send the link")
         .await;
-    page.navigate(&tamper(&magic_link(&mail)))
+    page.navigate(&tamper(&mail.queued::<MagicLink>().last().expect("a sign-in email should be queued").mailable().url))
         .assert_see_in("#reason", "This link is invalid.")
         .navigate("/dashboard")
         .assert_path_is("/login")

@@ -65,7 +65,7 @@ async fn an_admin_locks_and_unlocks_a_document(app: Application) {
 #[laravel::test]
 async fn a_lock_takes_the_edit_button_from_the_author(app: Application) {
     let world = world().await;
-    let mut doc = world.doc(2);
+    let mut doc = world.docs[1].clone();
 
     let page = app.visit("/docs")
         .acting_as(&world.eddie)
@@ -193,7 +193,7 @@ async fn a_team_that_fills_up_while_the_form_is_open_is_refused(app: Application
 #[laravel::test]
 async fn a_lock_while_the_form_is_open_refuses_the_save(app: Application) {
     let world = world().await;
-    let mut doc = world.doc(2);
+    let mut doc = world.docs[1].clone();
 
     let page = app.visit("/docs/2/edit")
         .acting_as(&world.eddie)

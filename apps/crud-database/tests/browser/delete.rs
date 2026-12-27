@@ -62,7 +62,7 @@ cases!(deletes_one {
 
 #[laravel::test]
 async fn deleting_every_book_empties_the_catalogue(app: Application) {
-    let writer = author("Solo").await;
+    let writer = create!(Author { name: "Solo" }).await.expect("the author should be created");
     let only = book(&writer, "Only One", Genre::Poetry, 2000, 50).await;
     app.visit(&format!("/books/{}", only.id))
         .press("Delete")

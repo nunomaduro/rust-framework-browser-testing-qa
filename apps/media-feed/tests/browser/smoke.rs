@@ -5,7 +5,7 @@ use crate::support::*;
 
 /// The site's owner pastes a script into every page, which is where each of these goes wrong.
 fn feed_with_snippet(app: &Application, snippet: &str) -> std::sync::Arc<Feed> {
-    let feed = feed(app);
+    let feed = app.swap(Feed::default());
     feed.configure(|settings| settings.snippet = snippet.to_owned());
 
     feed
@@ -13,7 +13,7 @@ fn feed_with_snippet(app: &Application, snippet: &str) -> std::sync::Arc<Feed> {
 
 #[laravel::test]
 async fn a_feed_that_was_scrolled_liked_and_opened_has_no_smoke(app: Application) {
-    let feed = feed(&app);
+    let feed = app.swap(Feed::default());
 
     let page = app.visit("/").await;
     page.execute("window.scrollTo(0, document.body.scrollHeight)")
@@ -134,8 +134,8 @@ async fn a_script_that_fails_to_load_is_smoke(app: Application) {
 #[laravel::test]
 #[should_panic(expected = "The photo answered 404")]
 async fn an_error_in_a_worker_is_a_javascript_error(app: Application) {
-    feed(&app);
-    let photos = photos(&app);
+    app.swap(Feed::default());
+    let photos = app.swap(Photos::default());
 
     let page = app.visit("/").await;
     page.click("[data-test=post-30] .photo").assert_data_attribute("#lightbox", "state", "ready").await;

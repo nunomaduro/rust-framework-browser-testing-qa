@@ -3,11 +3,6 @@
 
 use laravel::testing::prelude::*;
 
-/// A visit plus one assertion: the cost of a test.
-async fn overhead(app: Application) {
-    app.visit("/").assert_see("Welcome").await;
-}
-
 /// Fill every kind of field, submit, and check what the server received.
 async fn form(app: Application) {
     app.visit("/form")
@@ -45,11 +40,6 @@ async fn navigation(app: Application) {
         .await;
 }
 
-/// Content a script adds after 300 ms: how quickly an assertion retries.
-async fn delayed(app: Application) {
-    app.visit("/delayed").assert_see_in("#target", "Loaded late").await;
-}
-
 /// Start with no cookies, console messages or JavaScript errors, then leave all three behind.
 async fn isolation(app: Application) {
     app.visit("/clean")
@@ -69,15 +59,15 @@ macro_rules! batch {
             use laravel::testing::prelude::*;
 
             #[laravel::test]
-            async fn overhead_a(app: Application) { super::overhead(app).await }
+            async fn overhead_a(app: Application) { app.visit("/").assert_see("Welcome").await; }
             #[laravel::test]
-            async fn overhead_b(app: Application) { super::overhead(app).await }
+            async fn overhead_b(app: Application) { app.visit("/").assert_see("Welcome").await; }
             #[laravel::test]
             async fn form(app: Application) { super::form(app).await }
             #[laravel::test]
             async fn navigation(app: Application) { super::navigation(app).await }
             #[laravel::test]
-            async fn delayed(app: Application) { super::delayed(app).await }
+            async fn delayed(app: Application) { app.visit("/delayed").assert_see_in("#target", "Loaded late").await; }
             #[laravel::test]
             async fn isolation(app: Application) { super::isolation(app).await }
         }

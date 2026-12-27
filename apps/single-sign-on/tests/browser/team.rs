@@ -8,7 +8,7 @@ use crate::support::*;
 
 #[laravel::test]
 async fn thirty_pictures_come_from_acme_id_at_once(app: Application) {
-    let outside = outside(&app);
+    let outside = outside_at(&app, "127.0.0.1");
 
     let page = app.visit("/team").await;
 
@@ -22,20 +22,20 @@ async fn thirty_pictures_come_from_acme_id_at_once(app: Application) {
         .await;
 
     let asked: HashSet<String> = (1..=30).map(|number| format!("/avatars/{number}.svg")).collect();
-    assert!(asked.iter().all(|path| outside.calls(Party::Identity, path).len() == 1));
-    let named = &outside.calls(Party::Identity, "/avatars/4.svg")[0];
+    assert!(asked.iter().all(|path| outside.world.calls.lock().unwrap().iter().filter(|call| call.party == Party::Identity && call.path == *path).count() == 1));
+    let named = outside.world.calls.lock().unwrap().iter().find(|call| call.party == Party::Identity && call.path == "/avatars/4.svg").cloned().unwrap();
     assert_eq!(named.input("name"), "Katherine Johnson");
-    assert!(named.header("referer").is_some_and(|referer| referer.starts_with("http://localhost/")));
+    assert!(named.headers.get("referer").is_some_and(|referer| referer.starts_with("http://localhost/")));
 }
 
 #[laravel::test]
 async fn a_page_of_megabytes_from_acme_id_opens_and_leads_back(app: Application) {
-    let outside = outside(&app);
+    let outside = outside_at(&app, "127.0.0.1");
 
     let page = app
         .visit("/team")
         .click("Open the whole company directory on Acme ID")
-        .assert_url_is(&outside.identity_url("/directory"))
+        .assert_url_is(&format!("http://127.0.0.1:{}/directory", outside.identity))
         .assert_see_in("#end", &format!("End of the directory: {DIRECTORY_SIZE} people."))
         .assert_count("#directory tr", DIRECTORY_SIZE)
         .assert_see("employee20000@acme.test")
@@ -53,9 +53,9 @@ async fn a_page_of_megabytes_from_acme_id_opens_and_leads_back(app: Application)
 
 #[laravel::test]
 async fn the_team_page_opens_without_its_pictures_while_acme_id_is_down(app: Application) {
-    let outside = outside(&app);
+    let outside = outside_at(&app, "127.0.0.1");
     let down = closed_port();
-    app.swap(Partners { identity: down.url(), ..outside.partners() });
+    app.swap(Partners { identity: format!("http://127.0.0.1:{}", down.port), ..outside.partners() });
 
     // A test's first visit also waits for a free browser, so the clock starts on a page that is open.
     let page = app.visit("/").await;

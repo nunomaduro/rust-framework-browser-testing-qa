@@ -75,7 +75,7 @@ cases!(email {
 });
 
 async fn booked(app: Application, lang: &str, seats: &str, flash: &str) {
-    let hall = hall(&app);
+    let hall = app.swap(Hall::default());
     app.visit(&format!("/book?lang={lang}"))
         .assert_attribute(":is(html)", "lang", lang)
         .assert_path_is("/book")

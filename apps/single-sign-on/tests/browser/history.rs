@@ -7,10 +7,10 @@ use crate::support::*;
 
 #[laravel::test]
 async fn back_and_forward_cross_between_the_application_and_acme_id(app: Application) {
-    let outside = outside(&app);
+    let outside = outside_at(&app, "127.0.0.1");
 
     let page = app.visit("/").await;
-    sign_in(&page, ADA)
+    sign_in_at_acme(page.click("@sign-in"), ADA).press("Allow").assert_path_is("/dashboard")
         .back()
         .assert_title("Share your account · Acme ID")
         .assert_port_is(outside.identity)
@@ -21,9 +21,9 @@ async fn back_and_forward_cross_between_the_application_and_acme_id(app: Applica
         .assert_url_is("http://localhost")
         .assert_see_link("Sign in with Acme ID")
         .forward()
-        .assert_url_is(&outside.identity_url("/login"))
+        .assert_url_is(&format!("http://127.0.0.1:{}/login", outside.identity))
         .forward()
-        .assert_url_is(&outside.identity_url("/authorize"))
+        .assert_url_is(&format!("http://127.0.0.1:{}/authorize", outside.identity))
         .forward()
         .assert_url_is("http://localhost/dashboard")
         .assert_see_in("@member-name", "Ada Lovelace")
@@ -44,7 +44,7 @@ async fn back_and_forward_cross_between_the_application_and_acme_id(app: Applica
 
 #[laravel::test]
 async fn back_on_the_first_page_stays_there_with_acme_id_ahead(app: Application) {
-    let outside = outside(&app);
+    let outside = outside_at(&app, "127.0.0.1");
 
     let page = app
         .visit("/")
@@ -59,7 +59,7 @@ async fn back_on_the_first_page_stays_there_with_acme_id_ahead(app: Application)
     assert!(started.elapsed() < Duration::from_secs(4), "going back took {:?}", started.elapsed());
 
     page.forward()
-        .assert_url_is(&outside.identity_url("/login"))
+        .assert_url_is(&format!("http://127.0.0.1:{}/login", outside.identity))
         .fill("Email", GRACE)
         .assert_value("email", GRACE)
         .await;
@@ -78,7 +78,7 @@ async fn forward_on_the_newest_page_returns_at_once_within_the_application(app: 
 
 #[laravel::test]
 async fn forward_on_the_newest_page_returns_at_once_after_acme_id(app: Application) {
-    let _outside = outside(&app);
+    let _outside = outside_at(&app, "127.0.0.1");
     let page = app.visit("/").click("@sign-in").assert_title("Sign in · Acme ID").await;
 
     let started = Instant::now();
@@ -89,27 +89,27 @@ async fn forward_on_the_newest_page_returns_at_once_after_acme_id(app: Applicati
 
 #[laravel::test]
 async fn refreshing_acme_ids_page_asks_acme_id_again(app: Application) {
-    let outside = outside(&app);
+    let outside = outside_at(&app, "127.0.0.1");
 
     let page = app.visit("/").await;
-    sign_in(&page, ADA)
-        .navigate(outside.identity_url("/"))
+    sign_in_at_acme(page.click("@sign-in"), ADA).press("Allow").assert_path_is("/dashboard")
+        .navigate(format!("http://127.0.0.1:{}/", outside.identity))
         .assert_see_in("#who", "Signed in as Ada Lovelace")
         .assert_see_in("#views", "Opened 1 times.")
         .refresh()
         .assert_see_in("#views", "Opened 2 times.")
         .refresh()
         .assert_see_in("#views", "Opened 3 times.")
-        .assert_url_is(&outside.identity_url(""))
+        .assert_url_is(&format!("http://127.0.0.1:{}", outside.identity))
         .await;
 
-    assert_eq!(outside.calls(Party::Identity, "/").len(), 3);
+    assert_eq!(outside.world.calls.lock().unwrap().iter().filter(|call| call.party == Party::Identity && call.path == "/").count(), 3);
 }
 
 /// A person's browser asks before it posts a form again. The test's browser doesn't.
 #[laravel::test]
 async fn refreshing_the_answer_to_a_posted_form_posts_it_again_without_asking(app: Application) {
-    let outside = outside(&app);
+    let outside = outside_at(&app, "127.0.0.1");
 
     let page = app
         .visit("/")
@@ -119,17 +119,17 @@ async fn refreshing_the_answer_to_a_posted_form_posts_it_again_without_asking(ap
         .press("Continue")
         .assert_see_in("#problem", "That email and password don't match.")
         .await;
-    assert_eq!(outside.methods(Party::Identity, "/login"), ["GET", "POST"]);
+    assert_eq!(outside.world.calls.lock().unwrap().iter().filter(|call| call.party == Party::Identity && call.path == "/login").map(|call| call.method.as_str()).collect::<Vec<_>>(), ["GET", "POST"]);
 
     page.refresh().assert_see_in("#problem", "That email and password don't match.").assert_value("email", ADA).await;
-    assert_eq!(outside.methods(Party::Identity, "/login"), ["GET", "POST", "POST"]);
+    assert_eq!(outside.world.calls.lock().unwrap().iter().filter(|call| call.party == Party::Identity && call.path == "/login").map(|call| call.method.as_str()).collect::<Vec<_>>(), ["GET", "POST", "POST"]);
 }
 
 #[laravel::test]
 async fn a_visit_opens_acme_id_and_a_path_leads_back_to_the_application(app: Application) {
-    let outside = outside(&app);
+    let outside = outside_at(&app, "127.0.0.1");
 
-    app.visit(outside.identity_url("/"))
+    app.visit(format!("http://127.0.0.1:{}/", outside.identity))
         .assert_title("Acme ID")
         .assert_see_in("#who", "You aren't signed in.")
         .click("Sign in")
@@ -151,14 +151,14 @@ async fn a_visit_opens_acme_id_and_a_path_leads_back_to_the_application(app: App
 /// Without a scheme, only the application's own addresses are addresses. This one is a path.
 #[laravel::test]
 async fn an_ip_address_without_a_scheme_is_a_path_of_the_application(app: Application) {
-    let outside = outside(&app);
+    let outside = outside_at(&app, "127.0.0.1");
 
     app.visit(format!("127.0.0.1:{}/login", outside.identity))
         .assert_url_is(&format!("http://localhost/127.0.0.1:{}/login", outside.identity))
         .assert_see("404")
         .await;
 
-    assert!(outside.calls(Party::Identity, "/login").is_empty());
+    assert!(!outside.world.calls.lock().unwrap().iter().any(|call| call.party == Party::Identity && call.path == "/login"));
 }
 
 /// And this one reads as a URL whose scheme is `localhost`, which the browser gives up on.

@@ -5,7 +5,7 @@ use crate::support::*;
 on_both_databases! {
     async fn the_second_of_two_edits_is_refused(app: Application) {
         let (ada, grace) = (user("Ada").await, user("Grace").await);
-        let item = item("NUT-1", "Nut", 5).await;
+        let item = create!(Item { sku: "NUT-1", name: "Nut", quantity: 5, version: 1 }).await.expect("the item should be created");
         let url = format!("/items/{}/edit", item.id);
         let ada = app.visit(&url).acting_as(&ada).await;
         let grace = app.visit(&url).acting_as(&grace).await;
@@ -25,7 +25,7 @@ on_both_databases! {
     /// Both requests run in the test's one transaction, so they take turns instead of waiting for a lock.
     async fn two_people_take_the_last_one(app: Application) {
         let (ada, grace) = (user("Ada").await, user("Grace").await);
-        item("NUT-1", "Nut", 1).await;
+        create!(Item { sku: "NUT-1", name: "Nut", quantity: 1, version: 1 }).await.expect("the item should be created");
         let ada = app.visit("/").acting_as(&ada).await;
         let grace = app.visit("/").acting_as(&grace).await;
 
@@ -37,6 +37,6 @@ on_both_databases! {
         let mut seen = [ada.text("#status").await, grace.text("#status").await];
         seen.sort();
         assert_eq!(seen, ["Taken. 0 left.", "There are none left."]);
-        assert_eq!(quantity("NUT-1").await, 0);
+        assert_eq!(Item::query().filter(Item::sku.eq("NUT-1")).first_or_fail().await.expect("the item should be there").quantity, 0);
     }
 }

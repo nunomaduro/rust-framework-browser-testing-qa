@@ -5,7 +5,7 @@ use crate::support::*;
 
 #[laravel::test]
 async fn a_message_with_a_mistake_comes_back_to_be_corrected(app: Application) {
-    let portal = portal(&app);
+    let portal = app.swap(Portal::default());
     let page = app.visit("/contact").await;
 
     // The browser checks the address itself, so the mistake that reaches the server is the empty message...
@@ -35,7 +35,7 @@ async fn a_message_with_a_mistake_comes_back_to_be_corrected(app: Application) {
 
 #[laravel::test]
 async fn a_visitor_tries_the_links_writes_a_message_and_acknowledges(app: Application) {
-    let portal = portal(&app);
+    let portal = app.swap(Portal::default());
     let page = app.visit("/contact").await;
     let started = Instant::now();
 

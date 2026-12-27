@@ -31,13 +31,3 @@ pub async fn user(name: &str) -> User {
         .await
         .expect("the user should be created")
 }
-
-pub async fn item(sku: &str, name: &str, quantity: i32) -> Item {
-    create!(Item { sku, name, quantity, version: 1 }).await.expect("the item should be created")
-}
-
-pub async fn quantity(sku: &str) -> i32 {
-    let item = Item::query().filter(Item::sku.eq(sku)).first_or_fail().await;
-
-    item.expect("the item should be there").quantity
-}

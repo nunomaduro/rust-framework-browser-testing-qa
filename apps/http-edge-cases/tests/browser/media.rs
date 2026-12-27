@@ -4,14 +4,9 @@ use crate::support::*;
 
 const EPISODE: &str = "/podcast/episode-12.wav";
 
-/// Where a `Range` header such as `bytes=4849664-5292043` starts.
-fn range_start(range: &str) -> Option<u64> {
-    range.strip_prefix("bytes=")?.split('-').next()?.parse().ok()
-}
-
 #[laravel::test]
 async fn the_player_learns_the_length_from_a_ranged_request(app: Application) {
-    let portal = portal(&app);
+    let portal = app.swap(Portal::default());
     let page = app.visit("/podcast").await;
 
     page.assert_script("document.getElementById('player').duration", 120)
@@ -30,7 +25,7 @@ async fn the_player_learns_the_length_from_a_ranged_request(app: Application) {
 
 #[laravel::test]
 async fn a_seek_asks_for_the_bytes_at_that_position(app: Application) {
-    let portal = portal(&app);
+    let portal = app.swap(Portal::default());
     let page = app
         .visit("/podcast")
         .assert_script("document.getElementById('player').duration", 120)
@@ -45,7 +40,7 @@ async fn a_seek_asks_for_the_bytes_at_that_position(app: Application) {
     let seen = portal.seen(EPISODE);
     let seek = seen.iter().find(|seen| {
         seen.header("range")
-            .and_then(range_start)
+            .and_then(|range| range.strip_prefix("bytes=")?.split('-').next()?.parse::<u64>().ok())
             .is_some_and(|start| start > 4_000_000)
     });
     let seek = seek.unwrap_or_else(|| {
@@ -57,7 +52,7 @@ async fn a_seek_asks_for_the_bytes_at_that_position(app: Application) {
     assert_eq!(seek.status, 206);
     assert!(
         seek.header("range")
-            .and_then(range_start)
+            .and_then(|range| range.strip_prefix("bytes=")?.split('-').next()?.parse::<u64>().ok())
             .is_some_and(|start| start <= 44 + 110 * 44_100)
     );
     // The browser has part of the file, and asks for more of the same version only...

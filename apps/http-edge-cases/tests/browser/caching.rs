@@ -4,14 +4,9 @@
 use crate::support::*;
 use laravel::time::Timestamp;
 
-/// Move the application's clock, and only that one, by whole days from the real time.
-fn travel_days(app: &Application, days: i64) {
-    app.travel_to(Timestamp::now() + (days * 24).hours());
-}
-
 #[laravel::test]
 async fn a_reload_of_a_page_with_an_etag_is_answered_with_304(app: Application) {
-    let portal = portal(&app);
+    let portal = app.swap(Portal::default());
     let page = app.visit("/changelog").await;
 
     page.refresh()
@@ -37,12 +32,12 @@ async fn a_reload_of_a_page_with_an_etag_is_answered_with_304(app: Application) 
         [None, Some("max-age=0"), None, None]
     );
     // The page can't tell: the browser reports the status of the copy it kept...
-    assert_eq!(status_of(&page).await, 200);
+    assert_eq!(page.script::<u16>("performance.getEntriesByType('navigation')[0].responseStatus").await, 200);
 }
 
 #[laravel::test]
 async fn a_fresh_page_is_opened_again_without_a_request(app: Application) {
-    let portal = portal(&app);
+    let portal = app.swap(Portal::default());
     let page = app.visit("/pricing").assert_see_in("#served", "1").await;
 
     page.navigate("/pricing")
@@ -59,7 +54,7 @@ async fn a_fresh_page_is_opened_again_without_a_request(app: Application) {
 
 #[laravel::test]
 async fn a_page_with_no_store_is_asked_for_every_time(app: Application) {
-    let portal = portal(&app);
+    let portal = app.swap(Portal::default());
     let page = app.visit("/pricing/live").assert_see_in("#served", "1").await;
 
     page.navigate("/pricing/live")
@@ -79,7 +74,7 @@ async fn a_page_with_no_store_is_asked_for_every_time(app: Application) {
 
 #[laravel::test]
 async fn back_rebuilds_a_page_from_the_cache_with_its_fields_but_not_its_scripts_state(app: Application) {
-    let portal = portal(&app);
+    let portal = app.swap(Portal::default());
     let page = app
         .visit("/pricing")
         .fill("volume", "7000")
@@ -103,7 +98,7 @@ async fn back_rebuilds_a_page_from_the_cache_with_its_fields_but_not_its_scripts
 
 #[laravel::test]
 async fn back_to_a_page_without_cache_headers_makes_no_request_either(app: Application) {
-    let portal = portal(&app);
+    let portal = app.swap(Portal::default());
     let page = app.visit("/").click("#refresh").assert_see_in("#refreshes", "1").await;
 
     page.click("Changelog")
@@ -122,8 +117,8 @@ async fn back_to_a_page_without_cache_headers_makes_no_request_either(app: Appli
 
 #[laravel::test]
 async fn expires_from_an_application_in_the_past_is_stale_on_arrival(app: Application) {
-    let portal = portal(&app);
-    travel_days(&app, -400);
+    let portal = app.swap(Portal::default());
+    app.travel_to(Timestamp::now() + (-400 * 24).hours());
 
     // The page is fresh for an hour by the application's clock, which is a year behind the browser's...
     let page = app.visit("/pricing/archive").assert_see_in("#served", "1").await;
@@ -134,8 +129,8 @@ async fn expires_from_an_application_in_the_past_is_stale_on_arrival(app: Applic
 
 #[laravel::test]
 async fn expires_from_an_application_in_the_future_outlives_its_hour(app: Application) {
-    let portal = portal(&app);
-    travel_days(&app, 400);
+    let portal = app.swap(Portal::default());
+    app.travel_to(Timestamp::now() + (400 * 24).hours());
     let page = app.visit("/pricing/archive").assert_see_in("#served", "1").await;
 
     // Two hours later by the application's clock, the browser still thinks the page is fresh...
@@ -147,7 +142,7 @@ async fn expires_from_an_application_in_the_future_outlives_its_hour(app: Applic
 
 #[laravel::test]
 async fn a_cookie_that_expires_by_a_clock_in_the_past_is_dropped_and_max_age_is_kept(app: Application) {
-    travel_days(&app, -400);
+    app.travel_to(Timestamp::now() + (-400 * 24).hours());
     let page = app
         .visit("/preferences")
         .assert_see_in("#theme", "light")

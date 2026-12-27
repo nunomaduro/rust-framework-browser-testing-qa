@@ -3,7 +3,7 @@ use crate::support::*;
 #[laravel::test]
 async fn importing_with_a_header_skips_it(app: Application) {
     app.visit("/import")
-        .attach("contacts", fixture("contacts.csv"))
+        .attach("contacts", "tests/fixtures/contacts.csv")
         .check("skip_header")
         .press("Import contacts")
         .assert_title("Imported")
@@ -17,7 +17,7 @@ async fn importing_with_a_header_skips_it(app: Application) {
 #[laravel::test]
 async fn importing_without_skipping_keeps_the_header_row(app: Application) {
     let page = app.visit("/import")
-        .attach("contacts", fixture("contacts.csv"))
+        .attach("contacts", "tests/fixtures/contacts.csv")
         .press("Import contacts")
         .assert_see("Imported 4 contacts")
         .await;
@@ -29,7 +29,7 @@ async fn importing_without_skipping_keeps_the_header_row(app: Application) {
 #[laravel::test]
 async fn importing_another_file_starts_over(app: Application) {
     app.visit("/import")
-        .attach("contacts", fixture("contacts.csv"))
+        .attach("contacts", "tests/fixtures/contacts.csv")
         .check("skip_header")
         .press("Import contacts")
         .click("Import another file")
@@ -40,7 +40,7 @@ async fn importing_another_file_starts_over(app: Application) {
 
 /// A file that isn't a CSV by name, or holds no rows, is refused.
 async fn rejects(app: Application, file: &str, skip: bool, message: &str) {
-    let page = app.visit("/import").attach("contacts", fixture(file)).await;
+    let page = app.visit("/import").attach("contacts", format!("tests/fixtures/{file}")).await;
     if skip {
         page.check("skip_header").await;
     }
@@ -60,7 +60,7 @@ cases!(rejects {
 #[laravel::test]
 async fn a_header_only_csv_without_skipping_imports_the_header(app: Application) {
     app.visit("/import")
-        .attach("contacts", fixture("empty.csv"))
+        .attach("contacts", "tests/fixtures/empty.csv")
         .press("Import contacts")
         .assert_see("Imported 1 contacts from empty.csv")
         .await;
@@ -77,7 +77,7 @@ async fn no_file_is_rejected(app: Application) {
 #[laravel::test]
 async fn a_rejected_import_keeps_the_checkbox(app: Application) {
     app.visit("/import")
-        .attach("contacts", fixture("notes.txt"))
+        .attach("contacts", "tests/fixtures/notes.txt")
         .check("skip_header")
         .press("Import contacts")
         .assert_present("#contacts-error")
@@ -88,7 +88,7 @@ async fn a_rejected_import_keeps_the_checkbox(app: Application) {
 #[laravel::test]
 async fn a_file_input_can_be_found_by_its_label_id(app: Application) {
     app.visit("/import")
-        .attach("#contacts", fixture("contacts.csv"))
+        .attach("#contacts", "tests/fixtures/contacts.csv")
         .assert_script("document.getElementById('contacts').files[0].name", "contacts.csv")
         .await;
 }
@@ -96,7 +96,7 @@ async fn a_file_input_can_be_found_by_its_label_id(app: Application) {
 /// Each CSV imports its rows, with the header skipped.
 async fn imports(app: Application, file: &str, count: usize, name: &str, email: &str) {
     app.visit("/import")
-        .attach("contacts", fixture(file))
+        .attach("contacts", format!("tests/fixtures/{file}"))
         .check("skip_header")
         .press("Import contacts")
         .assert_see(&format!("Imported {count} contacts from {file}"))
@@ -121,7 +121,7 @@ cases!(imports {
 #[laravel::test]
 async fn markup_in_a_csv_does_not_run(app: Application) {
     app.visit("/import")
-        .attach("contacts", fixture("markup.csv"))
+        .attach("contacts", "tests/fixtures/markup.csv")
         .check("skip_header")
         .press("Import contacts")
         .assert_not_present("#contacts b")
@@ -132,7 +132,7 @@ async fn markup_in_a_csv_does_not_run(app: Application) {
 #[laravel::test]
 async fn a_csv_over_ten_kilobytes_is_rejected(app: Application) {
     app.visit("/import")
-        .attach("contacts", fixture("too-big.csv"))
+        .attach("contacts", "tests/fixtures/too-big.csv")
         .press("Import contacts")
         .assert_see_in("#contacts-error", "10 kilobytes")
         .await;
@@ -141,7 +141,7 @@ async fn a_csv_over_ten_kilobytes_is_rejected(app: Application) {
 /// Files that aren't named `.csv` are refused, whatever they hold.
 async fn not_csv(app: Application, file: &str) {
     app.visit("/import")
-        .attach("contacts", fixture(file))
+        .attach("contacts", format!("tests/fixtures/{file}"))
         .press("Import contacts")
         .assert_present("#contacts-error")
         .assert_path_is("/import")
@@ -158,7 +158,7 @@ cases!(not_csv {
 #[laravel::test]
 async fn going_back_from_the_result_returns_to_the_form(app: Application) {
     app.visit("/import")
-        .attach("contacts", fixture("one.csv"))
+        .attach("contacts", "tests/fixtures/one.csv")
         .press("Import contacts")
         .assert_see("Imported")
         .back()
@@ -170,7 +170,7 @@ async fn going_back_from_the_result_returns_to_the_form(app: Application) {
 #[laravel::test]
 async fn reading_the_imported_rows_in_order(app: Application) {
     let page = app.visit("/import")
-        .attach("contacts", fixture("many.csv"))
+        .attach("contacts", "tests/fixtures/many.csv")
         .check("skip_header")
         .press("Import contacts")
         .await;

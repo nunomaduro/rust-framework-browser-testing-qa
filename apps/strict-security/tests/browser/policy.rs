@@ -4,7 +4,7 @@ use crate::support::*;
 
 #[laravel::test]
 async fn a_script_without_a_nonce_doesnt_run(app: Application) {
-    let violations = violations(&app);
+    let violations = app.swap(Violations::default());
 
     app.visit("/careless")
         .assert_see_in("#inline", "Untouched")
@@ -24,7 +24,7 @@ async fn markup_from_a_string_is_a_javascript_error(app: Application) {
 /// The policy holds for the test's own scripts too, so a test can check it.
 #[laravel::test]
 async fn a_tests_script_meets_the_policy(app: Application) {
-    let violations = violations(&app);
+    let violations = app.swap(Violations::default());
 
     app.visit("/careless")
         .assert_script(

@@ -32,7 +32,7 @@ async fn the_button_in_the_email_verifies_the_address(app: Application) {
         .fill("password_confirmation", "correct-horse")
         .press("Create account")
         .await;
-    page.navigate(&email_page(&latest_html::<VerificationEmail>(&mail)))
+    page.navigate(&email_page(mail.queued::<VerificationEmail>().last().expect("an email should be queued").html().expect("the email has HTML")))
         .assert_see("Verify your email address")
         .click("Verify email address")
         .assert_path_is("/dashboard")
@@ -53,8 +53,8 @@ async fn the_link_in_the_emails_small_print_verifies_too(app: Application) {
         .fill("password_confirmation", "correct-horse")
         .press("Create account")
         .await;
-    let link = verification_link(&mail);
-    page.navigate(&email_page(&latest_html::<VerificationEmail>(&mail)))
+    let link = mail.queued::<VerificationEmail>().last().expect("a verification email should be queued").mailable().url.clone();
+    page.navigate(&email_page(mail.queued::<VerificationEmail>().last().expect("an email should be queued").html().expect("the email has HTML")))
         .assert_see("If the button doesn't work")
         .click(&format!("a[href=\"{link}\"]:not([class])"))
         .assert_see("Your email is verified.")
@@ -73,7 +73,7 @@ async fn the_link_starts_with_the_test_servers_origin(app: Application) {
         .press("Create account")
         .await;
     let origin: String = page.script("location.origin").await;
-    let link = verification_link(&mail);
+    let link = mail.queued::<VerificationEmail>().last().expect("a verification email should be queued").mailable().url.clone();
 
     assert!(link.starts_with(&origin), "{link}");
     assert!(link.contains("signature="), "{link}");
@@ -91,7 +91,7 @@ async fn opening_the_link_twice_verifies_once(app: Application) {
         .fill("password_confirmation", "correct-horse")
         .press("Create account")
         .await;
-    let link = verification_link(&mail);
+    let link = mail.queued::<VerificationEmail>().last().expect("a verification email should be queued").mailable().url.clone();
     page.navigate(&link)
         .assert_see("Your email is verified.")
         .navigate(&link)
@@ -110,7 +110,7 @@ async fn link_at(app: Application, minutes: i64, verified: bool) {
         .fill("password_confirmation", "correct-horse")
         .press("Create account")
         .await;
-    let link = verification_link(&mail);
+    let link = mail.queued::<VerificationEmail>().last().expect("a verification email should be queued").mailable().url.clone();
     app.travel(minutes.minutes());
     page.navigate(&link).await;
 
@@ -140,7 +140,7 @@ async fn a_day_later_the_session_has_ended_as_well(app: Application) {
         .fill("password_confirmation", "correct-horse")
         .press("Create account")
         .await;
-    let link = verification_link(&mail);
+    let link = mail.queued::<VerificationEmail>().last().expect("a verification email should be queued").mailable().url.clone();
     app.travel(1.day());
     page.navigate(&link)
         .assert_path_is("/login")
@@ -163,7 +163,7 @@ async fn opening_the_link_seven_times_in_a_minute_is_throttled(app: Application)
         .fill("password_confirmation", "correct-horse")
         .press("Create account")
         .await;
-    let link = verification_link(&mail);
+    let link = mail.queued::<VerificationEmail>().last().expect("a verification email should be queued").mailable().url.clone();
     for _ in 0..6 {
         page.navigate(&link).assert_path_is("/dashboard").await;
     }
@@ -180,7 +180,7 @@ async fn broken(app: Application, tamper: fn(&str) -> String, message: &str) {
         .fill("password_confirmation", "correct-horse")
         .press("Create account")
         .await;
-    let link = tamper(&verification_link(&mail));
+    let link = tamper(&mail.queued::<VerificationEmail>().last().expect("a verification email should be queued").mailable().url);
     page.navigate(&link)
         .assert_path_is("/verify-email")
         .assert_see(message)
@@ -208,7 +208,7 @@ async fn another_users_link_is_refused(app: Application) {
         .fill("password_confirmation", "correct-horse")
         .press("Create account")
         .await;
-    let adas_link = verification_link(&mail);
+    let adas_link = mail.queued::<VerificationEmail>().last().expect("a verification email should be queued").mailable().url.clone();
     page.press("Send another link").await;
     app.visit("/verify-email")
         .acting_as(&bob)
@@ -228,7 +228,7 @@ async fn a_guest_signs_in_and_returns_to_the_link(app: Application) {
         .fill("password_confirmation", "correct-horse")
         .press("Create account")
         .await;
-    let link = verification_link(&mail);
+    let link = mail.queued::<VerificationEmail>().last().expect("a verification email should be queued").mailable().url.clone();
     page.navigate("/dashboard")
         .press("Sign out")
         .navigate(&link)
@@ -269,7 +269,7 @@ async fn the_first_link_still_works_after_a_resend(app: Application) {
         .fill("password_confirmation", "correct-horse")
         .press("Create account")
         .await;
-    let first = verification_link(&mail);
+    let first = mail.queued::<VerificationEmail>().last().expect("a verification email should be queued").mailable().url.clone();
     page.press("Send another link")
         .navigate(&first)
         .assert_see("Your email is verified.")
@@ -355,7 +355,7 @@ async fn gated(app: Application, path: &str, heading: &str) {
         .await;
     page.navigate(path)
         .assert_path_is("/verify-email")
-        .navigate(&verification_link(&mail))
+        .navigate(&mail.queued::<VerificationEmail>().last().expect("a verification email should be queued").mailable().url)
         .assert_path_is(path)
         .assert_see(heading)
         .await;
@@ -427,7 +427,7 @@ async fn the_new_address_verifies_with_its_own_link(app: Application) {
         .fill("email", "ada@new.example.com")
         .press("Change email")
         .await;
-    page.navigate(&verification_link(&mail))
+    page.navigate(&mail.queued::<VerificationEmail>().last().expect("a verification email should be queued").mailable().url)
         .assert_see("Your email is verified.")
         .assert_see_in("#who", "ada@new.example.com")
         .await;
@@ -444,7 +444,7 @@ async fn a_link_to_the_old_address_stops_working(app: Application) {
         .fill("password_confirmation", "correct-horse")
         .press("Create account")
         .await;
-    let old = verification_link(&mail);
+    let old = mail.queued::<VerificationEmail>().last().expect("a verification email should be queued").mailable().url.clone();
     page.navigate("/settings/email")
         .fill("email", "ada@new.example.com")
         .press("Change email")

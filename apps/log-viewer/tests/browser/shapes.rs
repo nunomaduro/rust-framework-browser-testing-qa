@@ -5,7 +5,7 @@ use crate::support::*;
 
 #[laravel::test]
 async fn text_and_selectors_reach_into_2_000_shadow_roots(app: Application) {
-    let page = opened(&app).await;
+    let page = app.visit("/incidents").await;
     within(4000, "open 2,000 tiles", page.navigate("/services?tiles=2000")).await;
 
     within(1000, "assert_count the hosts", page.assert_count(":is(service-tile)", 2000)).await;
@@ -77,7 +77,7 @@ async fn a_button_is_found_by_its_text_beside_collapsed_spans_12_000_deep(app: A
 
 #[laravel::test]
 async fn a_text_node_of_5_mb_is_searched_and_read(app: Application) {
-    let page = opened(&app).await;
+    let page = app.visit("/incidents").await;
     within(8000, "open a trace of 5 MB", page.navigate("/incidents/1/trace?kb=5120")).await;
 
     let (nodes, length): (u32, usize) = page.script("[document.getElementById('trace').childNodes.length, document.getElementById('trace').firstChild.length]").await;
@@ -141,7 +141,7 @@ async fn a_button_five_frames_deep_marks_the_page_around_them(app: Application) 
 
 /// The tail redraws its status, button and all, for each of the 50 entries that arrive in a second.
 async fn the_tail_is_read(app: Application, rows: u32, budget: u128) {
-    let page = app.visit(logs(rows)).await;
+    let page = app.visit(format!("/logs?rows={rows}")).await;
     let tenth = rows + 10;
 
     within(budget, &format!("follow the tail of {rows} rows"), page.press("Follow tail").assert_see_in("#tail-status", "Following")).await;
@@ -150,7 +150,7 @@ async fn the_tail_is_read(app: Application, rows: u32, budget: u128) {
     if rows < 20000 {
         within(budget, &format!("assert_see a row the tail adds to {rows}"), page.assert_see(&format!("Inspect {tenth}"))).await;
     }
-    within(budget, &format!("assert_see_in a row the tail adds to {rows}"), page.assert_see_in(&row(tenth), &entry(tenth).message).assert_visible(&row(tenth))).await;
+    within(budget, &format!("assert_see_in a row the tail adds to {rows}"), page.assert_see_in(&format!("[data-row='{tenth}']"), &entry(tenth).message).assert_visible(&format!("[data-row='{tenth}']"))).await;
     let status = page.assert_count("#tail-status button", 1).assert_visible("#pause").assert_button_enabled("Pause tail").assert_see_in("#tail-status span", "new").assert_dont_see_in("#tail-status", "Paused");
     within(budget, &format!("assertions on the redrawn status beside {rows} rows"), status).await;
 
@@ -170,7 +170,7 @@ cases!(the_tail_is_read {
 /// Pause the tail with its button, which the page replaces every 20 milliseconds.
 async fn the_tail_is_paused(app: Application, rows: u32) {
     let load = app.swap(Load::default());
-    let page = app.visit(logs(rows)).press("Follow tail").assert_present(&row(rows + 5)).await;
+    let page = app.visit(format!("/logs?rows={rows}")).press("Follow tail").assert_present(&format!("[data-row='{}']", rows + 5)).await;
 
     let (_, took) = timed(page.press("Pause tail").assert_see_in("#tail-status", "Paused")).await;
     eprintln!("TIMING press a button that's redrawn 50 times a second beside {rows} rows: {took} ms");
@@ -194,7 +194,7 @@ async fn a_button_redrawn_50_times_a_second_is_pressed_beside_20_000_rows(app: A
 
 /// A timer replaces the button every `every` milliseconds, as a framework that re-renders a component does.
 async fn a_replaced_button_is_clicked(app: Application, rows: u32, every: u32) {
-    let page = app.visit(logs(rows)).await;
+    let page = app.visit(format!("/logs?rows={rows}")).await;
     page.execute(&format!(
         "const tools = document.createElement('p'); document.querySelector('h1').after(tools); window.refreshes = 0; setInterval(() => {{ tools.innerHTML = '<button type=\"button\" id=\"refresh\" onclick=\"window.refreshes++\">Refresh</button>'; }}, {every})"
     ))

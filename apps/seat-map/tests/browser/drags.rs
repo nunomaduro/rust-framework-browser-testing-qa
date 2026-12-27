@@ -13,12 +13,13 @@ async fn an_offer_dropped_on_the_basket_carries_its_seat(app: Application) {
         .assert_attribute("#seat-B5", "class", "seat chosen")
         .await;
 
-    assert_eq!(kinds(&page, &["mousedown", "mouseup", "dragstart", "drop", "dragend", "click"]).await, ["mousedown", "dragstart", "drop", "dragend"]);
-    assert_eq!(last(&page, "dragstart").await.target, "offer-B5");
-    let drop = last(&page, "drop").await;
+    assert_eq!(page.script::<Vec<String>>("events.map((event) => event.type).filter((type) => ['mousedown', 'mouseup', 'dragstart', 'drop', 'dragend', 'click'].includes(type))").await, ["mousedown", "dragstart", "drop", "dragend"]);
+    assert_eq!(page.script::<Pointer>("events.findLast((event) => event.type === 'dragstart')").await.target, "offer-B5");
+    let drop = page.script::<Pointer>("events.findLast((event) => event.type === 'drop')").await;
     assert_eq!(drop.data.as_deref(), Some("B5"));
-    assert_eq!(drop.at(), pixel(&page, "#basket").await);
-    assert_eq!(chosen(&page).await, ["B5"]);
+    let (x, y) = middle(&page, "#basket").await;
+    assert_eq!((drop.client_x, drop.client_y), (x.floor(), y.floor()));
+    assert_eq!(page.script::<Vec<String>>("seatMap.chosen").await, ["B5"]);
 }
 
 /// The basket accepts a drop in `dragover`, as most pages do. With two seats in the basket, the last
@@ -33,7 +34,7 @@ async fn an_offer_dropped_on_a_basket_with_two_seats_carries_its_seat(app: Appli
         .assert_see_in("#basket-list", "D5 · £40")
         .await;
 
-    assert_eq!(chosen(&page).await, ["A1", "A2", "D5"]);
+    assert_eq!(page.script::<Vec<String>>("seatMap.chosen").await, ["A1", "A2", "D5"]);
 }
 
 /// The last offer and the last seat of the basket are both below the fold of their lists.
@@ -52,8 +53,8 @@ async fn an_offer_from_the_end_of_its_list_lands_before_the_last_seat_of_the_bas
 
     page.drag("#offer-W1", "#basket-A5").assert_see_in("#total", "£350").await;
 
-    assert_eq!(chosen(&page).await, ["A1", "A2", "A3", "A4", "W1", "A5"]);
-    let drop = last(&page, "drop").await;
+    assert_eq!(page.script::<Vec<String>>("seatMap.chosen").await, ["A1", "A2", "A3", "A4", "W1", "A5"]);
+    let drop = page.script::<Pointer>("events.findLast((event) => event.type === 'drop')").await;
     assert_eq!((drop.target.as_str(), drop.data.as_deref()), ("basket-A5", Some("W1")));
     let scrolled: Vec<f64> = page.script("['#offers', '#basket-list'].map((list) => document.querySelector(list).scrollTop)").await;
     assert!(scrolled.iter().all(|top| *top > 0.0), "both lists scrolled: {scrolled:?}");
@@ -73,8 +74,8 @@ async fn a_seat_dropped_on_the_bin_that_a_drag_brings_leaves_the_basket(app: App
         .assert_missing("#bin")
         .await;
 
-    assert_eq!(last(&page, "drop").await.target, "bin");
-    assert_eq!(chosen(&page).await, ["D5"]);
+    assert_eq!(page.script::<Pointer>("events.findLast((event) => event.type === 'drop')").await.target, "bin");
+    assert_eq!(page.script::<Vec<String>>("seatMap.chosen").await, ["D5"]);
     page.assert_aria_attribute("#seat-A1", "pressed", "false").assert_not_present("#basket-A1").await;
 }
 
@@ -83,9 +84,11 @@ async fn a_seat_dropped_on_the_bin_that_a_drag_brings_leaves_the_basket(app: App
 async fn a_taken_offer_stays_in_its_list(app: Application) {
     let page = app.visit("/").assert_aria_attribute("#offer-B7", "disabled", "true").drag("#offer-B7", "#basket").await;
 
-    assert_eq!(kinds(&page, &["mousedown", "mouseup", "dragstart", "drop", "dragend"]).await, ["mousedown", "mouseup"]);
-    assert_eq!(last(&page, "mouseup").await.at(), pixel(&page, "#basket").await);
-    assert!(chosen(&page).await.is_empty());
+    assert_eq!(page.script::<Vec<String>>("events.map((event) => event.type).filter((type) => ['mousedown', 'mouseup', 'dragstart', 'drop', 'dragend'].includes(type))").await, ["mousedown", "mouseup"]);
+    let at = page.script::<Pointer>("events.findLast((event) => event.type === 'mouseup')").await;
+    let (x, y) = middle(&page, "#basket").await;
+    assert_eq!((at.client_x, at.client_y), (x.floor(), y.floor()));
+    assert!(page.script::<Vec<String>>("seatMap.chosen").await.is_empty());
 }
 
 /// The chart follows the mouse with pointer events, as far as from the aisle to the mixing desk.
@@ -96,11 +99,12 @@ async fn dragging_the_floor_pans_the_chart_as_far_as_the_mouse_moves(app: Applic
 
     page.drag("#aisle", "#mixing-desk").assert_data_attribute("#chart", "pan", "285,-20").await;
 
-    assert_eq!(pan(&page).await, (285.0, -20.0));
-    let (down, up) = (last(&page, "pointerdown").await, last(&page, "pointerup").await);
+    assert_eq!(page.script::<(f64, f64)>("seatMap.pan").await, (285.0, -20.0));
+    let (down, up) = (page.script::<Pointer>("events.findLast((event) => event.type === 'pointerdown')").await, page.script::<Pointer>("events.findLast((event) => event.type === 'pointerup')").await);
     assert_eq!(down.target, "aisle");
-    assert_eq!(down.at(), in_window(115.0, 365.0));
-    assert_eq!(up.at(), in_window(400.0, 345.0));
+    // The chart starts at (24, 112) in the window.
+    assert_eq!((down.client_x, down.client_y), (24.0 + 115.0, 112.0 + 365.0));
+    assert_eq!((up.client_x, up.client_y), (24.0 + 400.0, 112.0 + 345.0));
     assert_eq!((down.buttons, up.buttons), (1, 0));
     assert_eq!(middle(&page, "#seat-A1").await, (seat.0 + 285.0, seat.1 - 20.0));
     // The click that ends the drag isn't a click on the aisle.
@@ -109,7 +113,7 @@ async fn dragging_the_floor_pans_the_chart_as_far_as_the_mouse_moves(app: Applic
     // A second drag starts where the first one left the chart.
     page.drag("#mixing-desk", "#pillar").assert_data_attribute("#chart", "pan", "330,-173").await;
     assert_eq!(middle(&page, "#seat-A1").await, (seat.0 + 330.0, seat.1 - 173.0));
-    assert!(chosen(&page).await.is_empty());
+    assert!(page.script::<Vec<String>>("seatMap.chosen").await.is_empty());
 }
 
 /// A seat is an SVG circle, which the browser can't drag by itself, so the page moves a copy of it.
@@ -125,9 +129,9 @@ async fn a_seat_dragged_out_of_the_chart_lands_in_the_basket(app: Application) {
         .drag("#seat-A1", "#minimap")
         .await;
 
-    assert_eq!(chosen(&page).await, ["D5", "L1"]);
-    assert_eq!(pan(&page).await, (0.0, 0.0));
-    assert!(events(&page, "click").await.iter().all(|click| !click.target.starts_with("seat-")));
-    assert!(events(&page, "dragstart").await.is_empty());
-    assert_eq!(events(&page, "mouseup").await.len(), 3);
+    assert_eq!(page.script::<Vec<String>>("seatMap.chosen").await, ["D5", "L1"]);
+    assert_eq!(page.script::<(f64, f64)>("seatMap.pan").await, (0.0, 0.0));
+    assert!(page.script::<Vec<Pointer>>("events.filter((event) => event.type === 'click')").await.iter().all(|click| !click.target.starts_with("seat-")));
+    assert!(page.script::<Vec<Pointer>>("events.filter((event) => event.type === 'dragstart')").await.is_empty());
+    assert_eq!(page.script::<Vec<Pointer>>("events.filter((event) => event.type === 'mouseup')").await.len(), 3);
 }

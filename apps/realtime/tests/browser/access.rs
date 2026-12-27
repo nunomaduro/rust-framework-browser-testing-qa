@@ -38,7 +38,7 @@ async fn the_page_and_an_invalid_body_are_checked_before_the_name(app: Applicati
 /// can't fake, so the chat's own requests need no CSRF token.
 #[laravel::test]
 async fn a_same_origin_request_needs_no_csrf_token(app: Application) {
-    let hub = hub(&app);
+    let hub = app.swap(Hub::default());
     app.visit("/")
         .fill("name", "Ada")
         .press("Join")
@@ -65,7 +65,7 @@ async fn the_refusal_page_links_to_the_sign_in(app: Application) {
 
 #[laravel::test]
 async fn the_stream_says_hello_with_who_is_online(app: Application) {
-    let hub = hub(&app);
+    let hub = app.swap(Hub::default());
     hub.notify("Ada", "Waiting");
 
     app.visit("/")

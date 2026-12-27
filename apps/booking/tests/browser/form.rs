@@ -5,7 +5,7 @@ use crate::support::*;
 
 #[laravel::test]
 async fn the_fields_hide_the_forms_own_properties(app: Application) {
-    february(&app);
+    app.travel_to(date(2027, 2, 9).at(12, 0, 0, 0).in_tz("UTC").expect("the date exists"));
 
     app.visit("/book")
         .assert_script(
@@ -17,7 +17,8 @@ async fn the_fields_hide_the_forms_own_properties(app: Application) {
 
 #[laravel::test]
 async fn a_family_books_at_once(app: Application) {
-    let bookings = february(&app);
+    app.travel_to(date(2027, 2, 9).at(12, 0, 0, 0).in_tz("UTC").expect("the date exists"));
+    let bookings = app.swap(Bookings::default());
 
     app.visit("/book")
         .assert_see("Children")
@@ -41,7 +42,7 @@ async fn a_family_books_at_once(app: Application) {
 
 #[laravel::test]
 async fn the_submit_step_ignores_the_field_named_submit(app: Application) {
-    february(&app);
+    app.travel_to(date(2027, 2, 9).at(12, 0, 0, 0).in_tz("UTC").expect("the date exists"));
 
     app.visit("/book?arrival=2027-02-10&departure=2027-02-11")
         .fill("name", "Ada")
@@ -53,7 +54,7 @@ async fn the_submit_step_ignores_the_field_named_submit(app: Application) {
 
 #[laravel::test]
 async fn enter_in_a_field_submits_the_form(app: Application) {
-    february(&app);
+    app.travel_to(date(2027, 2, 9).at(12, 0, 0, 0).in_tz("UTC").expect("the date exists"));
 
     app.visit("/book?arrival=2027-02-10&departure=2027-02-11")
         .fill("name", "Ada")
@@ -64,7 +65,7 @@ async fn enter_in_a_field_submits_the_form(app: Application) {
 
 #[laravel::test]
 async fn assertions_read_the_form_itself(app: Application) {
-    february(&app);
+    app.travel_to(date(2027, 2, 9).at(12, 0, 0, 0).in_tz("UTC").expect("the date exists"));
 
     let page = app
         .visit("/book")
@@ -86,7 +87,8 @@ async fn assertions_read_the_form_itself(app: Application) {
 
 #[laravel::test]
 async fn errors_keep_what_the_user_typed(app: Application) {
-    february(&app).all().push(taken(1, 15, 17));
+    app.travel_to(date(2027, 2, 9).at(12, 0, 0, 0).in_tz("UTC").expect("the date exists"));
+    app.swap(Bookings::default()).all().push(taken(1, 15, 17));
 
     app.visit("/book")
         .fill("name", "Ada")

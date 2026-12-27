@@ -20,7 +20,7 @@ async fn the_form_starts_from_the_saved_settings(app: Application) {
 
 #[laravel::test]
 async fn the_name_is_trimmed_as_its_typed(app: Application) {
-    let journal = journal(&app);
+    let journal = app.swap(Journal::default());
     app.visit("/settings")
         .fill("name", "  Grace  ")
         .assert_see_in("#name-preview", "[Grace]")
@@ -42,7 +42,7 @@ cases!(names {
 });
 
 async fn themes(app: Application, theme: &str) {
-    let journal = journal(&app);
+    let journal = app.swap(Journal::default());
     app.visit("/settings")
         .radio("theme", theme)
         .press("Save settings")
@@ -59,7 +59,7 @@ cases!(themes {
 });
 
 async fn font_sizes(app: Application, size: &str) {
-    let journal = journal(&app);
+    let journal = app.swap(Journal::default());
     app.visit("/settings")
         .fill("font_size", size)
         .assert_see_in("#font-size-value", &format!("{size}px"))
@@ -113,7 +113,7 @@ cases!(topics {
 });
 
 async fn newsletter(app: Application, on: bool) {
-    let journal = journal(&app);
+    let journal = app.swap(Journal::default());
     let page = app.visit("/settings").await;
     if on { page.check("newsletter").await } else { page.check("newsletter").uncheck("newsletter").await };
 

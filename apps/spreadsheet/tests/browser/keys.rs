@@ -4,7 +4,7 @@ use crate::support::*;
 
 #[laravel::test]
 async fn arrows_and_their_short_names_move_the_selection(app: Application) {
-    ledger(&app);
+    app.swap(Ledger::default());
 
     app.visit("/")
         .keys("B2", ["ArrowDown", "ArrowRight", "down", "RIGHT", "Up", "left"])
@@ -28,7 +28,7 @@ async fn arrows_and_their_short_names_move_the_selection(app: Application) {
 
 #[laravel::test]
 async fn home_end_and_the_page_keys_jump_across_the_sheet(app: Application) {
-    ledger(&app);
+    app.swap(Ledger::default());
 
     app.visit("/")
         .keys("C3", "End")
@@ -218,7 +218,7 @@ async fn a_chord_presses_its_keys_in_order_and_releases_them_in_reverse(app: App
 
 #[laravel::test]
 async fn caps_lock_does_not_capitalize_the_keys_after_it(app: Application) {
-    ledger(&app);
+    app.swap(Ledger::default());
 
     app.visit("/")
         .clear("Cell")
@@ -230,7 +230,7 @@ async fn caps_lock_does_not_capitalize_the_keys_after_it(app: Application) {
 
 #[laravel::test]
 async fn f2_edits_the_cell_with_the_caret_at_its_end(app: Application) {
-    let ledger = ledger(&app);
+    let ledger = app.swap(Ledger::default());
 
     app.visit("/")
         .keys("B3", "F2")
@@ -239,9 +239,9 @@ async fn f2_edits_the_cell_with_the_caret_at_its_end(app: Application) {
         .keys("#editor", ["0", "Home", "Delete", "End", "Backspace", "5", "Enter"])
         .assert_missing("#editor")
         .assert_focused("B4")
-        .assert_script(&cell("B3"), "105")
-        .assert_script(&cell("E3"), "740")
-        .assert_script(&cell("B6"), "1,534")
+        .assert_script("document.getElementById('B3').textContent", "105")
+        .assert_script("document.getElementById('E3').textContent", "740")
+        .assert_script("document.getElementById('B6').textContent", "1,534")
         .assert_see_in("#save-state", SAVED)
         .await;
 
@@ -251,11 +251,11 @@ async fn f2_edits_the_cell_with_the_caret_at_its_end(app: Application) {
 /// The key that starts the edit goes to the cell, and its character to the editor that the cell opens.
 #[laravel::test]
 async fn typing_on_a_cell_starts_an_edit_with_that_character(app: Application) {
-    ledger(&app);
+    app.swap(Ledger::default());
 
     app.visit("/")
         .keys("B7", ["4", "2", "Enter"])
-        .assert_script(&cell("B7"), "42")
+        .assert_script("document.getElementById('B7').textContent", "42")
         .assert_focused("B8")
         .assert_script(
             "loggedOn('keydown', 'input', 'keyup')",
@@ -275,12 +275,12 @@ async fn typing_on_a_cell_starts_an_edit_with_that_character(app: Application) {
 
 #[laravel::test]
 async fn symbols_and_letters_write_a_formula(app: Application) {
-    let ledger = ledger(&app);
+    let ledger = app.swap(Ledger::default());
 
     app.visit("/")
         .keys("E7", ["=", "b", "2", "+", "C", "2", "*", "(", "1", "-", "3", ")", "/", "4", "Tab"])
-        .assert_script(&typed("E7"), "=B2+C2*(1-3)/4")
-        .assert_script(&cell("E7"), "600")
+        .assert_script("ledger.cell('E7')", "=B2+C2*(1-3)/4")
+        .assert_script("document.getElementById('E7').textContent", "600")
         .assert_focused("E7")
         .assert_see_in("#save-state", SAVED)
         .await;
@@ -290,19 +290,19 @@ async fn symbols_and_letters_write_a_formula(app: Application) {
 
 #[laravel::test]
 async fn a_chord_whose_key_is_a_plus_inserts_a_row(app: Application) {
-    let ledger = ledger(&app);
+    let ledger = app.swap(Ledger::default());
 
     app.visit("/")
         .keys("B3", "Control++")
         .assert_count("#grid tbody tr", 9)
-        .assert_script(&cell("B3"), "")
-        .assert_script(&cell("A4"), "Groceries")
-        .assert_script(&typed("B7"), "=SUM(B2:B6)")
+        .assert_script("document.getElementById('B3').textContent", "")
+        .assert_script("document.getElementById('A4').textContent", "Groceries")
+        .assert_script("ledger.cell('B7')", "=SUM(B2:B6)")
         .assert_focused("B3")
         .keys(":focus", "Control+Shift++")
         .assert_count("#grid tbody tr", 10)
-        .assert_script(&typed("E8"), "=SUM(E2:E7)")
-        .assert_script(&cell("E8"), "5,304")
+        .assert_script("ledger.cell('E8')", "=SUM(E2:E7)")
+        .assert_script("document.getElementById('E8').textContent", "5,304")
         .assert_script("prevented('keydown')", ["keydown + Equal 0 ctrl", "keydown + Equal 0 ctrl+shift"])
         .assert_see_in("#save-state", SAVED)
         .await;
@@ -312,7 +312,7 @@ async fn a_chord_whose_key_is_a_plus_inserts_a_row(app: Application) {
 
 #[laravel::test]
 async fn control_minus_deletes_the_row_once_the_dialog_is_accepted(app: Application) {
-    ledger(&app);
+    app.swap(Ledger::default());
 
     app.visit("/")
         .keys("C4", "Control+-")
@@ -323,16 +323,16 @@ async fn control_minus_deletes_the_row_once_the_dialog_is_accepted(app: Applicat
         .keys(":focus", "Control+-")
         .accept_dialog()
         .assert_count("#grid tbody tr", 7)
-        .assert_script(&cell("A4"), "Utilities")
-        .assert_script(&typed("C5"), "=SUM(C2:C4)")
-        .assert_script(&cell("C5"), "1,650")
+        .assert_script("document.getElementById('A4').textContent", "Utilities")
+        .assert_script("ledger.cell('C5')", "=SUM(C2:C4)")
+        .assert_script("document.getElementById('C5').textContent", "1,650")
         .assert_focused("C4")
         .await;
 }
 
 #[laravel::test]
 async fn shift_space_selects_the_row_and_control_space_the_column(app: Application) {
-    ledger(&app);
+    app.swap(Ledger::default());
 
     app.visit("/")
         .keys("C3", "Shift+Space")
@@ -348,14 +348,14 @@ async fn shift_space_selects_the_row_and_control_space_the_column(app: Applicati
 
 #[laravel::test]
 async fn alt_arrow_down_lists_the_categories(app: Application) {
-    ledger(&app);
+    app.swap(Ledger::default());
 
     app.visit("/")
         .keys("A7", "Alt+ArrowDown")
         .assert_count("#suggestions [role=option]", 10)
         .assert_focused("#editor")
         .keys("#editor", ["ArrowDown", "ArrowDown", "ArrowDown", "ArrowUp", "Enter"])
-        .assert_script(&cell("A7"), "Groceries")
+        .assert_script("document.getElementById('A7').textContent", "Groceries")
         .assert_missing("#suggestions")
         .assert_focused("A8")
         // Only column A has a list.
@@ -366,7 +366,7 @@ async fn alt_arrow_down_lists_the_categories(app: Application) {
 
 #[laravel::test]
 async fn control_or_meta_a_selects_every_cell_and_in_the_editor_every_character(app: Application) {
-    ledger(&app);
+    app.swap(Ledger::default());
 
     app.visit("/")
         .keys("C3", "ControlOrMeta+a")
@@ -375,19 +375,19 @@ async fn control_or_meta_a_selects_every_cell_and_in_the_editor_every_character(
         .assert_focused("C3")
         .keys(":focus", ["Escape", "F2"])
         .keys("#editor", ["ControlOrMeta+a", "7", "Enter"])
-        .assert_script(&cell("C3"), "7")
+        .assert_script("document.getElementById('C3').textContent", "7")
         .assert_script(SELECTED, ["C4"])
         .await;
 }
 
 #[laravel::test]
 async fn characters_without_a_key_are_typed_into_the_editor(app: Application) {
-    let ledger = ledger(&app);
+    let ledger = app.swap(Ledger::default());
 
     app.visit("/")
         .keys("A7", "F2")
         .keys("#editor", ["C", "a", "f", "é", " ", "ß", "🎉", "預", "Enter"])
-        .assert_script(&cell("A7"), "Café ß🎉預")
+        .assert_script("document.getElementById('A7').textContent", "Café ß🎉預")
         .assert_see_in("#save-state", SAVED)
         .await;
 
@@ -397,13 +397,13 @@ async fn characters_without_a_key_are_typed_into_the_editor(app: Application) {
 /// A keyboard with an `é` key sends a key event for it, which starts the edit as any other character does.
 #[laravel::test]
 async fn a_character_without_a_key_starts_an_edit_as_any_other(app: Application) {
-    ledger(&app);
+    app.swap(Ledger::default());
 
     app.visit("/")
         .fill("Monthly limit", "1800")
         .click("A7")
         .keys(":focus", ["é", "t", "é", "Enter"])
-        .assert_script(&cell("A7"), "été")
+        .assert_script("document.getElementById('A7').textContent", "été")
         .assert_value("Monthly limit", "1,800")
         .assert_focused("A8")
         .await;
@@ -411,19 +411,19 @@ async fn a_character_without_a_key_starts_an_edit_as_any_other(app: Application)
 
 #[laravel::test]
 async fn a_newline_given_to_keys_is_enter_and_a_tab_is_tab(app: Application) {
-    ledger(&app);
+    app.swap(Ledger::default());
 
     app.visit("/")
         .keys("B7", ["5", "\t", "6", "\n"])
-        .assert_script(&cell("B7"), "5")
-        .assert_script(&cell("C7"), "6")
+        .assert_script("document.getElementById('B7').textContent", "5")
+        .assert_script("document.getElementById('C7').textContent", "6")
         .assert_focused("B8")
         .await;
 }
 
 #[laravel::test]
 async fn the_menu_key_opens_the_context_menu(app: Application) {
-    ledger(&app);
+    app.swap(Ledger::default());
 
     app.visit("/")
         .keys("C3", "ContextMenu")
@@ -434,7 +434,7 @@ async fn the_menu_key_opens_the_context_menu(app: Application) {
 
 #[laravel::test]
 async fn shift_f10_opens_the_context_menu(app: Application) {
-    ledger(&app);
+    app.swap(Ledger::default());
 
     app.visit("/")
         .keys("C3", "Shift+F10")
@@ -446,7 +446,7 @@ async fn shift_f10_opens_the_context_menu(app: Application) {
 /// The whole list is checked first, so the keys before the unknown one aren't pressed either.
 #[laravel::test]
 async fn an_unknown_key_fails_the_step_before_any_key_is_pressed(app: Application) {
-    let ledger = ledger(&app);
+    let ledger = app.swap(Ledger::default());
     let page = app.visit("/").click("B2").execute("forget()").await;
 
     // `control+a` is a chord in any case, but `ControlOrMeta` only as it's written here.
@@ -469,6 +469,6 @@ async fn an_unknown_key_fails_the_step_before_any_key_is_pressed(app: Applicatio
         assert!(message.contains(&format!("failed: `{key}` isn't a key. Use a character, a name such as `Enter`")), "{message}");
     }
 
-    page.assert_script("logged()", Vec::<String>::new()).assert_script(&cell("B2"), "1,200").await;
+    page.assert_script("logged()", Vec::<String>::new()).assert_script("document.getElementById('B2').textContent", "1,200").await;
     assert_eq!(ledger.saved().saves, 0);
 }

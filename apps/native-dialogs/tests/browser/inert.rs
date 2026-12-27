@@ -12,11 +12,11 @@ enum Behind {
 
 /// Try `step` on the search field or the sort while a user can't reach them, and check that it's refused.
 async fn a_step_is_refused(app: Application, behind: Behind, step: &str) {
-    drive(&app);
+    app.swap(Drive::default());
     let page = app.visit("/").fill("search", "road").assert_count("#files tbody tr:not([hidden])", 1).await;
     let focused = match behind {
         Behind::Modal => {
-            page.press(&share(ROADMAP)).assert_focused("#share-email").await;
+            page.press(&format!("[data-test=file-{ROADMAP}] .share")).assert_focused("#share-email").await;
             "#share-email"
         }
         Behind::Drawer => {
@@ -57,26 +57,26 @@ cases!(a_step_is_refused {
 #[laravel::test]
 #[should_panic(expected = "`press(\"New folder\")` failed: a click would miss the element, and land on `<dialog#share>` instead")]
 async fn a_press_behind_a_modal_fails_and_names_the_dialog(app: Application) {
-    app.visit("/").press(&share(BUDGET)).press("New folder").await;
+    app.visit("/").press(&format!("[data-test=file-{BUDGET}] .share")).press("New folder").await;
 }
 
 #[laravel::test]
 async fn controls_out_of_reach_still_count_as_enabled_but_never_as_focused(app: Application) {
-    drive(&app);
+    app.swap(Drive::default());
 
     // `inert` isn't `disabled`: the assertions read the control's own state, not whether a user can reach it.
     let page = app
         .visit("/")
         .click("#search")
         .assert_focused("search")
-        .press(&share(BUDGET))
+        .press(&format!("[data-test=file-{BUDGET}] .share"))
         .assert_focused("#share-email")
         .assert_not_focused("search")
         .assert_enabled("search")
         .assert_enabled("Sort by")
         .assert_button_enabled("New folder")
         .press("Cancel")
-        .assert_focused(&share(BUDGET))
+        .assert_focused(&format!("[data-test=file-{BUDGET}] .share"))
         .click("#search")
         .press("Settings")
         .assert_attribute("#main", "inert", "")
@@ -99,7 +99,7 @@ async fn controls_out_of_reach_still_count_as_enabled_but_never_as_focused(app: 
 
 #[laravel::test]
 async fn a_field_under_an_overlay_still_takes_text_and_options(app: Application) {
-    drive(&app);
+    app.swap(Drive::default());
     let covered = "(({ x, y, width, height }) => document.elementFromPoint(x + width / 2, y + height / 2).id)(document.querySelector('#search').getBoundingClientRect())";
 
     // A click can't reach the field, but the keyboard can, so the steps that type and choose go through.

@@ -15,7 +15,7 @@ struct Row {
 
 #[laravel::test]
 async fn a_script_returns_100_000_entries(app: Application) {
-    let page = app.visit(logs(10)).await;
+    let page = app.visit("/logs?rows=10").await;
 
     let rows: Vec<Row> = within(6500, "script returning 100,000 entries",
         page.script("Array.from({ length: 100000 }, (_, index) => ({ id: index + 1, level: ['error', 'warn', 'info', 'debug'][index % 4], message: `Entry ${index + 1} of the é batch` }))"),
@@ -30,7 +30,7 @@ async fn a_script_returns_100_000_entries(app: Application) {
 
 #[laravel::test]
 async fn a_script_returns_a_string_of_5_mb(app: Application) {
-    let page = app.visit(logs(10)).await;
+    let page = app.visit("/logs?rows=10").await;
 
     let text: String = within(2000, "script returning 5 MB", page.script("'start ' + 'log line €\\n'.repeat(500000) + '\\u{1F525} end'")).await;
 
@@ -40,7 +40,7 @@ async fn a_script_returns_a_string_of_5_mb(app: Application) {
 
 #[laravel::test]
 async fn the_content_of_a_20_mb_page_comes_whole(app: Application) {
-    let page = opened(&app).await;
+    let page = app.visit("/incidents").await;
     within(16000, "open a page of 20 MB", page.navigate("/incidents/4/raw?mb=20")).await;
 
     let content = within(4000, "content of 20 MB", page.content()).await;
@@ -57,7 +57,7 @@ async fn the_content_of_a_20_mb_page_comes_whole(app: Application) {
 
 #[laravel::test]
 async fn execute_runs_a_script_of_1_mb(app: Application) {
-    let page = app.visit(logs(10)).await;
+    let page = app.visit("/logs?rows=10").await;
     let numbers: Vec<String> = (0..150_000).map(|number| number.to_string()).collect();
     let script = format!("window.hosts = [{}]; document.title = `${{window.hosts.length}} hosts`", numbers.join(", "));
     assert!(script.len() > 1024 * 1024);
@@ -85,7 +85,7 @@ async fn the_source_of_20_000_rows_is_searched_without_the_drivers_marks(app: Ap
     page.click("[data-row='20000'] .inspect").assert_see_in("#drawer", "Entry 20000").assert_script("document.querySelectorAll('[data-laravel-browser]').length", 0).await;
 
     within(1000, "assert_source_has the last row", page.assert_source_has("<tr data-row=\"20000\" data-level=\"error\">").assert_source_missing("data-row=\"20001\"")).await;
-    within(1800, "assert_source_in_has the table", page.assert_source_in_has("#log", "class=\"inspect\">Inspect 20000</button>").assert_source_in_missing(&row(19999), "Acknowledge")).await;
+    within(1800, "assert_source_in_has the table", page.assert_source_in_has("#log", "class=\"inspect\">Inspect 20000</button>").assert_source_in_missing("[data-row='19999']", "Acknowledge")).await;
     within(1000, "assert_source_missing the mark", page.assert_source_missing("data-laravel-browser")).await;
     let content = within(1900, "content of 20,000 rows", page.content()).await;
     let (_, rows) = content.split_once("<tbody>").expect("the table has a body");

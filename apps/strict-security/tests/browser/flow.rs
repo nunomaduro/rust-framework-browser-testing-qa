@@ -5,8 +5,8 @@ use crate::support::*;
 /// Each kind of step and assertion, on pages that allow no `eval`, no inline script, and no markup from strings.
 #[laravel::test]
 async fn a_transfer_from_login_to_receipt(app: Application) {
-    let violations = violations(&app);
-    let page = log_in(&app, "Ada").await;
+    let violations = app.swap(Violations::default());
+    let page = app.visit("/").fill("name", "Ada").press("Log in").assert_see("Hello Ada").await;
 
     page.select("to", "Savings")
         .assert_selected("to", "Savings")
@@ -40,8 +40,8 @@ async fn a_transfer_from_login_to_receipt(app: Application) {
 
 #[laravel::test]
 async fn two_people_transfer_at_once(app: Application) {
-    let ada = log_in(&app, "Ada").await;
-    let grace = log_in(&app, "Grace").await;
+    let ada = app.visit("/").fill("name", "Ada").press("Log in").assert_see("Hello Ada").await;
+    let grace = app.visit("/").fill("name", "Grace").press("Log in").assert_see("Hello Grace").await;
 
     ada.fill("amount", "10").press("Send").assert_see("Ada sent €10 to Rent").await;
     grace.fill("amount", "20").press("Send").assert_see("Grace sent €20 to Rent").await;

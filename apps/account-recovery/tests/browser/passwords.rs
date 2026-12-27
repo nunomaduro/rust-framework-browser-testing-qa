@@ -107,7 +107,7 @@ async fn the_button_in_the_email_opens_the_reset_form(app: Application) {
         .fill("email", "ada@example.com")
         .press("Email me a reset link")
         .await;
-    page.navigate(&email_page(&latest_html::<ResetPasswordEmail>(&mail)))
+    page.navigate(&email_page(mail.queued::<ResetPasswordEmail>().last().expect("an email should be queued").html().expect("the email has HTML")))
         .click("Reset password")
         .assert_path_begins_with("/reset-password/")
         .assert_query_string_has("email", "ada@example.com")
@@ -127,7 +127,7 @@ async fn a_reset_password_signs_in_and_the_old_one_doesnt(app: Application) {
         .fill("email", "ada@example.com")
         .press("Email me a reset link")
         .await;
-    page.navigate(&email_page(&latest_html::<ResetPasswordEmail>(&mail)))
+    page.navigate(&email_page(mail.queued::<ResetPasswordEmail>().last().expect("an email should be queued").html().expect("the email has HTML")))
         .click("Reset password")
         .fill("password", "brand-new-secret")
         .fill("password_confirmation", "brand-new-secret")
@@ -158,12 +158,12 @@ async fn a_used_link_shows_that_it_expired(app: Application) {
         .fill("email", "ada@example.com")
         .press("Email me a reset link")
         .await;
-    page.navigate(&email_page(&latest_html::<ResetPasswordEmail>(&mail)))
+    page.navigate(&email_page(mail.queued::<ResetPasswordEmail>().last().expect("an email should be queued").html().expect("the email has HTML")))
         .click("Reset password")
         .fill("password", "brand-new-secret")
         .fill("password_confirmation", "brand-new-secret")
         .press("Reset password")
-        .navigate(&reset_link(&mail))
+        .navigate(&mail.queued::<ResetPasswordEmail>().last().expect("a reset email should be queued").mailable().url)
         .assert_title("Link expired")
         .assert_see("This reset link has expired or was already used")
         .click("Ask for a new link")
@@ -181,7 +181,7 @@ async fn a_used_token_submitted_again_shows_that_it_expired(app: Application) {
         .fill("email", "ada@example.com")
         .press("Email me a reset link")
         .await;
-    page.navigate(&email_page(&latest_html::<ResetPasswordEmail>(&mail)))
+    page.navigate(&email_page(mail.queued::<ResetPasswordEmail>().last().expect("an email should be queued").html().expect("the email has HTML")))
         .click("Reset password")
         .execute("window.form = document.querySelector('form').outerHTML")
         .fill("password", "brand-new-secret")
@@ -213,7 +213,7 @@ async fn reset_at(app: Application, minutes: i64, works: bool) {
         .press("Email me a reset link")
         .await;
     app.travel(minutes.minutes());
-    page.navigate(&reset_link(&mail)).await;
+    page.navigate(&mail.queued::<ResetPasswordEmail>().last().expect("a reset email should be queued").mailable().url).await;
     if works {
         page.assert_title("Choose a new password").await;
     } else {
@@ -237,7 +237,7 @@ async fn a_link_that_expires_while_the_form_is_open_shows_that_it_expired(app: A
         .fill("email", "ada@example.com")
         .press("Email me a reset link")
         .await;
-    page.navigate(&email_page(&latest_html::<ResetPasswordEmail>(&mail)))
+    page.navigate(&email_page(mail.queued::<ResetPasswordEmail>().last().expect("an email should be queued").html().expect("the email has HTML")))
         .click("Reset password")
         .await;
     app.travel(61.minutes());
@@ -266,7 +266,7 @@ async fn tampered(app: Application, tamper: fn(&str) -> String) {
         .fill("email", "ada@example.com")
         .press("Email me a reset link")
         .await;
-    page.navigate(&tamper(&reset_link(&mail)))
+    page.navigate(&tamper(&mail.queued::<ResetPasswordEmail>().last().expect("a reset email should be queued").mailable().url))
         .assert_title("Link expired")
         .await;
 }
@@ -287,10 +287,10 @@ async fn a_newer_link_replaces_the_older_one(app: Application) {
         .fill("email", "ada@example.com")
         .press("Email me a reset link")
         .await;
-    let older = reset_link(&mail);
+    let older = mail.queued::<ResetPasswordEmail>().last().expect("a reset email should be queued").mailable().url.clone();
     app.travel(61.seconds());
     page.navigate("/forgot-password").fill("email", "ada@example.com").press("Email me a reset link").await;
-    let newer = reset_link(&mail);
+    let newer = mail.queued::<ResetPasswordEmail>().last().expect("a reset email should be queued").mailable().url.clone();
     assert_ne!(older, newer);
     page.navigate(&older)
         .assert_title("Link expired")
@@ -308,7 +308,7 @@ async fn reset_rejects(app: Application, password: &str, confirmation: &str, err
         .fill("email", "ada@example.com")
         .press("Email me a reset link")
         .await;
-    page.navigate(&email_page(&latest_html::<ResetPasswordEmail>(&mail)))
+    page.navigate(&email_page(mail.queued::<ResetPasswordEmail>().last().expect("an email should be queued").html().expect("the email has HTML")))
         .click("Reset password")
         .fill("password", password)
         .fill("password_confirmation", confirmation)
@@ -335,7 +335,7 @@ async fn a_rejected_reset_keeps_the_token(app: Application) {
         .fill("email", "ada@example.com")
         .press("Email me a reset link")
         .await;
-    page.navigate(&email_page(&latest_html::<ResetPasswordEmail>(&mail)))
+    page.navigate(&email_page(mail.queued::<ResetPasswordEmail>().last().expect("an email should be queued").html().expect("the email has HTML")))
         .click("Reset password")
         .fill("password", "short")
         .fill("password_confirmation", "short")
@@ -357,7 +357,7 @@ async fn a_signed_in_user_skips_the_reset_form(app: Application) {
         .fill("email", "ada@example.com")
         .press("Email me a reset link")
         .await;
-    let link = reset_link(&mail);
+    let link = mail.queued::<ResetPasswordEmail>().last().expect("a reset email should be queued").mailable().url.clone();
     drop(page);
     app.visit("/dashboard")
         .acting_as(&ada)

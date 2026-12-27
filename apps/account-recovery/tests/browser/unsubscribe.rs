@@ -12,7 +12,7 @@ async fn the_link_in_the_newsletter_unsubscribes(app: Application) {
         .press("Send me the newsletter")
         .assert_see("The newsletter is on its way.")
         .await;
-    page.navigate(&email_page(&latest_html::<Newsletter>(&mail)))
+    page.navigate(&email_page(mail.queued::<Newsletter>().last().expect("an email should be queued").html().expect("the email has HTML")))
         .assert_see("This month's news, Ada")
         .click("Unsubscribe")
         .assert_title("Unsubscribed")
@@ -32,7 +32,7 @@ async fn a_guest_unsubscribes_without_signing_in(app: Application) {
         .press("Send me the newsletter")
         .assert_see("The newsletter is on its way.")
         .await;
-    let link = unsubscribe_link(&mail);
+    let link = mail.queued::<Newsletter>().last().expect("a newsletter should be queued").mailable().unsubscribe.clone();
     page.press("Sign out")
         .navigate(&link)
         .assert_see_in("#bye", "You're unsubscribed, Ada.")
@@ -50,7 +50,7 @@ async fn tolerated(app: Application, tamper: fn(&str) -> String) {
         .press("Send me the newsletter")
         .assert_see("The newsletter is on its way.")
         .await;
-    let link = unsubscribe_link(&mail);
+    let link = mail.queued::<Newsletter>().last().expect("a newsletter should be queued").mailable().unsubscribe.clone();
     page.navigate(&tamper(&link))
         .assert_see_in("#bye", "You're unsubscribed, Ada.")
         .await;
@@ -72,7 +72,7 @@ async fn refused(app: Application, tamper: fn(&str) -> String) {
         .press("Send me the newsletter")
         .assert_see("The newsletter is on its way.")
         .await;
-    let link = unsubscribe_link(&mail);
+    let link = mail.queued::<Newsletter>().last().expect("a newsletter should be queued").mailable().unsubscribe.clone();
     page.navigate(&tamper(&link))
         .assert_title("Link problem")
         .assert_see_in("#reason", "This link is invalid.")
@@ -99,9 +99,9 @@ async fn the_link_never_expires(app: Application) {
         .press("Send me the newsletter")
         .assert_see("The newsletter is on its way.")
         .await;
-    let link = unsubscribe_link(&mail);
+    let link = mail.queued::<Newsletter>().last().expect("a newsletter should be queued").mailable().unsubscribe.clone();
     app.travel(400.days());
-    page.navigate(&path_of(&link)).assert_see_in("#bye", "You're unsubscribed").await;
+    page.navigate(&link[link.find("/unsubscribe").expect("the link has a path")..]).assert_see_in("#bye", "You're unsubscribed").await;
 }
 
 #[laravel::test]
@@ -114,6 +114,6 @@ async fn the_link_has_no_expiry(app: Application) {
         .press("Send me the newsletter")
         .assert_see("The newsletter is on its way.")
         .await;
-    let link = unsubscribe_link(&mail);
+    let link = mail.queued::<Newsletter>().last().expect("a newsletter should be queued").mailable().unsubscribe.clone();
     assert!(!link.contains("expires="), "{link}");
 }

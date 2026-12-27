@@ -1,7 +1,7 @@
 use std::io::{BufRead as _, BufReader};
 use std::process::{Child, Command, Stdio};
 use std::sync::atomic::{AtomicU16, Ordering};
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::{Mutex, PoisonError};
 
 pub use app::AnnouncementMade;
 pub use app::models::User;
@@ -15,9 +15,9 @@ static NEXT_PORT: AtomicU16 = AtomicU16::new(21_000);
 
 /// A Reverb server that one test owns: the application's own `reverb:start`, on a free port.
 pub struct Reverb {
-    port: u16,
-    envs: Vec<(&'static str, &'static str)>,
-    process: Mutex<Option<Child>>,
+    pub port: u16,
+    pub envs: Vec<(&'static str, &'static str)>,
+    pub process: Mutex<Option<Child>>,
 }
 
 impl Reverb {
@@ -33,19 +33,10 @@ impl Reverb {
 
     /// End the server and every connection to it, as a crash would.
     pub fn stop(&self) {
-        if let Some(mut process) = self.process().take() {
+        if let Some(mut process) = self.process.lock().unwrap_or_else(PoisonError::into_inner).take() {
             process.kill().expect("Reverb should stop");
             process.wait().expect("Reverb should stop");
         }
-    }
-
-    /// Start the server again on the same port. It remembers nothing.
-    pub fn start(&self) {
-        *self.process() = Some(launch(self.port, &self.envs).expect("Reverb should start again on its port"));
-    }
-
-    fn process(&self) -> MutexGuard<'_, Option<Child>> {
-        self.process.lock().unwrap_or_else(PoisonError::into_inner)
     }
 }
 
@@ -56,7 +47,7 @@ impl Drop for Reverb {
 }
 
 /// Run `reverb:start` and wait until it listens. `None` when it can't, such as on a port in use.
-fn launch(port: u16, envs: &[(&str, &str)]) -> Option<Child> {
+pub fn launch(port: u16, envs: &[(&str, &str)]) -> Option<Child> {
     let mut process = Command::new(env!("CARGO_BIN_EXE_reverb-chat"))
         .args(["reverb:start", "--host=127.0.0.1", &format!("--port={port}")])
         .envs(app::testing::CREDENTIALS)

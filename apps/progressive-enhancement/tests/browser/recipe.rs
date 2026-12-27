@@ -4,7 +4,7 @@
 use crate::support::*;
 
 async fn likes(app: Application, mode: Mode, id: u64, title: &str) {
-    let kitchen = kitchen(&app);
+    let kitchen = app.swap(Kitchen::default());
     let page = match mode {
         Script => app.visit(&format!("/recipes/{id}")),
         Plain => app.visit(&format!("/recipes/{id}")).cookie("js", "off"),
@@ -32,7 +32,7 @@ cases!(likes {
 });
 
 async fn likes_three_times(app: Application, mode: Mode) {
-    let kitchen = kitchen(&app);
+    let kitchen = app.swap(Kitchen::default());
     let page = match mode {
         Script => app.visit("/recipes/2"),
         Plain => app.visit("/recipes/2").cookie("js", "off"),
@@ -74,7 +74,7 @@ cases!(likes_show_on_the_list {
 });
 
 async fn a_failing_like(app: Application, mode: Mode) {
-    let kitchen = kitchen(&app);
+    let kitchen = app.swap(Kitchen::default());
     kitchen.fail(true);
     let page = match mode {
         Script => app.visit("/recipes/1"),
@@ -97,7 +97,7 @@ cases!(a_failing_like {
 });
 
 async fn recovers(app: Application, mode: Mode) {
-    let kitchen = kitchen(&app);
+    let kitchen = app.swap(Kitchen::default());
     kitchen.fail(true);
     let page = match mode {
         Script => app.visit("/recipes/1"),
@@ -123,7 +123,7 @@ cases!(recovers {
 
 #[laravel::test]
 async fn a_like_shows_before_the_server_answers(app: Application) {
-    let kitchen = kitchen(&app);
+    let kitchen = app.swap(Kitchen::default());
     kitchen.slow_down(1000);
 
     app.visit("/recipes/1")
@@ -141,7 +141,7 @@ async fn a_like_shows_before_the_server_answers(app: Application) {
 
 #[laravel::test]
 async fn a_like_the_server_refuses_rolls_back(app: Application) {
-    let kitchen = kitchen(&app);
+    let kitchen = app.swap(Kitchen::default());
     kitchen.slow_down(1000);
     kitchen.fail(true);
 
@@ -158,7 +158,7 @@ async fn a_like_the_server_refuses_rolls_back(app: Application) {
 
 #[laravel::test]
 async fn without_a_script_a_slow_like_waits_for_the_server(app: Application) {
-    let kitchen = kitchen(&app);
+    let kitchen = app.swap(Kitchen::default());
     kitchen.slow_down(500);
 
     app.visit("/recipes/1")
@@ -171,7 +171,7 @@ async fn without_a_script_a_slow_like_waits_for_the_server(app: Application) {
 }
 
 async fn saves(app: Application, mode: Mode) {
-    let kitchen = kitchen(&app);
+    let kitchen = app.swap(Kitchen::default());
     let page = match mode {
         Script => app.visit("/recipes/4"),
         Plain => app.visit("/recipes/4").cookie("js", "off"),
@@ -200,7 +200,7 @@ cases!(saves {
 });
 
 async fn a_failing_save(app: Application, mode: Mode) {
-    let kitchen = kitchen(&app);
+    let kitchen = app.swap(Kitchen::default());
     kitchen.fail(true);
     let page = match mode {
         Script => app.visit("/recipes/4"),
@@ -223,7 +223,7 @@ cases!(a_failing_save {
 
 #[laravel::test]
 async fn a_save_the_server_refuses_flips_back(app: Application) {
-    let kitchen = kitchen(&app);
+    let kitchen = app.swap(Kitchen::default());
     kitchen.slow_down(1000);
     kitchen.fail(true);
 
@@ -257,7 +257,7 @@ cases!(saved_shows_on_the_list {
 });
 
 async fn saved_on_arrival(app: Application, mode: Mode) {
-    let kitchen = kitchen(&app);
+    let kitchen = app.swap(Kitchen::default());
     kitchen.toggle_saved(5).unwrap();
 
     let page = match mode {
@@ -287,7 +287,7 @@ async fn a_missing_recipe_is_not_found(app: Application) {
 
 #[laravel::test]
 async fn a_script_gets_json_back(app: Application) {
-    let kitchen = kitchen(&app);
+    let kitchen = app.swap(Kitchen::default());
     kitchen.fail(true);
 
     app.visit("/recipes/1")

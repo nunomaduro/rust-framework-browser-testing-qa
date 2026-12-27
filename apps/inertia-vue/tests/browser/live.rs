@@ -2,13 +2,9 @@
 
 use crate::support::*;
 
-fn polls(journal: &Journal) -> u64 {
-    journal.state().polls
-}
-
 #[laravel::test]
 async fn polling_shows_the_servers_count(app: Application) {
-    let journal = journal(&app);
+    let journal = app.swap(Journal::default());
     let page = app.visit("/live").assert_see_in("#visitors", "0 visitors").await;
     journal.state().visitors = 7;
     page.assert_see_in("#visitors", "7 visitors").await;
@@ -19,7 +15,7 @@ async fn polling_shows_the_servers_count(app: Application) {
 
 #[laravel::test]
 async fn polling_keeps_the_layout_and_the_document(app: Application) {
-    let journal = journal(&app);
+    let journal = app.swap(Journal::default());
     let page = app.visit("/live")
         .execute("window.marker = 'kept'")
         .type_in_slowly("scratch", "typing while polling")
@@ -36,7 +32,7 @@ async fn polling_keeps_the_layout_and_the_document(app: Application) {
 
 #[laravel::test]
 async fn pausing_stops_the_updates_until_resumed(app: Application) {
-    let journal = journal(&app);
+    let journal = app.swap(Journal::default());
     let page = app.visit("/live")
         .press("Pause updates")
         .assert_see_in("#toggle-polling", "Resume updates")
@@ -50,15 +46,15 @@ async fn pausing_stops_the_updates_until_resumed(app: Application) {
 
 #[laravel::test]
 async fn leaving_the_page_stops_polling(app: Application) {
-    let journal = journal(&app);
+    let journal = app.swap(Journal::default());
     // The visit runs here, so that the page polls while the test waits.
     let page = app.visit("/live").await;
     tokio::time::sleep(std::time::Duration::from_millis(700)).await;
-    assert!(polls(&journal) > 1, "the page should have polled");
+    assert!(journal.state().polls > 1, "the page should have polled");
     page.click("Entries").assert_path_is("/").await;
     tokio::time::sleep(std::time::Duration::from_millis(300)).await;
-    let before = polls(&journal);
+    let before = journal.state().polls;
 
     tokio::time::sleep(std::time::Duration::from_millis(1000)).await;
-    assert_eq!(polls(&journal), before);
+    assert_eq!(journal.state().polls, before);
 }

@@ -16,7 +16,7 @@ fn furniture() -> Sheet {
 
 #[laravel::test]
 async fn a_click_selects_the_cell_however_it_is_named(app: Application) {
-    ledger(&app);
+    app.swap(Ledger::default());
 
     app.visit("/")
         .assert_script(SELECTED, ["A1"])
@@ -47,7 +47,7 @@ async fn a_click_selects_the_cell_however_it_is_named(app: Application) {
 
 #[laravel::test]
 async fn a_double_click_edits_the_cell_and_two_clicks_do_not(app: Application) {
-    ledger(&app);
+    app.swap(Ledger::default());
 
     app.visit("/")
         .click("C3")
@@ -75,14 +75,14 @@ async fn a_double_click_edits_the_cell_and_two_clicks_do_not(app: Application) {
         .type_in_slowly("#editor", "0")
         .click("D5")
         .assert_missing("#editor")
-        .assert_script(&cell("C3"), "2,950")
+        .assert_script("document.getElementById('C3').textContent", "2,950")
         .assert_focused("D5")
         .await;
 }
 
 #[laravel::test]
 async fn a_right_click_opens_the_menu_at_the_cell_without_a_click(app: Application) {
-    ledger(&app);
+    app.swap(Ledger::default());
 
     let page = app
         .visit("/")
@@ -119,8 +119,8 @@ async fn a_right_click_opens_the_menu_at_the_cell_without_a_click(app: Applicati
     page.press("Insert row above")
         .assert_missing("#menu")
         .assert_count("#grid tbody tr", 9)
-        .assert_script(&cell("D5"), "75")
-        .assert_script(&cell("D4"), "")
+        .assert_script("document.getElementById('D5').textContent", "75")
+        .assert_script("document.getElementById('D4').textContent", "")
         .assert_focused("D4")
         .await;
 }
@@ -128,7 +128,7 @@ async fn a_right_click_opens_the_menu_at_the_cell_without_a_click(app: Applicati
 /// The arrows and Enter work in the menu, and Escape closes it and returns to the cell.
 #[laravel::test]
 async fn the_menu_that_a_right_click_opened_works_from_the_keyboard(app: Application) {
-    ledger(&app);
+    app.swap(Ledger::default());
 
     app.visit("/")
         .drag("B3", "D4")
@@ -145,7 +145,7 @@ async fn the_menu_that_a_right_click_opened_works_from_the_keyboard(app: Applica
         .assert_dialog_opened("Delete rows 3 to 4?")
         .accept_dialog()
         .assert_count("#grid tbody tr", 6)
-        .assert_script(&cell("B4"), "1,340")
+        .assert_script("document.getElementById('B4').textContent", "1,340")
         .assert_missing("#menu")
         .assert_focused("B3")
         .await;
@@ -153,7 +153,7 @@ async fn the_menu_that_a_right_click_opened_works_from_the_keyboard(app: Applica
 
 #[laravel::test]
 async fn a_drag_from_one_cell_to_another_selects_the_range(app: Application) {
-    ledger(&app);
+    app.swap(Ledger::default());
 
     app.visit("/")
         .execute("forget()")
@@ -180,21 +180,21 @@ async fn a_drag_from_one_cell_to_another_selects_the_range(app: Application) {
 
 #[laravel::test]
 async fn dragging_the_fill_handle_copies_a_formula_down_its_rows(app: Application) {
-    let ledger = ledger_with(&app, furniture());
+    let ledger = app.swap(Ledger::new(furniture()));
 
     app.visit("/")
         .click("E2")
         .assert_visible("@fill-handle")
         .drag("@fill-handle", "E4")
         .assert_see_in("#selection", "E2:E4")
-        .assert_script(&typed("E3"), "=SUM(B3:D3)")
-        .assert_script(&cell("E3"), "60")
-        .assert_script(&cell("E4"), "6")
+        .assert_script("ledger.cell('E3')", "=SUM(B3:D3)")
+        .assert_script("document.getElementById('E3').textContent", "60")
+        .assert_script("document.getElementById('E4').textContent", "6")
         // A range fills as a pattern, and a text is copied as it is.
         .drag("A3", "B4")
         .drag("#fill-handle", "A6")
-        .assert_script(&cell("A5"), "Chair")
-        .assert_script(&cell("B6"), "1")
+        .assert_script("document.getElementById('A5').textContent", "Chair")
+        .assert_script("document.getElementById('B6').textContent", "1")
         .assert_see_in("#save-state", SAVED)
         .await;
 
@@ -206,7 +206,7 @@ async fn dragging_the_fill_handle_copies_a_formula_down_its_rows(app: Applicatio
 
 #[laravel::test]
 async fn dragging_a_column_border_resizes_the_column(app: Application) {
-    let ledger = ledger(&app);
+    let ledger = app.swap(Ledger::default());
     let page = app.visit("/").assert_script("B2.offsetWidth", 96).await;
 
     // The border moves as far as the mouse does, from the handle's middle to the middle of column D's
@@ -236,7 +236,7 @@ async fn dragging_a_column_border_resizes_the_column(app: Application) {
 
 #[laravel::test]
 async fn hovering_a_cell_shows_its_note(app: Application) {
-    ledger(&app);
+    app.swap(Ledger::default());
 
     app.visit("/")
         .assert_missing("#note")
@@ -256,13 +256,13 @@ async fn hovering_a_cell_shows_its_note(app: Application) {
 /// The click lands on the suggestion before the editor could lose the focus and save the two letters.
 #[laravel::test]
 async fn a_click_on_a_suggestion_takes_it(app: Application) {
-    ledger(&app);
+    app.swap(Ledger::default());
 
     app.visit("/")
         .keys("A7", ["S", "u"])
         .assert_count("#suggestions [role=option]", 1)
         .click("#suggestions [role=option]")
-        .assert_script(&cell("A7"), "Subscriptions")
+        .assert_script("document.getElementById('A7').textContent", "Subscriptions")
         .assert_missing("#suggestions")
         .assert_focused("A8")
         .await;

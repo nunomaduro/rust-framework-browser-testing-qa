@@ -55,7 +55,7 @@ async fn assert_title_takes_a_plain_space_for_another_character(app: Application
 async fn a_title_follows_the_section_that_the_reader_jumps_to(app: Application) {
     app.visit(INSTALL)
         .assert_title("Getting started — Lantern Docs")
-        .click(&contents_link("step-1"))
+        .click("#toc a[href='#step-1']")
         .assert_title("Step 1. Install · Getting started — Lantern Docs")
         .assert_title_contains("Step 1.")
         .click("@footnote-node")

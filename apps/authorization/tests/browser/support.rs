@@ -39,10 +39,6 @@ impl World {
         }
     }
 
-    /// Document `number`, counting from 1.
-    pub fn doc(&self, number: usize) -> Doc {
-        self.docs[number - 1].clone()
-    }
 }
 
 async fn member(team: &Team, name: &str, role: &str, suspended: bool) -> User {

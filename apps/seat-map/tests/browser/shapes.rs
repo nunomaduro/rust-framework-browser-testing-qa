@@ -8,15 +8,16 @@ use crate::support::*;
 async fn a_click_lands_on_the_middle_of_a_seat_under_its_number(app: Application) {
     let page = app.visit("/").assert_see_in("#chart", "Row A").click("#seat-A1").await;
 
-    let click = last(&page, "click").await;
+    let click = page.script::<Pointer>("events.findLast((event) => event.type === 'click')").await;
     assert_eq!((click.target.as_str(), click.tag.as_str()), ("seat-A1", "circle"));
-    assert_eq!(click.at(), in_window(225.0, 112.0));
+    // The chart starts at (24, 112) in the window.
+    assert_eq!((click.client_x, click.client_y), (24.0 + 225.0, 112.0 + 112.0));
     assert_eq!((click.button, click.buttons, click.detail), (0, 0, 1));
     assert!(click.keys().is_empty());
-    assert_eq!(events(&page, "click").await.len(), 1);
+    assert_eq!(page.script::<Vec<Pointer>>("events.filter((event) => event.type === 'click')").await.len(), 1);
 
     page.assert_aria_attribute("#seat-A1", "pressed", "true").assert_see_in("#total", "£60").await;
-    assert_eq!(chosen(&page).await, ["A1"]);
+    assert_eq!(page.script::<Vec<String>>("seatMap.chosen").await, ["A1"]);
 
     // The page shows the same log, in a panel that starts closed.
     page.assert_dont_see("click seat-A1 at 249,224")
@@ -36,7 +37,7 @@ async fn seats_are_found_by_css_data_test_and_id(app: Application) {
         .assert_see_in("#count", "4 seats")
         .await;
 
-    assert_eq!(chosen(&page).await, ["B1", "B2", "B3", "B4"]);
+    assert_eq!(page.script::<Vec<String>>("seatMap.chosen").await, ["B1", "B2", "B3", "B4"]);
 }
 
 /// The group of the box is moved, turned a quarter, and scaled, so its second seat is under the first.
@@ -49,10 +50,10 @@ async fn a_seat_in_a_turned_and_scaled_group_takes_a_click(app: Application) {
         .assert_see_in("#total", "£75")
         .await;
 
-    let click = last(&page, "click").await;
+    let click = page.script::<Pointer>("events.findLast((event) => event.type === 'click')").await;
     assert_eq!(click.target, "seat-L2");
-    assert_eq!(click.at(), in_window(55.0, 122.0));
-    assert_eq!(chosen(&page).await, ["L2"]);
+    assert_eq!((click.client_x, click.client_y), (24.0 + 55.0, 112.0 + 122.0));
+    assert_eq!(page.script::<Vec<String>>("seatMap.chosen").await, ["L2"]);
 }
 
 #[laravel::test]
@@ -65,10 +66,10 @@ async fn an_instance_of_a_symbol_takes_a_click(app: Application) {
         .assert_attribute("#seat-W1", "fill", "#3b8f5a")
         .await;
 
-    let click = last(&page, "click").await;
+    let click = page.script::<Pointer>("events.findLast((event) => event.type === 'click')").await;
     assert_eq!((click.target.as_str(), click.tag.as_str()), ("seat-W2", "use"));
-    assert_eq!(click.at(), in_window(718.0, 215.0));
-    assert_eq!(chosen(&page).await, ["W2"]);
+    assert_eq!((click.client_x, click.client_y), (24.0 + 718.0, 112.0 + 215.0));
+    assert_eq!(page.script::<Vec<String>>("seatMap.chosen").await, ["W2"]);
 }
 
 /// The pillar covers the edge of C6 and the middle of C5, of which only a sliver shows.
@@ -76,13 +77,13 @@ async fn an_instance_of_a_symbol_takes_a_click(app: Application) {
 async fn a_seat_behind_the_pillar_is_clicked_on_what_shows_of_it(app: Application) {
     let page = app.visit("/").click("#seat-C6").click_at("#seat-C5", 3, 14).assert_see_in("#total", "£75").await;
 
-    let clicks = events(&page, "click").await;
+    let clicks = page.script::<Vec<Pointer>>("events.filter((event) => event.type === 'click')").await;
     assert_eq!(clicks.iter().map(|click| click.target.as_str()).collect::<Vec<_>>(), ["seat-C6", "seat-C5"]);
-    assert_eq!(clicks[1].at(), in_window(414.0, 192.0));
-    assert_eq!(chosen(&page).await, ["C6", "C5"]);
+    assert_eq!((clicks[1].client_x, clicks[1].client_y), (24.0 + 414.0, 112.0 + 192.0));
+    assert_eq!(page.script::<Vec<String>>("seatMap.chosen").await, ["C6", "C5"]);
 
     page.click("#pillar").assert_see_in("#info", "The seat behind it is half price.").await;
-    assert_eq!(chosen(&page).await, ["C6", "C5"]);
+    assert_eq!(page.script::<Vec<String>>("seatMap.chosen").await, ["C6", "C5"]);
 }
 
 /// The middle of the circle's box is in the hole of its horseshoe, where the mixing desk stands.
@@ -106,7 +107,7 @@ async fn a_position_reaches_the_band_of_a_ring_and_the_arms_of_an_l_shape(app: A
         page.click_at("#minimap", 102, 82).assert_see_in("#focus", "Section: none").await;
         page.click_at(section, x, y).assert_see_in("#focus", focus).assert_count(".focused", focused).await;
 
-        let click = last(&page, "click").await;
+        let click = page.script::<Pointer>("events.findLast((event) => event.type === 'click')").await;
         assert_eq!(format!("#{}", click.target), section);
         page.assert_attribute_contains(section, "class", "focused").await;
     }
@@ -123,12 +124,12 @@ async fn a_click_reaches_a_section_between_its_seats_and_a_thin_diagonal_line(ap
         .assert_see_in("#info", "The aisle to the fire exit. Keep it clear.")
         .await;
 
-    let clicks = events(&page, "click").await;
+    let clicks = page.script::<Vec<Pointer>>("events.filter((event) => event.type === 'click')").await;
     assert_eq!(clicks[0].target, "section-stalls");
-    assert_eq!(clicks[0].at(), in_window(400.0, 150.0));
+    assert_eq!((clicks[0].client_x, clicks[0].client_y), (24.0 + 400.0, 112.0 + 150.0));
     assert_eq!((clicks[1].target.as_str(), clicks[1].tag.as_str()), ("aisle", "line"));
-    assert_eq!(clicks[1].at(), in_window(115.0, 365.0));
-    assert!(chosen(&page).await.is_empty());
+    assert_eq!((clicks[1].client_x, clicks[1].client_y), (24.0 + 115.0, 112.0 + 365.0));
+    assert!(page.script::<Vec<String>>("seatMap.chosen").await.is_empty());
 }
 
 /// The aisle is 6 pixels thick, all of it stroke, so the box of its line has no height.
@@ -154,9 +155,9 @@ async fn a_button_inside_the_chart_is_pressed_by_its_label(app: Application) {
         .assert_see_in("#total", "£110")
         .await;
 
-    let click = last(&page, "click").await;
+    let click = page.script::<Pointer>("events.findLast((event) => event.type === 'click')").await;
     assert_eq!((click.target.as_str(), click.tag.as_str()), ("best", "button"));
-    assert_eq!(chosen(&page).await, ["B4", "B5"]);
+    assert_eq!(page.script::<Vec<String>>("seatMap.chosen").await, ["B4", "B5"]);
 }
 
 #[laravel::test]
@@ -171,7 +172,7 @@ async fn a_label_of_the_chart_is_clicked_by_its_text(app: Application) {
         .assert_see_in("#info", "Row A: 8 of 8 seats free.")
         .await;
 
-    let click = last(&page, "click").await;
+    let click = page.script::<Pointer>("events.findLast((event) => event.type === 'click')").await;
     assert_eq!((click.target.as_str(), click.tag.as_str()), ("row-A", "text"));
 }
 
@@ -233,5 +234,5 @@ async fn a_link_with_a_title_is_seen_by_its_text(app: Application) {
 async fn a_button_with_a_titled_icon_is_pressed_by_its_label(app: Application) {
     let page = app.visit("/").click("#seat-A1").assert_see("Clear basket").press("Clear basket").assert_see_in("#count", "No seats").await;
 
-    assert!(chosen(&page).await.is_empty());
+    assert!(page.script::<Vec<String>>("seatMap.chosen").await.is_empty());
 }

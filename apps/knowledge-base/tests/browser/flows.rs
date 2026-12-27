@@ -124,21 +124,19 @@ async fn copying_an_example_swaps_the_label_of_its_button(app: Application) {
 
 #[laravel::test]
 async fn a_term_explains_itself_under_the_pointer_and_with_the_focus(app: Application) {
-    let tooltip = "[data-test=tip-segment] [role=tooltip]";
-
     app.visit(GLOSSARY)
-        .assert_missing(tooltip)
+        .assert_missing("[data-test=tip-segment] [role=tooltip]")
         .assert_see_in(
             "#intro",
             "A segment gets a flag by its rollout, and a kill switch stops it.",
         )
         .hover("@tip-segment")
-        .assert_see_in(tooltip, "A group of users who share a trait.")
+        .assert_see_in("[data-test=tip-segment] [role=tooltip]", "A group of users who share a trait.")
         .hover(":is(h1)")
-        .assert_missing(tooltip)
+        .assert_missing("[data-test=tip-segment] [role=tooltip]")
         .keys("@tip-segment", "Shift")
         .assert_focused("@tip-segment")
-        .assert_visible(tooltip)
+        .assert_visible("[data-test=tip-segment] [role=tooltip]")
         // A definition in a popover, which the Escape key closes.
         .assert_missing("#definition")
         .click("@open-definition")

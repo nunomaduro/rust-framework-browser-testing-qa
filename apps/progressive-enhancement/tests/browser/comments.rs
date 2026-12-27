@@ -5,7 +5,7 @@
 use crate::support::*;
 
 async fn posts(app: Application, mode: Mode) {
-    let kitchen = kitchen(&app);
+    let kitchen = app.swap(Kitchen::default());
     let page = match mode {
         Script => app.visit("/recipes/1"),
         Plain => app.visit("/recipes/1").cookie("js", "off"),
@@ -38,7 +38,7 @@ cases!(posts {
 /// Post a comment that fails validation, and check the error, that what was typed stays, and that
 /// nothing was added.
 async fn rejects(app: Application, mode: Mode, author: &str, body: &str, errors: &[(&str, &str)]) {
-    let kitchen = kitchen(&app);
+    let kitchen = app.swap(Kitchen::default());
     let page = match mode {
         Script => app.visit("/recipes/1"),
         Plain => app.visit("/recipes/1").cookie("js", "off"),
@@ -140,7 +140,7 @@ cases!(markup {
 });
 
 async fn trims(app: Application, mode: Mode) {
-    let kitchen = kitchen(&app);
+    let kitchen = app.swap(Kitchen::default());
     let page = match mode {
         Script => app.visit("/recipes/1"),
         Plain => app.visit("/recipes/1").cookie("js", "off"),
@@ -189,7 +189,7 @@ cases!(keeps_the_order {
 });
 
 async fn a_reload_doesnt_post_again(app: Application, mode: Mode) {
-    let kitchen = kitchen(&app);
+    let kitchen = app.swap(Kitchen::default());
     let page = match mode {
         Script => app.visit("/recipes/1"),
         Plain => app.visit("/recipes/1").cookie("js", "off"),
@@ -212,7 +212,7 @@ cases!(a_reload_doesnt_post_again {
 });
 
 async fn a_failing_post(app: Application, mode: Mode) {
-    let kitchen = kitchen(&app);
+    let kitchen = app.swap(Kitchen::default());
     kitchen.fail(true);
     let page = match mode {
         Script => app.visit("/recipes/1"),
@@ -239,7 +239,7 @@ cases!(a_failing_post {
 
 #[laravel::test]
 async fn posting_shows_that_its_on_the_way(app: Application) {
-    let kitchen = kitchen(&app);
+    let kitchen = app.swap(Kitchen::default());
     kitchen.slow_down(1000);
 
     app.visit("/recipes/1")
@@ -264,11 +264,10 @@ async fn a_posted_comment_matches_the_servers_markup(app: Application) {
         .press("Post comment")
         .assert_see_in("#comment-count", "1")
         .await;
-    let markup = "document.getElementById('comment-1').outerHTML";
-    let added: String = page.script(markup).await;
+    let added: String = page.script("document.getElementById('comment-1').outerHTML").await;
     page.refresh().assert_see_in("#comment-count", "1").await;
 
-    assert_eq!(page.script::<String>(markup).await, added);
+    assert_eq!(page.script::<String>("document.getElementById('comment-1').outerHTML").await, added);
 }
 
 fn seed(kitchen: &Kitchen) {
@@ -278,7 +277,7 @@ fn seed(kitchen: &Kitchen) {
 }
 
 async fn deletes(app: Application, mode: Mode, id: u64, left: &[&str]) {
-    let kitchen = kitchen(&app);
+    let kitchen = app.swap(Kitchen::default());
     seed(&kitchen);
     let page = match mode {
         Script => app.visit("/recipes/1"),
@@ -309,7 +308,7 @@ cases!(deletes {
 });
 
 async fn deletes_the_only_one(app: Application, mode: Mode) {
-    let kitchen = kitchen(&app);
+    let kitchen = app.swap(Kitchen::default());
     kitchen.comment(1, "Ada", "Lonely").unwrap();
 
     let page = match mode {
@@ -330,7 +329,7 @@ cases!(deletes_the_only_one {
 });
 
 async fn a_failing_delete(app: Application, mode: Mode) {
-    let kitchen = kitchen(&app);
+    let kitchen = app.swap(Kitchen::default());
     seed(&kitchen);
     kitchen.fail(true);
 
@@ -356,7 +355,7 @@ cases!(a_failing_delete {
 
 #[laravel::test]
 async fn a_refused_delete_puts_the_comment_back_where_it_was(app: Application) {
-    let kitchen = kitchen(&app);
+    let kitchen = app.swap(Kitchen::default());
     seed(&kitchen);
     kitchen.slow_down(1000);
     kitchen.fail(true);
@@ -374,7 +373,7 @@ async fn a_refused_delete_puts_the_comment_back_where_it_was(app: Application) {
 
 #[laravel::test]
 async fn a_put_back_comment_can_be_deleted_later(app: Application) {
-    let kitchen = kitchen(&app);
+    let kitchen = app.swap(Kitchen::default());
     seed(&kitchen);
     kitchen.fail(true);
     let page = app.visit("/recipes/1")
@@ -394,7 +393,7 @@ async fn a_put_back_comment_can_be_deleted_later(app: Application) {
 
 #[laravel::test]
 async fn a_comment_posted_with_a_script_can_be_deleted_at_once(app: Application) {
-    let kitchen = kitchen(&app);
+    let kitchen = app.swap(Kitchen::default());
     app.visit("/recipes/1")
         .assert_attribute(":is(html)", "data-enhanced", "yes")
         .fill("author", "Ada")
@@ -411,7 +410,7 @@ async fn a_comment_posted_with_a_script_can_be_deleted_at_once(app: Application)
 
 #[laravel::test]
 async fn a_comment_on_another_recipe_cant_be_deleted_from_here(app: Application) {
-    let kitchen = kitchen(&app);
+    let kitchen = app.swap(Kitchen::default());
     let other = kitchen.comment(2, "Ada", "On the curry").unwrap();
 
     app.visit("/recipes/1")
@@ -423,7 +422,7 @@ async fn a_comment_on_another_recipe_cant_be_deleted_from_here(app: Application)
 
 #[laravel::test]
 async fn comments_stay_with_their_recipe(app: Application) {
-    let kitchen = kitchen(&app);
+    let kitchen = app.swap(Kitchen::default());
     kitchen.comment(2, "Ada", "On the curry").unwrap();
 
     app.visit("/recipes/1")

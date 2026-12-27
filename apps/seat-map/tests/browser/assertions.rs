@@ -76,7 +76,7 @@ async fn the_attributes_of_shapes_are_read_as_written(app: Application) {
 /// A taken seat has the role of a button and `aria-disabled`, so it's a disabled button.
 #[laravel::test]
 async fn taken_seats_are_counted_and_disabled(app: Application) {
-    reservations(&app).orders().push(Order {
+    app.swap(Reservations::default()).orders().push(Order {
         id: 2,
         name: "Ada".to_owned(),
         email: "ada@example.com".to_owned(),
@@ -113,7 +113,7 @@ async fn a_seat_takes_the_focus_and_keys(app: Application) {
         .assert_focused("#seat-A5")
         .assert_see_in("#count", "2 seats")
         .await;
-    assert_eq!(chosen(&page).await, ["A3", "A5"]);
+    assert_eq!(page.script::<Vec<String>>("seatMap.chosen").await, ["A3", "A5"]);
 
     // A key goes to the seat that has the focus, and an instance of a symbol can have it too.
     page.keys(":focus", ["ArrowLeft", "ArrowLeft", " "])
@@ -123,6 +123,6 @@ async fn a_seat_takes_the_focus_and_keys(app: Application) {
         .assert_focused(".seat")
         .assert_see_in("#total", "£110")
         .await;
-    assert_eq!(chosen(&page).await, ["A5", "W1"]);
+    assert_eq!(page.script::<Vec<String>>("seatMap.chosen").await, ["A5", "W1"]);
     assert_eq!(page.script::<String>("getComputedStyle(document.activeElement).strokeWidth").await, "4px");
 }

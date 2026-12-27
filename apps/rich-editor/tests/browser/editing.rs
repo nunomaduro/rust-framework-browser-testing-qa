@@ -4,7 +4,7 @@ use crate::support::*;
 
 #[laravel::test]
 async fn writing_an_article(app: Application) {
-    let article = article(&app, "");
+    let article = app.swap(Article::new(""));
 
     app.visit("/edit")
         .assert_value("#editor", "")
@@ -26,7 +26,7 @@ async fn writing_an_article(app: Application) {
 /// A caret at the end of bold text writes bold text, as a person would see it.
 #[laravel::test]
 async fn appending_continues_the_formatting(app: Application) {
-    let article = article(&app, "Some **bold**");
+    let article = app.swap(Article::new("Some **bold**"));
 
     app.visit("/edit").append("#editor", " words").press("Save").assert_see_in("#state", "Saved").await;
 
@@ -35,7 +35,7 @@ async fn appending_continues_the_formatting(app: Application) {
 
 #[laravel::test]
 async fn the_toolbar_keeps_the_selection(app: Application) {
-    let article = article(&app, "Make this bold");
+    let article = app.swap(Article::new("Make this bold"));
 
     app.visit("/edit")
         .keys("#editor", "ControlOrMeta+a")
@@ -53,7 +53,7 @@ async fn the_toolbar_keeps_the_selection(app: Application) {
 
 #[laravel::test]
 async fn shortcuts_format_save_and_undo(app: Application) {
-    let article = article(&app, "");
+    let article = app.swap(Article::new(""));
 
     app.visit("/edit")
         .fill("#editor", "Plain ")
@@ -70,7 +70,7 @@ async fn shortcuts_format_save_and_undo(app: Application) {
 
 #[laravel::test]
 async fn undo_restores_what_a_fill_replaced(app: Application) {
-    article(&app, "Keep **me**");
+    app.swap(Article::new("Keep **me**"));
 
     app.visit("/edit")
         .fill("#editor", "Oops")
@@ -85,7 +85,7 @@ async fn undo_restores_what_a_fill_replaced(app: Application) {
 /// A double click selects the word, which the next key replaces.
 #[laravel::test]
 async fn a_double_click_selects_a_word_to_format(app: Application) {
-    let article = article(&app, "A **word**");
+    let article = app.swap(Article::new("A **word**"));
 
     app.visit("/edit")
         .double_click("#editor b")
@@ -100,7 +100,7 @@ async fn a_double_click_selects_a_word_to_format(app: Application) {
 
 #[laravel::test]
 async fn emoji_accents_and_markup_stay_text(app: Application) {
-    let article = article(&app, "");
+    let article = app.swap(Article::new(""));
 
     app.visit("/edit")
         .fill("#editor", "Olá 👩‍🚀 <b>not bold</b> & more")
@@ -116,12 +116,10 @@ async fn emoji_accents_and_markup_stay_text(app: Application) {
 /// frame itself.
 #[laravel::test]
 async fn an_editor_in_design_mode(app: Application) {
-    let text = "document.querySelector('#design').contentDocument.body.innerText.trim()";
-
     app.visit("/framed")
-        .assert_script(text, "Designed")
+        .assert_script("document.querySelector('#design').contentDocument.body.innerText.trim()", "Designed")
         .click_at("#design", 20, 30)
         .keys("#design", ["End", " ", "n", "o", "w"])
-        .assert_script(text, "Designed now")
+        .assert_script("document.querySelector('#design').contentDocument.body.innerText.trim()", "Designed now")
         .await;
 }

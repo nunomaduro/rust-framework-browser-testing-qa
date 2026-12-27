@@ -4,7 +4,7 @@ use crate::support::*;
 
 #[laravel::test]
 async fn a_copied_article_pastes_as_text(app: Application) {
-    let article = article(&app, "Copy **this**");
+    let article = app.swap(Article::new("Copy **this**"));
 
     app.visit("/")
         .press("Copy text")
@@ -23,7 +23,7 @@ async fn a_copied_article_pastes_as_text(app: Application) {
 
 #[laravel::test]
 async fn a_copy_with_formatting_keeps_it(app: Application) {
-    let article = article(&app, "Copy **this**\nand _that_");
+    let article = app.swap(Article::new("Copy **this**\nand _that_"));
 
     app.visit("/")
         .press("Copy with formatting")
@@ -41,7 +41,7 @@ async fn a_copy_with_formatting_keeps_it(app: Application) {
 
 #[laravel::test]
 async fn cut_and_paste_moves_the_text(app: Application) {
-    article(&app, "Move **me**");
+    app.swap(Article::new("Move **me**"));
 
     app.visit("/edit")
         .keys("#editor", ["ControlOrMeta+a", "ControlOrMeta+x"])
@@ -54,7 +54,7 @@ async fn cut_and_paste_moves_the_text(app: Application) {
 /// Markup from another page can't bring a script or a style along.
 #[laravel::test]
 async fn pasted_markup_loses_what_the_editor_doesnt_know(app: Application) {
-    let article = article(&app, "");
+    let article = app.swap(Article::new(""));
     let copy = r#"navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob(
         ['<h1 style="color: red">Big <b>news</b></h1><img src=x onerror="window.hacked = true">'], { type: 'text/html' }) })])"#;
 

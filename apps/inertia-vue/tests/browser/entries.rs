@@ -5,7 +5,7 @@ use crate::support::*;
 
 #[laravel::test]
 async fn saving_a_title_alone_makes_an_entry(app: Application) {
-    let journal = journal(&app);
+    let journal = app.swap(Journal::default());
     app.visit("/entries/create")
         .execute("window.marker = 'kept'")
         .fill("title", "Quiet morning")
@@ -118,7 +118,7 @@ cases!(ratings {
 });
 
 async fn titles(app: Application, title: &str, error: &str) {
-    let journal = journal(&app);
+    let journal = app.swap(Journal::default());
     app.visit("/entries/create")
         .execute("window.marker = 'kept'")
         .fill("title", title)
@@ -192,7 +192,7 @@ cases!(attaches {
 
 #[laravel::test]
 async fn an_upload_shows_its_progress_while_the_server_works(app: Application) {
-    let journal = journal(&app);
+    let journal = app.swap(Journal::default());
     journal.state().save_delay = 1000;
     let file = fixture("progress", "field.txt", 60 * 1024);
 
@@ -210,7 +210,7 @@ async fn an_upload_shows_its_progress_while_the_server_works(app: Application) {
 
 #[laravel::test]
 async fn saving_shows_that_its_busy(app: Application) {
-    let journal = journal(&app);
+    let journal = app.swap(Journal::default());
     journal.state().save_delay = 1000;
 
     app.visit("/entries/create")

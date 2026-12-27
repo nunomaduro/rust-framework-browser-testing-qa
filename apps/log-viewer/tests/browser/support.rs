@@ -7,20 +7,6 @@ pub use laravel::testing::prelude::*;
 /// The log table at its largest.
 pub const BIG: &str = "/logs?rows=20000";
 
-pub fn logs(rows: u32) -> String {
-    format!("/logs?rows={rows}")
-}
-
-pub fn row(id: u32) -> String {
-    format!("[data-row='{id}']")
-}
-
-/// A page in a browser of the test's own. The first visit of a test waits for one of the browsers that
-/// every suite on the machine shares, so a test that times how long a page takes to open goes there from here.
-pub async fn opened(app: &Application) -> laravel::testing::Page {
-    app.visit("/incidents").await
-}
-
 /// Await `steps`, print how long they took, and fail when that's over `budget` milliseconds.
 pub async fn within<F: IntoFuture>(budget: u128, what: &str, steps: F) -> F::Output {
     let (output, took) = timed(steps).await;

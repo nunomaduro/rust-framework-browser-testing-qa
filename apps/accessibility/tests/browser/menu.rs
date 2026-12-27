@@ -3,10 +3,6 @@
 
 use crate::support::*;
 
-fn item(label: &str) -> String {
-    format!("#actions-menu [data-action={label}]")
-}
-
 #[laravel::test]
 async fn the_menu_starts_closed(app: Application) {
     app.visit("/menu")
@@ -21,7 +17,7 @@ async fn opens_with(app: Application, key: &str, focused: &str) {
         .keys("#actions", key)
         .assert_visible("#actions-menu")
         .assert_aria_attribute("#actions", "expanded", "true")
-        .assert_focused(&item(focused))
+        .assert_focused(&format!("#actions-menu [data-action={focused}]"))
         .await;
 }
 
@@ -36,7 +32,7 @@ async fn moves(app: Application, keys: &[&str], focused: &str) {
     app.visit("/menu")
         .keys("#actions", "ArrowDown")
         .keys(":focus", keys.to_vec())
-        .assert_focused(&item(focused))
+        .assert_focused(&format!("#actions-menu [data-action={focused}]"))
         .await;
 }
 
@@ -91,7 +87,7 @@ async fn tab_closes_and_moves_on(app: Application) {
 async fn clicking_an_item_runs_it(app: Application) {
     app.visit("/menu")
         .click("#actions")
-        .click(&item("Renamed"))
+        .click("#actions-menu [data-action=Renamed]")
         .assert_see_in("#last-action", "Renamed")
         .assert_missing("#actions-menu")
         .await;
@@ -103,8 +99,8 @@ async fn clicking_an_item_runs_it(app: Application) {
 async fn the_move_item_reads_as_disabled(app: Application) {
     app.visit("/menu")
         .click("#actions")
-        .assert_disabled(&item("Moved"))
-        .assert_enabled(&item("Renamed"))
+        .assert_disabled("#actions-menu [data-action=Moved]")
+        .assert_enabled("#actions-menu [data-action=Renamed]")
         .await;
 }
 

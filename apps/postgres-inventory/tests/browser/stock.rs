@@ -16,14 +16,14 @@ on_both_databases! {
             .assert_see_in("@NUT-1", "12")
             .await;
 
-        assert_eq!(quantity("NUT-1").await, 12);
+        assert_eq!(Item::query().filter(Item::sku.eq("NUT-1")).first_or_fail().await.expect("the item should be there").quantity, 12);
     }
 
     /// The insert fails in the database. PostgreSQL then refuses every query of the transaction, which is
     /// the test's own.
     async fn a_code_that_is_taken_leaves_a_working_page(app: Application) {
         let ada = user("Ada").await;
-        item("NUT-1", "Nut", 5).await;
+        create!(Item { sku: "NUT-1", name: "Nut", quantity: 5, version: 1 }).await.expect("the item should be created");
 
         app.visit("/")
             .acting_as(&ada)
@@ -43,8 +43,8 @@ on_both_databases! {
 
     async fn a_move_that_fails_changes_nothing(app: Application) {
         let ada = user("Ada").await;
-        item("NUT-1", "Nut", 5).await;
-        item("NUT-2", "Nut in a box", 1).await;
+        create!(Item { sku: "NUT-1", name: "Nut", quantity: 5, version: 1 }).await.expect("the item should be created");
+        create!(Item { sku: "NUT-2", name: "Nut in a box", quantity: 1, version: 1 }).await.expect("the item should be created");
 
         app.visit("/")
             .acting_as(&ada)
@@ -66,7 +66,7 @@ on_both_databases! {
     /// Every test here adds this code, at the same time as the others, and none sees another's.
     async fn another_tests_items_arent_there(app: Application) {
         let ada = user("Ada").await;
-        item("NUT-1", "Nut", 1).await;
+        create!(Item { sku: "NUT-1", name: "Nut", quantity: 1, version: 1 }).await.expect("the item should be created");
 
         app.visit("/").acting_as(&ada).assert_count("[data-test]", 1).assert_see_in("@NUT-1", "Nut").await;
     }

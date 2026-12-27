@@ -4,7 +4,7 @@ use crate::support::*;
 
 #[laravel::test]
 async fn shift_and_a_click_select_a_range(app: Application) {
-    ledger(&app);
+    app.swap(Ledger::default());
 
     app.visit("/")
         .click("B2")
@@ -35,7 +35,7 @@ async fn shift_and_a_click_select_a_range(app: Application) {
 
 #[laravel::test]
 async fn control_and_a_click_add_a_cell_and_take_it_out_again(app: Application) {
-    ledger(&app);
+    app.swap(Ledger::default());
 
     app.visit("/")
         .click("B2")
@@ -57,7 +57,7 @@ async fn control_and_a_click_add_a_cell_and_take_it_out_again(app: Application) 
 /// alone adds one cell, and the two together add the range.
 #[laravel::test]
 async fn control_and_shift_held_together_add_a_range(app: Application) {
-    ledger(&app);
+    app.swap(Ledger::default());
 
     app.visit("/")
         .click("B2")
@@ -87,7 +87,7 @@ async fn control_and_shift_held_together_add_a_range(app: Application) {
 
 #[laravel::test]
 async fn arrows_pressed_while_shift_is_held_extend_the_selection(app: Application) {
-    ledger(&app);
+    app.swap(Ledger::default());
 
     app.visit("/")
         .click("B2")
@@ -117,7 +117,7 @@ async fn arrows_pressed_while_shift_is_held_extend_the_selection(app: Applicatio
 /// The chord presses Shift a second time and lets it go, yet the keys after it still come with Shift.
 #[laravel::test]
 async fn a_chord_that_names_the_held_key_releases_it_for_the_page_only(app: Application) {
-    ledger(&app);
+    app.swap(Ledger::default());
 
     app.visit("/")
         .click("B2")
@@ -142,22 +142,22 @@ async fn a_chord_that_names_the_held_key_releases_it_for_the_page_only(app: Appl
 
 #[laravel::test]
 async fn text_typed_while_shift_is_held_is_capitals_and_symbols(app: Application) {
-    ledger(&app);
+    app.swap(Ledger::default());
 
     app.visit("/")
         .keys("A7", "F2")
         .with_key_down("Shift", |page| page.type_in_every("#editor", "rent 1-/", 5.milliseconds()).keys("#editor", "Enter"))
-        .assert_script(&cell("A7"), "RENT !_?")
+        .assert_script("document.getElementById('A7').textContent", "RENT !_?")
         // Shift and Enter save the cell and move up.
         .assert_focused("A6")
         .keys(":focus", ["x", "Enter"])
-        .assert_script(&cell("A6"), "x")
+        .assert_script("document.getElementById('A6').textContent", "x")
         .await;
 }
 
 #[laravel::test]
 async fn control_held_through_a_drag_adds_the_dragged_range(app: Application) {
-    ledger(&app);
+    app.swap(Ledger::default());
 
     app.visit("/")
         .click("B2")
@@ -176,7 +176,7 @@ async fn control_held_through_a_drag_adds_the_dragged_range(app: Application) {
 /// A dialog that opens during the hold takes the key, so the page never hears it come up.
 #[laravel::test]
 async fn alt_held_through_a_double_click_opens_the_note(app: Application) {
-    let ledger = ledger(&app);
+    let ledger = app.swap(Ledger::default());
 
     app.visit("/")
         .with_key_down("Alt", |page| page.double_click("D3"))
@@ -211,7 +211,7 @@ async fn alt_held_through_a_double_click_opens_the_note(app: Application) {
 
 #[laravel::test]
 async fn shift_stays_down_across_a_confirm_dialog(app: Application) {
-    ledger(&app);
+    app.swap(Ledger::default());
 
     app.visit("/")
         .click("@row-2")
@@ -231,8 +231,8 @@ async fn shift_stays_down_across_a_confirm_dialog(app: Application) {
                 .click("C3")
         })
         .assert_see_in("#selection", "A2:C3")
-        .assert_script(&cell("A2"), "Utilities")
-        .assert_script(&cell("B3"), "140")
+        .assert_script("document.getElementById('A2').textContent", "Utilities")
+        .assert_script("document.getElementById('B3').textContent", "140")
         .click("C3")
         .assert_script(SELECTED, ["C3"])
         .await;
@@ -241,7 +241,7 @@ async fn shift_stays_down_across_a_confirm_dialog(app: Application) {
 /// The hold ends on the page that the button opened, which hears the key come up and never heard it go down.
 #[laravel::test]
 async fn a_held_key_comes_up_on_the_page_that_the_steps_opened(app: Application) {
-    ledger(&app);
+    app.swap(Ledger::default());
 
     app.visit("/")
         .with_key_down("Shift", |page| page.press("Keyboard help").assert_path_is("/shortcuts"))
@@ -255,7 +255,7 @@ async fn a_held_key_comes_up_on_the_page_that_the_steps_opened(app: Application)
 
 #[laravel::test]
 async fn control_and_a_click_on_a_link_open_a_tab_and_the_first_tab_goes_on(app: Application) {
-    ledger(&app);
+    app.swap(Ledger::default());
 
     app.visit("/")
         .with_key_down("Control", |page| page.click("Shortcuts"))
@@ -273,7 +273,7 @@ async fn control_and_a_click_on_a_link_open_a_tab_and_the_first_tab_goes_on(app:
 /// never comes up: a test that catches the failure goes on with Shift down for the rest of the visit.
 #[laravel::test]
 async fn a_key_stays_down_after_a_step_inside_its_hold_fails(app: Application) {
-    ledger(&app);
+    app.swap(Ledger::default());
     let page = app.visit("/").click("B2").await;
 
     let message = failure(page.with_key_down("Shift", |page| page.click("C3").click("#nowhere"))).await;

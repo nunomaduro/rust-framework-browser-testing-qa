@@ -14,18 +14,14 @@ pub struct People {
 }
 
 pub async fn people() -> People {
-    let acme = tenant("acme", "Acme").await;
-    let globex = tenant("globex", "Globex").await;
+    let acme = create!(Tenant { slug: "acme", name: "Acme" }).await.expect("the tenant should be created");
+    let globex = create!(Tenant { slug: "globex", name: "Globex" }).await.expect("the tenant should be created");
 
     People {
         ada: user(&acme, "Ada of Acme", "ada@example.com", PASSWORD).await,
         ada_at_globex: user(&globex, "Ada of Globex", "ada@example.com", "another-password").await,
         grace: user(&globex, "Grace", "grace@example.com", PASSWORD).await,
     }
-}
-
-async fn tenant(slug: &str, name: &str) -> Tenant {
-    create!(Tenant { slug, name }).await.expect("the tenant should be created")
 }
 
 async fn user(tenant: &Tenant, name: &str, email: &str, password: &str) -> User {

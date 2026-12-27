@@ -3,10 +3,6 @@
 
 use crate::support::*;
 
-async fn content_type(page: &Page) -> String {
-    page.script("document.contentType").await
-}
-
 #[laravel::test]
 async fn a_json_document_is_text_in_a_pre(app: Application) {
     let page = app.visit("/api/v1/status.json").await;
@@ -16,7 +12,7 @@ async fn a_json_document_is_text_in_a_pre(app: Application) {
         .assert_title("")
         .await;
 
-    assert_eq!(content_type(&page).await, "application/json");
+    assert_eq!(page.script::<String>("document.contentType").await, "application/json");
     let json: serde_json::Value =
         serde_json::from_str(&page.text(":is(pre)").await).expect("the page shows the JSON as it came");
     assert_eq!(json["components"][2]["state"], "Degraded");
@@ -61,7 +57,7 @@ async fn an_xml_document_is_chromes_tree_view(app: Application) {
         .assert_attribute("status > component:last-child", "name", "Webhooks")
         .assert_source_has("<component name=\"Webhooks\">Degraded</component>")
         .await;
-    assert_eq!(content_type(&page).await, "application/xml");
+    assert_eq!(page.script::<String>("document.contentType").await, "application/xml");
     assert_eq!(page.text("status > component:last-child").await, "Degraded");
 }
 
@@ -79,7 +75,7 @@ async fn an_rss_feed_is_shown_as_plain_text(app: Application) {
         .await;
 
     // Chrome doesn't render feeds, whatever their `Content-Type` says...
-    assert_eq!(content_type(&page).await, "text/plain");
+    assert_eq!(page.script::<String>("document.contentType").await, "text/plain");
     assert!(
         page.text(":is(pre)")
             .await
@@ -103,7 +99,7 @@ async fn an_svg_document_has_a_title_text_and_shapes_to_click(app: Application) 
         .assert_attribute("#light", "fill", "#d33")
         .await;
 
-    assert_eq!(content_type(&page).await, "image/svg+xml");
+    assert_eq!(page.script::<String>("document.contentType").await, "image/svg+xml");
     assert!(
         page.content()
             .await
@@ -136,7 +132,7 @@ async fn an_xhtml_document_takes_steps_like_html(app: Application) {
         .assert_no_javascript_errors()
         .await;
 
-    assert_eq!(content_type(&page).await, "application/xhtml+xml");
+    assert_eq!(page.script::<String>("document.contentType").await, "application/xhtml+xml");
     // The page is serialized as XML, where an empty element closes itself...
     assert!(page.content().await.ends_with("<br /></body></html>"));
 }
@@ -156,7 +152,7 @@ async fn an_empty_answer_is_an_empty_page(app: Application) {
         .await;
 
     assert_eq!(page.content().await, "<html><head></head><body></body></html>");
-    assert_eq!(status_of(&page).await, 200);
+    assert_eq!(page.script::<u16>("performance.getEntriesByType('navigation')[0].responseStatus").await, 200);
 }
 
 #[laravel::test]
@@ -249,13 +245,13 @@ async fn html_sent_as_text_with_nosniff_is_shown_as_its_source(app: Application)
         .assert_not_present(":is(h1)")
         .assert_not_present(":is(em)")
         .await;
-    assert_eq!(content_type(&page).await, "text/plain");
+    assert_eq!(page.script::<String>("document.contentType").await, "text/plain");
 }
 
 #[laravel::test]
 #[should_panic(expected = "Refused to execute script from 'http://localhost/embed/widget.js'")]
 async fn a_script_that_nosniff_refuses_is_in_the_console(app: Application) {
-    let portal = portal(&app);
+    let portal = app.swap(Portal::default());
     let page = app.visit("/embed/widget").wait_for_network_idle().await;
 
     // The script arrived and Chrome refused to run it, which it says in the console...

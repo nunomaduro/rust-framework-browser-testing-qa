@@ -4,7 +4,7 @@
 use crate::support::*;
 
 async fn badge(app: Application, count: usize) {
-    let hub = hub(&app);
+    let hub = app.swap(Hub::default());
     let page = app.visit("/")
         .fill("name", "Ada")
         .press("Join")
@@ -32,7 +32,7 @@ cases!(badge {
 
 #[laravel::test]
 async fn a_notice_for_someone_else_doesnt_count(app: Application) {
-    let hub = hub(&app);
+    let hub = app.swap(Hub::default());
     let page = app.visit("/")
         .fill("name", "Ada")
         .press("Join")
@@ -51,7 +51,7 @@ async fn a_notice_for_someone_else_doesnt_count(app: Application) {
 
 #[laravel::test]
 async fn a_mention_notifies_the_person_mentioned(app: Application) {
-    let hub = hub(&app);
+    let hub = app.swap(Hub::default());
     let page = app.visit("/")
         .fill("name", "Ada")
         .press("Join")
@@ -66,7 +66,7 @@ async fn a_mention_notifies_the_person_mentioned(app: Application) {
 }
 
 async fn mentions(app: Application, body: &str, notified: &[&str]) {
-    let hub = hub(&app);
+    let hub = app.swap(Hub::default());
     app.visit("/")
         .fill("name", "Ada")
         .press("Join")
@@ -97,7 +97,7 @@ cases!(mentions {
 });
 
 async fn toast(app: Application, text: &str) {
-    let hub = hub(&app);
+    let hub = app.swap(Hub::default());
     let page = app.visit("/")
         .fill("name", "Ada")
         .press("Join")
@@ -117,7 +117,7 @@ cases!(toast {
 
 #[laravel::test]
 async fn reading_on_the_server_lowers_the_chat_badge(app: Application) {
-    let hub = hub(&app);
+    let hub = app.swap(Hub::default());
     let first = hub.notify("Ada", "First");
     hub.notify("Ada", "Second");
     let page = app.visit("/")
@@ -136,7 +136,7 @@ async fn reading_on_the_server_lowers_the_chat_badge(app: Application) {
 
 #[laravel::test]
 async fn marking_one_read_answers_with_the_unread_count(app: Application) {
-    let hub = hub(&app);
+    let hub = app.swap(Hub::default());
     let first = hub.notify("Ada", "First");
     hub.notify("Ada", "Second");
     hub.notify("Ada", "Third");
@@ -163,7 +163,7 @@ async fn marking_all_read_with_nothing_unread_answers_zero(app: Application) {
 
 #[laravel::test]
 async fn marking_an_already_read_notice_again_succeeds(app: Application) {
-    let hub = hub(&app);
+    let hub = app.swap(Hub::default());
     let notice = hub.notify("Ada", "Once");
     hub.mark_read("Ada", Some(notice.id));
 
@@ -178,7 +178,7 @@ async fn marking_an_already_read_notice_again_succeeds(app: Application) {
 
 #[laravel::test]
 async fn the_badge_survives_a_reload(app: Application) {
-    let hub = hub(&app);
+    let hub = app.swap(Hub::default());
     let page = app.visit("/")
         .fill("name", "Ada")
         .press("Join")
@@ -192,7 +192,7 @@ async fn the_badge_survives_a_reload(app: Application) {
 
 #[laravel::test]
 async fn the_list_shows_the_newest_first(app: Application) {
-    let hub = hub(&app);
+    let hub = app.swap(Hub::default());
     hub.notify("Ada", "Older");
     hub.notify("Ada", "Newer");
 
@@ -224,7 +224,7 @@ async fn an_empty_list_says_so(app: Application) {
 
 #[laravel::test]
 async fn marking_one_read_lowers_the_badge(app: Application) {
-    let hub = hub(&app);
+    let hub = app.swap(Hub::default());
     hub.notify("Ada", "First");
     hub.notify("Ada", "Second");
 
@@ -246,7 +246,7 @@ async fn marking_one_read_lowers_the_badge(app: Application) {
 
 #[laravel::test]
 async fn marking_all_read_clears_the_badge(app: Application) {
-    let hub = hub(&app);
+    let hub = app.swap(Hub::default());
     for n in 1..=3 {
         hub.notify("Ada", &format!("Notice {n}"));
     }
@@ -268,7 +268,7 @@ async fn marking_all_read_clears_the_badge(app: Application) {
 
 #[laravel::test]
 async fn a_notice_arriving_on_the_list_goes_on_top(app: Application) {
-    let hub = hub(&app);
+    let hub = app.swap(Hub::default());
     hub.notify("Ada", "Already here");
     let page = app.visit("/")
         .fill("name", "Ada")
@@ -290,7 +290,7 @@ async fn a_notice_arriving_on_the_list_goes_on_top(app: Application) {
 
 #[laravel::test]
 async fn the_first_notice_on_an_empty_list_hides_the_empty_note(app: Application) {
-    let hub = hub(&app);
+    let hub = app.swap(Hub::default());
     let page = app.visit("/")
         .fill("name", "Ada")
         .press("Join")
@@ -306,7 +306,7 @@ async fn the_first_notice_on_an_empty_list_hides_the_empty_note(app: Application
 
 #[laravel::test]
 async fn marking_read_from_the_server_updates_the_page(app: Application) {
-    let hub = hub(&app);
+    let hub = app.swap(Hub::default());
     let first = hub.notify("Ada", "First");
     hub.notify("Ada", "Second");
     let page = app.visit("/")
@@ -337,7 +337,7 @@ async fn marking_a_missing_notice_is_not_found(app: Application) {
 
 #[laravel::test]
 async fn marking_someone_elses_notice_is_not_found(app: Application) {
-    let hub = hub(&app);
+    let hub = app.swap(Hub::default());
     let graces = hub.notify("Grace", "For Grace");
     app.visit("/")
         .fill("name", "Ada")

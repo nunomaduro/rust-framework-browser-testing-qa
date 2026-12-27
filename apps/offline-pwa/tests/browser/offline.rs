@@ -4,7 +4,7 @@ use crate::support::*;
 
 #[laravel::test]
 async fn a_cached_page_opens_without_the_server(app: Application) {
-    server(&app);
+    app.swap(Server::default());
     let page = installed(&app).await;
 
     page.offline()
@@ -17,7 +17,7 @@ async fn a_cached_page_opens_without_the_server(app: Application) {
 
 #[laravel::test]
 async fn any_other_page_shows_the_offline_page_under_its_own_url(app: Application) {
-    server(&app);
+    app.swap(Server::default());
     let page = installed(&app).await;
 
     page.offline()
@@ -35,7 +35,7 @@ async fn any_other_page_shows_the_offline_page_under_its_own_url(app: Applicatio
 /// The browser is online here, and a gateway answers `503` in place of the server.
 #[laravel::test]
 async fn a_server_that_is_down_shows_the_offline_page_too(app: Application) {
-    let server = server(&app);
+    let server = app.swap(Server::default());
     let page = installed(&app).await;
 
     server.go_down();
@@ -47,7 +47,7 @@ async fn a_server_that_is_down_shows_the_offline_page_too(app: Application) {
 
 #[laravel::test]
 async fn the_history_works_offline(app: Application) {
-    server(&app);
+    app.swap(Server::default());
     let page = installed(&app).await;
 
     page.click("About")
@@ -69,7 +69,7 @@ async fn the_history_works_offline(app: Application) {
 /// The worker passes the server's own answer on, so a missing page isn't an offline one.
 #[laravel::test]
 async fn a_missing_page_is_still_missing(app: Application) {
-    server(&app);
+    app.swap(Server::default());
     let page = installed(&app).await;
 
     page.navigate("/nowhere").assert_title_contains("404").await;
@@ -77,7 +77,7 @@ async fn a_missing_page_is_still_missing(app: Application) {
 
 #[laravel::test]
 async fn a_new_person_has_no_worker_yet(app: Application) {
-    let server = server(&app);
+    let server = app.swap(Server::default());
     let _installed = installed(&app).await;
 
     server.go_down();
@@ -86,7 +86,7 @@ async fn a_new_person_has_no_worker_yet(app: Application) {
 
 #[laravel::test]
 async fn a_second_tab_shares_the_worker(app: Application) {
-    server(&app);
+    app.swap(Server::default());
     let page = installed(&app).await;
 
     page.offline()

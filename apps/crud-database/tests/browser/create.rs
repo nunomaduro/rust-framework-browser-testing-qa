@@ -2,7 +2,7 @@ use crate::support::*;
 
 /// A valid book is stored, and the page shows it with a status message.
 async fn adds(app: Application, title: &str, genre: &str, year: &str, pages: &str) {
-    author("Ursula K. Le Guin").await;
+    create!(Author { name: "Ursula K. Le Guin" }).await.expect("the author should be created");
     app.visit("/books/create")
         .fill("title", title)
         .select("author_id", "Ursula K. Le Guin")
@@ -42,8 +42,8 @@ cases!(adds {
 
 #[laravel::test]
 async fn the_form_lists_the_authors_in_order(app: Application) {
-    author("Zadie Smith").await;
-    author("Chinua Achebe").await;
+    create!(Author { name: "Zadie Smith" }).await.expect("the author should be created");
+    create!(Author { name: "Chinua Achebe" }).await.expect("the author should be created");
     let page = app.visit("/books/create").assert_count("#author_id option", 3).await;
 
     assert_eq!(page.text("#author_id option:nth-child(2)").await, "Chinua Achebe");
@@ -65,8 +65,8 @@ async fn the_form_starts_empty(app: Application) {
 
 /// A rejected book shows the field's error and keeps what the user typed.
 async fn is_rejected(app: Application, title: &str, genre: &str, year: &str, pages: &str, field: &str, message: &str) {
-    author("Ursula K. Le Guin").await;
-    let existing = author("Existing Author").await;
+    create!(Author { name: "Ursula K. Le Guin" }).await.expect("the author should be created");
+    let existing = create!(Author { name: "Existing Author" }).await.expect("the author should be created");
     book(&existing, "Taken Title", Genre::Fiction, 2000, 100).await;
     let page = app.visit("/books/create")
         .fill("title", title)
@@ -104,7 +104,7 @@ cases!(is_rejected {
 
 #[laravel::test]
 async fn a_missing_author_is_rejected(app: Application) {
-    author("Ursula K. Le Guin").await;
+    create!(Author { name: "Ursula K. Le Guin" }).await.expect("the author should be created");
     app.visit("/books/create")
         .fill("title", "Orphan")
         .radio("genre", "fiction")
@@ -118,7 +118,7 @@ async fn a_missing_author_is_rejected(app: Application) {
 
 #[laravel::test]
 async fn an_author_that_does_not_exist_is_rejected(app: Application) {
-    author("Ursula K. Le Guin").await;
+    create!(Author { name: "Ursula K. Le Guin" }).await.expect("the author should be created");
     app.visit("/books/create")
         .execute("document.querySelector('#author_id option:nth-child(2)').value = '999999'")
         .fill("title", "Ghost Written")
@@ -134,7 +134,7 @@ async fn an_author_that_does_not_exist_is_rejected(app: Application) {
 
 #[laravel::test]
 async fn a_rejected_form_keeps_the_chosen_author_and_genre(app: Application) {
-    let le_guin = author("Ursula K. Le Guin").await;
+    let le_guin = create!(Author { name: "Ursula K. Le Guin" }).await.expect("the author should be created");
     app.visit("/books/create")
         .fill("title", "")
         .select("author_id", "Ursula K. Le Guin")
@@ -163,7 +163,7 @@ async fn an_empty_form_shows_every_error(app: Application) {
 
 #[laravel::test]
 async fn fixing_the_errors_adds_the_book(app: Application) {
-    author("Ursula K. Le Guin").await;
+    create!(Author { name: "Ursula K. Le Guin" }).await.expect("the author should be created");
 
     app.visit("/books/create")
         .press("Add book")
@@ -181,7 +181,7 @@ async fn fixing_the_errors_adds_the_book(app: Application) {
 
 #[laravel::test]
 async fn a_new_book_appears_in_the_catalogue(app: Application) {
-    author("Ursula K. Le Guin").await;
+    create!(Author { name: "Ursula K. Le Guin" }).await.expect("the author should be created");
     app.visit("/books/create")
         .fill("title", "Earthsea")
         .select("author_id", "Ursula K. Le Guin")

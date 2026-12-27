@@ -11,11 +11,11 @@ const SECRET: &str = "whsec_workbench";
 /// Sign in and go to Acme Pay's checkout for the first order.
 async fn at_checkout(app: &Application, outside: &Outside) -> Page {
     let page = app.visit("/").await;
-    sign_in(&page, ADA)
+    sign_in_at_acme(page.click("@sign-in"), ADA).press("Allow").assert_path_is("/dashboard")
         .assert_see_in("@plan", "Free")
         .press("Upgrade to Pro")
         .assert_title("Checkout · Acme Pay")
-        .assert_url_is(&outside.payments_url("/checkout/1"))
+        .assert_url_is(&format!("http://127.0.0.1:{}/checkout/1", outside.payments))
         .assert_see_in("#summary", "Workbench Pro, monthly: $29.00")
         .await;
 
@@ -33,7 +33,7 @@ fn pay<P: InteractsWithBrowser>(page: P, card: &str) -> Steps<P::On> {
 
 #[laravel::test]
 async fn paying_at_acme_pay_returns_on_a_signed_url_and_the_webhook_marks_it_paid(app: Application) {
-    let outside = outside(&app);
+    let outside = outside_at(&app, "127.0.0.1");
     let orders = app.swap(Orders::default());
 
     let page = at_checkout(&app, &outside).await;
@@ -45,7 +45,7 @@ async fn paying_at_acme_pay_returns_on_a_signed_url_and_the_webhook_marks_it_pai
 
     // Acme Pay took the payment, but its webhook found no server: the application answers only
     // inside the test's browser...
-    let payment = &outside.payments()[0];
+    let payment = outside.world.payments.lock().unwrap()[0].clone();
     assert_eq!((payment.last_four.as_str(), payment.country.as_str(), payment.saves_card), ("4242", "PT", true));
     assert!(!payment.webhook.contains("200"), "{}", payment.webhook);
     assert_eq!(orders.all()[0].status, "pending");
@@ -69,7 +69,7 @@ async fn paying_at_acme_pay_returns_on_a_signed_url_and_the_webhook_marks_it_pai
 
 #[laravel::test]
 async fn a_webhook_with_another_signature_leaves_the_page_waiting(app: Application) {
-    let outside = outside(&app);
+    let outside = outside_at(&app, "127.0.0.1");
 
     let page = at_checkout(&app, &outside).await;
     pay(&page, "4242 4242 4242 4242").assert_see_in("#payment", "Waiting for Acme Pay").await;
@@ -91,24 +91,24 @@ async fn a_webhook_with_another_signature_leaves_the_page_waiting(app: Applicati
 
 #[laravel::test]
 async fn a_declined_card_stays_at_acme_pay(app: Application) {
-    let outside = outside(&app);
+    let outside = outside_at(&app, "127.0.0.1");
 
     let page = at_checkout(&app, &outside).await;
     pay(&page, "4000 0000 0000 0002")
-        .assert_url_is(&outside.payments_url("/checkout/1"))
+        .assert_url_is(&format!("http://127.0.0.1:{}/checkout/1", outside.payments))
         .assert_see_in("#problem", "Your card was declined.")
         .assert_value("card", "")
         .await;
-    assert!(outside.payments().is_empty());
+    assert!(outside.world.payments.lock().unwrap().is_empty());
 
     pay(&page, "4242-4242-4242-4242").assert_url_is("http://localhost/billing/return/1").await;
-    assert_eq!(outside.payments().len(), 1);
-    assert!(!outside.payments()[0].saves_card);
+    assert_eq!(outside.world.payments.lock().unwrap().len(), 1);
+    assert!(!outside.world.payments.lock().unwrap()[0].saves_card);
 }
 
 #[laravel::test]
 async fn cancelling_at_acme_pay_returns_without_a_charge(app: Application) {
-    let outside = outside(&app);
+    let outside = outside_at(&app, "127.0.0.1");
     let orders = app.swap(Orders::default());
 
     let page = at_checkout(&app, &outside).await;
@@ -121,13 +121,13 @@ async fn cancelling_at_acme_pay_returns_without_a_charge(app: Application) {
         .assert_port_is(outside.payments)
         .await;
 
-    assert!(outside.payments().is_empty());
+    assert!(outside.world.payments.lock().unwrap().is_empty());
     assert_eq!(orders.all()[0].status, "cancelled");
 }
 
 #[laravel::test]
 async fn a_return_url_for_another_order_is_refused(app: Application) {
-    let outside = outside(&app);
+    let outside = outside_at(&app, "127.0.0.1");
 
     let page = at_checkout(&app, &outside).await;
     pay(&page, "4242 4242 4242 4242").assert_path_is("/billing/return/1").await;

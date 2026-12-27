@@ -4,7 +4,7 @@ use crate::support::*;
 
 #[laravel::test]
 async fn staying_keeps_the_changes(app: Application) {
-    article(&app, "Before");
+    app.swap(Article::new("Before"));
 
     app.visit("/edit")
         .fill("#editor", "After")
@@ -22,7 +22,7 @@ async fn staying_keeps_the_changes(app: Application) {
 
 #[laravel::test]
 async fn a_saved_article_leaves_without_a_warning(app: Application) {
-    article(&app, "Before");
+    app.swap(Article::new("Before"));
 
     app.visit("/edit")
         .fill("#editor", "After")
@@ -37,7 +37,7 @@ async fn a_saved_article_leaves_without_a_warning(app: Application) {
 /// The browser's warning can't stop a test, which accepts it and leaves, whatever leaves the page.
 #[laravel::test]
 async fn the_browsers_own_warning_lets_the_test_leave(app: Application) {
-    article(&app, "Before");
+    app.swap(Article::new("Before"));
     let page = app.visit("/").click("Edit").fill("#editor", "One").refresh().assert_value("#editor", "Before").await;
 
     page.fill("#editor", "Two").navigate("/edit?again").assert_value("#editor", "Before").await;

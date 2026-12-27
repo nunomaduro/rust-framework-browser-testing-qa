@@ -151,7 +151,7 @@ async fn an_entry_without_a_box_is_seen_through_what_it_holds(app: Application) 
 async fn a_heading_under_the_sticky_header_is_still_seen(app: Application) {
     app.visit(INSTALL)
         .resize(1000, 400)
-        .click(&contents_link("step-1"))
+        .click("#toc a[href='#step-1']")
         .assert_fragment_is("step-1")
         .assert_script(
             "(() => { const box = document.getElementById('step-1').getBoundingClientRect(); return document.elementFromPoint(box.left + 5, box.top + box.height / 2).closest('#top') !== null; })()",

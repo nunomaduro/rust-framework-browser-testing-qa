@@ -2,13 +2,9 @@
 
 use crate::support::*;
 
-fn texts(server: &Server) -> Vec<String> {
-    server.notes().iter().map(|note| note.text.clone()).collect()
-}
-
 #[laravel::test]
 async fn a_note_goes_to_the_server_at_once(app: Application) {
-    let server = server(&app);
+    let server = app.swap(Server::default());
     let page = installed(&app).await;
 
     page.fill("text", "A heron by the river")
@@ -17,12 +13,12 @@ async fn a_note_goes_to_the_server_at_once(app: Application) {
         .assert_see_nothing_in("#waiting")
         .assert_see_in("#outbox", "Every note is saved.")
         .await;
-    assert_eq!(texts(&server), ["A heron by the river"]);
+    assert_eq!(server.notes().iter().map(|note| note.text.clone()).collect::<Vec<_>>(), ["A heron by the river"]);
 }
 
 #[laravel::test]
 async fn notes_wait_for_the_network_and_survive_a_reload(app: Application) {
-    let server = server(&app);
+    let server = app.swap(Server::default());
     let page = installed(&app).await;
 
     page.offline()
@@ -42,7 +38,7 @@ async fn notes_wait_for_the_network_and_survive_a_reload(app: Application) {
         .assert_see_in("#outbox", "Every note is saved.")
         .assert_count("#saved li", 2)
         .await;
-    let mut saved = texts(&server);
+    let mut saved = server.notes().iter().map(|note| note.text.clone()).collect::<Vec<_>>();
     saved.sort();
     assert_eq!(saved, ["First", "Second"]);
 }
@@ -50,7 +46,7 @@ async fn notes_wait_for_the_network_and_survive_a_reload(app: Application) {
 /// Chrome tells the old page that it's online while a reload replaces it, but its requests stay offline.
 #[laravel::test]
 async fn a_page_that_reloads_offline_sends_nothing(app: Application) {
-    let server = server(&app);
+    let server = app.swap(Server::default());
     let page = installed(&app).await;
 
     page.offline()
@@ -62,13 +58,13 @@ async fn a_page_that_reloads_offline_sends_nothing(app: Application) {
         .assert_see("Ready to work offline.")
         .assert_script("navigator.onLine", false)
         .await;
-    assert!(texts(&server).is_empty(), "the server has {:?}", texts(&server));
+    assert!(server.notes().iter().map(|note| note.text.clone()).collect::<Vec<_>>().is_empty(), "the server has {:?}", server.notes().iter().map(|note| note.text.clone()).collect::<Vec<_>>());
 }
 
 /// The script reads what the page keeps in IndexedDB, through a promise.
 #[laravel::test]
 async fn a_test_reads_indexed_db(app: Application) {
-    server(&app);
+    app.swap(Server::default());
     let page = installed(&app).await;
 
     page.offline().fill("text", "Offline").press("Save note").assert_see_in("#waiting", "Offline").await;
@@ -79,7 +75,7 @@ async fn a_test_reads_indexed_db(app: Application) {
 
 #[laravel::test]
 async fn notes_that_wait_stay_with_their_person(app: Application) {
-    let server = server(&app);
+    let server = app.swap(Server::default());
     let ada = installed(&app).await;
     let grace = installed(&app).await;
 

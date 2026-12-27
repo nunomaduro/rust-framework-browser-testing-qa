@@ -1,5 +1,3 @@
-use std::sync::Arc;
-
 pub use app::Kitchen;
 pub use laravel::testing::prelude::*;
 pub use Mode::{Plain, Script};
@@ -10,11 +8,6 @@ pub use Mode::{Plain, Script};
 pub enum Mode {
     Script,
     Plain,
-}
-
-/// The test's kitchen, whose recipes and switches the test reads and flips.
-pub fn kitchen(app: &Application) -> Arc<Kitchen> {
-    app.swap(Kitchen::default())
 }
 
 /// What a failing kitchen says.

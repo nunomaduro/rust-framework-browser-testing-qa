@@ -4,7 +4,7 @@
 use crate::support::*;
 
 async fn seats_left(app: Application, lang: &str, seats: u64, category: &str, text: &str) {
-    hall(&app).set_seats_left(seats);
+    app.swap(Hall::default()).set_seats_left(seats);
 
     app.visit(&format!("/?lang={lang}"))
         .assert_attribute(":is(html)", "lang", lang)

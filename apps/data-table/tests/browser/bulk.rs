@@ -3,16 +3,12 @@
 use crate::support::*;
 use app::models::Order;
 
-async fn status_of(id: i64) -> String {
-    Order::find(id).await.expect("the order should load").expect("the order exists").status
-}
-
 #[laravel::test]
 async fn shipping_two_orders(app: Application) {
     app::seed(37).await.expect("the orders should be seeded");
     app.visit("/orders")
-        .check(&select_box("A-1001"))
-        .check(&select_box("A-1004"))
+        .check("[data-test=row-A-1001] .row-select")
+        .check("[data-test=row-A-1004] .row-select")
         .press("Mark as shipped")
         .assert_path_is("/orders")
         .assert_see_in("#flash", "Marked 2 orders as shipped.")
@@ -26,7 +22,7 @@ async fn shipping_two_orders(app: Application) {
 async fn shipping_one_order_uses_the_singular(app: Application) {
     app::seed(37).await.expect("the orders should be seeded");
     app.visit("/orders")
-        .check(&select_box("A-1001"))
+        .check("[data-test=row-A-1001] .row-select")
         .press("Mark as shipped")
         .assert_see_in("#flash", "Marked 1 order as shipped.")
         .await;
@@ -36,29 +32,29 @@ async fn shipping_one_order_uses_the_singular(app: Application) {
 async fn shipping_skips_cancelled_orders(app: Application) {
     app::seed(37).await.expect("the orders should be seeded");
     app.visit("/orders")
-        .check(&select_box("A-1001"))
-        .check(&select_box("A-1003"))
-        .check(&select_box("A-1007"))
+        .check("[data-test=row-A-1001] .row-select")
+        .check("[data-test=row-A-1003] .row-select")
+        .check("[data-test=row-A-1007] .row-select")
         .press("Mark as shipped")
         .assert_see_in("#flash", "Marked 1 order as shipped. Skipped 2 orders already cancelled.")
         .await;
 
-    assert_eq!(status_of(3).await, "cancelled");
-    assert_eq!(status_of(1).await, "shipped");
+    assert_eq!(Order::find(3).await.expect("the order should load").expect("the order exists").status, "cancelled");
+    assert_eq!(Order::find(1).await.expect("the order should load").expect("the order exists").status, "shipped");
 }
 
 #[laravel::test]
 async fn cancelling_skips_shipped_orders(app: Application) {
     app::seed(37).await.expect("the orders should be seeded");
     app.visit("/orders")
-        .check(&select_box("A-1002"))
-        .check(&select_box("A-1004"))
+        .check("[data-test=row-A-1002] .row-select")
+        .check("[data-test=row-A-1004] .row-select")
         .press("Cancel orders")
         .assert_see_in("#flash", "Marked 1 order as cancelled. Skipped 1 order already shipped.")
         .await;
 
-    assert_eq!(status_of(2).await, "shipped");
-    assert_eq!(status_of(4).await, "cancelled");
+    assert_eq!(Order::find(2).await.expect("the order should load").expect("the order exists").status, "shipped");
+    assert_eq!(Order::find(4).await.expect("the order should load").expect("the order exists").status, "cancelled");
 }
 
 #[laravel::test]
@@ -89,21 +85,21 @@ async fn bulk_actions_keep_the_filters_and_sort(app: Application) {
 async fn a_forged_empty_selection_is_refused(app: Application) {
     app::seed(37).await.expect("the orders should be seeded");
     app.visit("/orders")
-        .check(&select_box("A-1001"))
+        .check("[data-test=row-A-1001] .row-select")
         .execute("document.querySelectorAll('.row-select').forEach((box) => box.removeAttribute('name'))")
         .press("Mark as shipped")
         .assert_see_in("#bulk-error", "required")
         .await;
 
-    assert_eq!(status_of(1).await, "paid");
+    assert_eq!(Order::find(1).await.expect("the order should load").expect("the order exists").status, "paid");
 }
 
 #[laravel::test]
 async fn a_deleted_order_in_the_selection_is_ignored(app: Application) {
     app::seed(37).await.expect("the orders should be seeded");
     let page = app.visit("/orders")
-        .check(&select_box("A-1001"))
-        .check(&select_box("A-1002"))
+        .check("[data-test=row-A-1001] .row-select")
+        .check("[data-test=row-A-1002] .row-select")
         .await;
     Order::find(1).await.expect("the order should load").expect("it exists").delete().await.expect("the order should delete");
     page.press("Cancel orders")

@@ -9,10 +9,6 @@ pub fn disks() -> (FakeDisk, FakeDisk) {
     )
 }
 
-pub fn fixture(name: &str) -> String {
-    format!("tests/fixtures/{name}")
-}
-
 /// Generate one test per row, each calling `$check` with the row's arguments.
 macro_rules! cases {
     ($check:path { $($name:ident: ($($argument:expr),* $(,)?),)* }) => {

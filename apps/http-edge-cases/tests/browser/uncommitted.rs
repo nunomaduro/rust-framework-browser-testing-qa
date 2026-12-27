@@ -26,7 +26,7 @@ async fn act_on_the_status_page(app: &Application, action: &str) -> Page {
 
 #[laravel::test]
 async fn a_link_answered_with_204_loads_nothing(app: Application) {
-    let portal = portal(&app);
+    let portal = app.swap(Portal::default());
 
     act_on_the_status_page(&app, "@ping").await.assert_path_is("/").await;
 
@@ -36,7 +36,7 @@ async fn a_link_answered_with_204_loads_nothing(app: Application) {
 
 #[laravel::test]
 async fn a_link_answered_with_205_loads_nothing(app: Application) {
-    let portal = portal(&app);
+    let portal = app.swap(Portal::default());
 
     act_on_the_status_page(&app, "@reset").await.assert_path_is("/").await;
 
@@ -45,7 +45,7 @@ async fn a_link_answered_with_205_loads_nothing(app: Application) {
 
 #[laravel::test]
 async fn a_form_answered_with_204_stays_on_its_page(app: Application) {
-    let portal = portal(&app);
+    let portal = app.swap(Portal::default());
 
     let page = act_on_the_status_page(&app, "@acknowledge").await;
 
@@ -57,7 +57,7 @@ async fn a_form_answered_with_204_stays_on_its_page(app: Application) {
 
 #[laravel::test]
 async fn a_form_answered_with_205_keeps_what_was_typed(app: Application) {
-    let portal = portal(&app);
+    let portal = app.swap(Portal::default());
     let page = app.visit("/").fill("note", "checked the webhooks").await;
 
     click_then_count(&page, "@dismiss", "#refresh").await;
@@ -71,7 +71,7 @@ async fn a_form_answered_with_205_keeps_what_was_typed(app: Application) {
 
 #[laravel::test]
 async fn a_fetch_answered_with_204_or_205_is_no_navigation(app: Application) {
-    let portal = portal(&app);
+    let portal = app.swap(Portal::default());
     let page = app.visit("/").await;
 
     click_then_count(&page, "#ping-quietly", "#refresh").await;
@@ -103,7 +103,7 @@ cases!(open_another_program {
 
 #[laravel::test]
 async fn a_link_to_an_attachment_downloads_without_leaving(app: Application) {
-    let portal = portal(&app);
+    let portal = app.swap(Portal::default());
 
     act_on_the_status_page(&app, "@export").await.assert_path_is("/").await;
 
@@ -116,7 +116,7 @@ async fn a_link_to_an_attachment_downloads_without_leaving(app: Application) {
 
 #[laravel::test]
 async fn a_link_with_the_download_attribute_downloads_a_page(app: Application) {
-    let portal = portal(&app);
+    let portal = app.swap(Portal::default());
 
     act_on_the_status_page(&app, "@save-terms")
         .await
@@ -129,7 +129,7 @@ async fn a_link_with_the_download_attribute_downloads_a_page(app: Application) {
 
 #[laravel::test]
 async fn an_inline_csv_downloads_too_because_chrome_cant_show_it(app: Application) {
-    let portal = portal(&app);
+    let portal = app.swap(Portal::default());
     let page = app.visit("/explorer").await;
 
     click_then_count(&page, "Incidents as CSV", "#try").await;
@@ -152,7 +152,7 @@ async fn a_javascript_link_runs_its_script(app: Application) {
 
 #[laravel::test]
 async fn a_navigation_that_the_page_stops_is_over(app: Application) {
-    let portal = portal(&app);
+    let portal = app.swap(Portal::default());
 
     let page = act_on_the_status_page(&app, "@impatient").await;
 
@@ -165,7 +165,7 @@ async fn a_navigation_that_the_page_stops_is_over(app: Application) {
 
 #[laravel::test]
 async fn a_link_to_the_pages_own_url_loads_it_again(app: Application) {
-    let portal = portal(&app);
+    let portal = app.swap(Portal::default());
     let page = app.visit("/").click("#refresh").assert_see_in("#refreshes", "1").await;
 
     click_then_count(&page, "@here", "#refresh").await;
@@ -179,7 +179,7 @@ async fn a_link_to_the_pages_own_url_loads_it_again(app: Application) {
 
 #[laravel::test]
 async fn a_link_to_a_fragment_scrolls_without_a_request(app: Application) {
-    let portal = portal(&app);
+    let portal = app.swap(Portal::default());
 
     let page = act_on_the_status_page(&app, "@jump").await;
 
@@ -218,7 +218,7 @@ async fn a_form_with_a_blank_target_opens_a_tab_and_leaves_its_page(app: Applica
 
 #[laravel::test]
 async fn a_link_whose_server_hangs_up_shows_the_browsers_error_page(app: Application) {
-    let portal = portal(&app);
+    let portal = app.swap(Portal::default());
     // A server of another address, which the test's proxy connects to as it is...
     let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("a port is free");
     let port = listener.local_addr().expect("the listener is bound").port();

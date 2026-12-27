@@ -50,7 +50,7 @@ async fn deeper_subdomains_and_capitals_reach_the_shop(app: Application) {
     ] {
         let page = app.visit(url).assert_host_is(host).assert_scheme_is("https").await;
 
-        assert_eq!(seen(&page).await["host"], host);
+        assert_eq!(page.text("#host").await, host);
         assert_eq!(page.url().await, format!("https://{host}/diagnostics"));
     }
 }
@@ -65,7 +65,7 @@ async fn a_chosen_host_may_be_in_capitals_or_end_with_a_dot(app: Application) {
         .await;
 
     let page = app.visit("/diagnostics").host("shop.test.").assert_host_is("shop.test.").await;
-    assert_eq!(seen(&page).await["host"], "shop.test.");
+    assert_eq!(page.text("#host").await, "shop.test.");
     page.navigate("/cart").assert_url_is("https://shop.test./cart").await;
 }
 
@@ -79,7 +79,7 @@ async fn a_chosen_host_may_not_have_a_port(app: Application) {
 async fn acting_as_signs_in_on_the_host_the_visit_opens_on(app: Application) {
     app.visit("/")
         .host("account.shop.test")
-        .acting_as(&ada())
+        .acting_as(&Customers::default().by_email("ada@example.com").expect("Ada is a customer"))
         .assert_url_is("https://account.shop.test")
         .assert_see("Hello, Ada Lovelace")
         .navigate("shop.test/cart")
@@ -89,7 +89,7 @@ async fn acting_as_signs_in_on_the_host_the_visit_opens_on(app: Application) {
         .await;
 
     app.visit("/cart")
-        .acting_as(&grace())
+        .acting_as(&Customers::default().by_email("grace@example.com").expect("Grace is a customer"))
         .assert_see_in("#customer", "Signed in as Grace Hopper")
         .click("Account")
         .assert_url_is("https://account.shop.test/login")
@@ -98,11 +98,11 @@ async fn acting_as_signs_in_on_the_host_the_visit_opens_on(app: Application) {
         .await;
 }
 
-#[laravel::test(app = shared_sessions)]
+#[laravel::test(app = app::testing::create_with_shared_sessions)]
 async fn a_session_domain_carries_acting_as_to_the_other_host(app: Application) {
     app.visit("/")
         .host("account.shop.test")
-        .acting_as(&ada())
+        .acting_as(&Customers::default().by_email("ada@example.com").expect("Ada is a customer"))
         .assert_see("Hello, Ada Lovelace")
         .navigate("shop.test/cart")
         .assert_see_in("#customer", "Signed in as Ada Lovelace")
@@ -115,7 +115,7 @@ async fn a_session_domain_carries_acting_as_to_the_other_host(app: Application) 
         .await;
 }
 
-#[laravel::test(app = shared_sessions)]
+#[laravel::test(app = app::testing::create_with_shared_sessions)]
 async fn a_customer_signs_in_on_the_account_host_and_buys_on_the_shops(app: Application) {
     app.swap(Orders::default());
 
@@ -148,9 +148,9 @@ async fn a_customer_signs_in_on_the_account_host_and_buys_on_the_shops(app: Appl
 #[laravel::test]
 async fn two_shoppers_fill_their_own_carts_at_once(app: Application) {
     let (ada, grace) = tokio::join!(
-        app.visit("/products/1").acting_as(&ada()).press("Add to cart").navigate("/cart"),
+        app.visit("/products/1").acting_as(&Customers::default().by_email("ada@example.com").expect("Ada is a customer")).press("Add to cart").navigate("/cart"),
         app.visit("/products/7")
-            .acting_as(&grace())
+            .acting_as(&Customers::default().by_email("grace@example.com").expect("Grace is a customer"))
             .press("Add to cart")
             .press("Add to cart")
             .navigate("/cart"),

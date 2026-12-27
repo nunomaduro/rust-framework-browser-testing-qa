@@ -2,16 +2,16 @@ use std::collections::HashMap;
 use std::io::{Read, Write};
 use std::net::{SocketAddr, TcpListener, TcpStream};
 use std::sync::atomic::{AtomicU32, Ordering};
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::Duration;
 
 pub use app::{Orders, Partners};
-use base64::Engine as _;
-use base64::engine::general_purpose::URL_SAFE_NO_PAD;
+pub use base64::Engine as _;
+pub use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 pub use laravel::testing::prelude::*;
 pub use laravel::testing::{Page, Steps};
-use sha2::{Digest, Sha256};
+pub use sha2::{Digest, Sha256};
 use socket2::{Domain, Socket, Type};
 use url::{Url, form_urlencoded};
 
@@ -27,8 +27,8 @@ pub struct Outside {
     pub identity: u16,
     pub payments: u16,
     pub help: u16,
-    host: String,
-    world: Arc<World>,
+    pub host: String,
+    pub world: Arc<World>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -45,17 +45,13 @@ pub struct Call {
     pub method: String,
     pub path: String,
     pub query: String,
-    pub headers: Vec<(String, String)>,
+    pub headers: HashMap<String, String>,
     pub body: String,
 }
 
 impl Call {
-    pub fn header(&self, name: &str) -> Option<&str> {
-        self.headers.iter().find(|(header, _)| header == name).map(|(_, value)| value.as_str())
-    }
-
     pub fn cookie(&self, name: &str) -> Option<String> {
-        self.header("cookie")?.split("; ").find_map(|cookie| {
+        self.headers.get("cookie")?.split("; ").find_map(|cookie| {
             let (found, value) = cookie.split_once('=')?;
 
             (found == name).then(|| value.to_owned())
@@ -75,49 +71,28 @@ impl Call {
 
 struct Reply {
     status: u16,
-    headers: Vec<(String, String)>,
+    headers: Vec<(&'static str, String)>,
     body: Vec<u8>,
 }
 
 impl Reply {
-    fn new(status: u16, kind: &str, body: impl Into<Vec<u8>>) -> Self {
-        Self { status, headers: vec![("content-type".to_owned(), kind.to_owned())], body: body.into() }
-    }
-
     fn page(title: &str, body: &str) -> Self {
-        Self::new(
-            200,
-            "text/html; charset=utf-8",
-            format!(
+        Self {
+            status: 200,
+            headers: vec![("content-type", "text/html; charset=utf-8".to_owned())],
+            body: format!(
                 "<!doctype html><html lang=en><head><meta charset=utf-8><title>{title}</title>\
                  <style>body {{ font-family: sans-serif; max-width: 30rem; margin: 2rem auto; }} label {{ display: block; margin: .5rem 0; }}</style>\
                  </head><body>{body}</body></html>"
-            ),
-        )
-    }
-
-    fn json(body: &serde_json::Value) -> Self {
-        Self::new(200, "application/json", body.to_string())
-    }
-
-    fn redirect(to: &str) -> Self {
-        Self::new(303, "text/plain", "").with("location", to)
-    }
-
-    fn status(mut self, status: u16) -> Self {
-        self.status = status;
-        self
-    }
-
-    fn with(mut self, name: &str, value: &str) -> Self {
-        self.headers.push((name.to_owned(), value.to_owned()));
-        self
+            )
+            .into_bytes(),
+        }
     }
 }
 
 /// A person's session at Acme ID, which its own cookie names.
 #[derive(Debug, Clone)]
-struct Login {
+pub struct Login {
     person: usize,
     views: u32,
     consent: Option<Consent>,
@@ -161,30 +136,15 @@ pub struct Payment {
 }
 
 #[derive(Default)]
-struct World {
-    calls: Mutex<Vec<Call>>,
-    logins: Mutex<HashMap<String, Login>>,
+pub struct World {
+    pub calls: Mutex<Vec<Call>>,
+    pub logins: Mutex<HashMap<String, Login>>,
     grants: Mutex<HashMap<String, Grant>>,
     tokens: Mutex<HashMap<String, Grant>>,
-    faults: Mutex<Faults>,
-    payments: Mutex<Vec<Payment>>,
-    notes: Mutex<Vec<String>>,
+    pub faults: Mutex<Faults>,
+    pub payments: Mutex<Vec<Payment>>,
+    pub notes: Mutex<Vec<String>>,
     counter: AtomicU32,
-}
-
-fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
-    mutex.lock().unwrap_or_else(PoisonError::into_inner)
-}
-
-impl World {
-    fn next(&self, prefix: &str) -> String {
-        format!("{prefix}-{}", self.counter.fetch_add(1, Ordering::Relaxed) + 1)
-    }
-}
-
-/// Start the outside servers, and tell the application where they are.
-pub fn outside(app: &Application) -> Outside {
-    outside_at(app, "127.0.0.1")
 }
 
 /// Start the outside servers, which the browser reaches by `host`: `127.0.0.1`, `localhost`, or a
@@ -206,7 +166,7 @@ pub fn outside_at(app: &Application, host: &str) -> Outside {
 /// A port of `127.0.0.1` that refuses connections, as when a server is down. The socket keeps the
 /// port, so no other program takes it during the test.
 pub struct ClosedPort {
-    socket: Socket,
+    pub socket: Socket,
     pub port: u16,
 }
 
@@ -218,96 +178,36 @@ pub fn closed_port() -> ClosedPort {
     ClosedPort { socket, port: address.as_socket().expect("the address is an IP address").port() }
 }
 
-impl ClosedPort {
-    pub fn url(&self) -> String {
-        format!("http://127.0.0.1:{}", self.port)
-    }
-}
-
 impl Outside {
     pub fn partners(&self) -> Partners {
         Partners {
-            identity: self.identity_url(""),
+            identity: format!("http://{}:{}", self.host, self.identity),
             identity_internal: format!("http://127.0.0.1:{}", self.identity),
-            payments: self.payments_url(""),
-            help: self.help_url(""),
+            payments: format!("http://{}:{}", self.host, self.payments),
+            help: format!("http://{}:{}", self.host, self.help),
             ..Partners::default()
         }
     }
 
-    pub fn identity_url(&self, path: &str) -> String {
-        format!("http://{}:{}{path}", self.host, self.identity)
-    }
-
-    pub fn payments_url(&self, path: &str) -> String {
-        format!("http://{}:{}{path}", self.host, self.payments)
-    }
-
-    pub fn help_url(&self, path: &str) -> String {
-        format!("http://{}:{}{path}", self.host, self.help)
-    }
-
-    /// Start Acme ID on a port that refused connections, as when it comes back after an outage.
-    pub fn start_identity_on(&self, port: ClosedPort) {
-        port.socket.listen(128).expect("a bound socket can listen");
-        serve(port.socket.into(), Party::Identity, &self.world);
-    }
-
-    pub fn fail(&self, faults: Faults) {
-        *lock(&self.world.faults) = faults;
-    }
-
-    /// The requests that `party` received for `path`, oldest first.
-    pub fn calls(&self, party: Party, path: &str) -> Vec<Call> {
-        lock(&self.world.calls).iter().filter(|call| call.party == party && call.path == path).cloned().collect()
-    }
-
-    /// The methods of the requests that `party` received for `path`, oldest first.
-    pub fn methods(&self, party: Party, path: &str) -> Vec<String> {
-        self.calls(party, path).into_iter().map(|call| call.method).collect()
-    }
-
     /// The codes that Acme ID has given out, oldest first.
     pub fn codes(&self) -> Vec<String> {
-        let mut codes: Vec<String> = lock(&self.world.grants).keys().cloned().collect();
+        let mut codes: Vec<String> = self.world.grants.lock().unwrap().keys().cloned().collect();
         codes.sort_by_key(|code| code.trim_start_matches("code-").parse::<u32>().unwrap_or_default());
 
         codes
     }
-
-    pub fn payments(&self) -> Vec<Payment> {
-        lock(&self.world.payments).clone()
-    }
-
-    pub fn notes(&self) -> Vec<String> {
-        lock(&self.world.notes).clone()
-    }
-
-    /// How many people are signed in at Acme ID.
-    pub fn logins(&self) -> usize {
-        lock(&self.world.logins).len()
-    }
-}
-
-/// The value of `name` in the query string of `url`.
-pub fn query_of(url: &str, name: &str) -> String {
-    let url = Url::parse(url).expect("the URL is valid");
-
-    url.query_pairs().find(|(key, _)| key == name).map(|(_, value)| value.into_owned()).unwrap_or_default()
 }
 
 /// The `state` of the sign-in that led to `url`, which is a page of Acme ID.
 pub fn state_of(url: &str) -> String {
+    let mut url = Url::parse(url).expect("the URL is valid");
     // Acme ID's sign-in form keeps the request it came from in `return`...
-    match query_of(url, "return").as_str() {
-        "" => query_of(url, "state"),
-        back => query_of(&format!("http://acme.test{back}"), "state"),
+    let back = url.query_pairs().find(|(key, _)| key == "return").map(|(_, back)| back.into_owned());
+    if let Some(back) = back {
+        url = Url::parse(&format!("http://acme.test{back}")).expect("the URL is valid");
     }
-}
 
-/// The PKCE challenge of `verifier`.
-pub fn challenge_of(verifier: &str) -> String {
-    URL_SAFE_NO_PAD.encode(Sha256::digest(verifier.as_bytes()))
+    url.query_pairs().find(|(key, _)| key == "state").map(|(_, state)| state.into_owned()).unwrap_or_default()
 }
 
 /// Fill in Acme ID's own sign-in form, which leads to its page that asks to share the account.
@@ -319,11 +219,6 @@ pub fn sign_in_at_acme<P: InteractsWithBrowser>(page: P, email: &str) -> Steps<P
         .assert_title("Share your account · Acme ID")
 }
 
-/// Sign in to Workbench through Acme ID, from Workbench's home page to its dashboard.
-pub fn sign_in<P: InteractsWithBrowser>(page: P, email: &str) -> Steps<P::On> {
-    sign_in_at_acme(page.click("@sign-in"), email).press("Allow").assert_path_is("/dashboard")
-}
-
 fn listen(party: Party, world: &Arc<World>) -> u16 {
     let listener = TcpListener::bind("127.0.0.1:0").expect("a port is free");
     let port = listener.local_addr().expect("a bound listener has an address").port();
@@ -332,7 +227,7 @@ fn listen(party: Party, world: &Arc<World>) -> u16 {
     port
 }
 
-fn serve(listener: TcpListener, party: Party, world: &Arc<World>) {
+pub fn serve(listener: TcpListener, party: Party, world: &Arc<World>) {
     let world = Arc::clone(world);
     thread::spawn(move || {
         for stream in listener.incoming().flatten() {
@@ -346,7 +241,7 @@ fn answer(mut stream: TcpStream, party: Party, world: &World) {
     let Some(call) = read(&mut stream, party) else {
         return;
     };
-    lock(&world.calls).push(call.clone());
+    world.calls.lock().unwrap().push(call.clone());
 
     let reply = match party {
         Party::Identity => identity(world, &call),
@@ -382,16 +277,12 @@ fn read(stream: &mut TcpStream, party: Party) -> Option<Call> {
     let mut line = lines.next()?.split(' ');
     let (method, target) = (line.next()?.to_owned(), line.next()?);
     let (path, query) = target.split_once('?').unwrap_or((target, ""));
-    let headers: Vec<(String, String)> = lines
+    let headers: HashMap<String, String> = lines
         .filter_map(|line| line.split_once(": "))
         .map(|(name, value)| (name.to_ascii_lowercase(), value.to_owned()))
         .collect();
 
-    let length = headers
-        .iter()
-        .find(|(name, _)| name == "content-length")
-        .and_then(|(_, value)| value.parse::<usize>().ok())
-        .unwrap_or(0);
+    let length = headers.get("content-length").and_then(|length| length.parse::<usize>().ok()).unwrap_or(0);
     let mut body = bytes[end + 4..].to_vec();
     while body.len() < length {
         match stream.read(&mut buffer) {
@@ -410,30 +301,13 @@ fn read(stream: &mut TcpStream, party: Party) -> Option<Call> {
     })
 }
 
-fn escape(text: &str) -> String {
-    text.replace('&', "&amp;").replace('<', "&lt;").replace('"', "&quot;")
-}
-
-fn encode(text: &str) -> String {
-    form_urlencoded::byte_serialize(text.as_bytes()).collect()
-}
-
-/// Return whether `url` is one of the addresses that Workbench registered with Acme ID.
-fn is_workbench(url: &str) -> bool {
-    url.starts_with("http://localhost/") || url.starts_with("https://workbench.test/")
-}
-
-fn not_found() -> Reply {
-    Reply::page("Not found", "<h1>Not found</h1>").status(404)
-}
-
 // Acme ID
 
 const ID_COOKIE: &str = "acme_id";
 const AUTHORIZATION: [&str; 5] = ["client_id", "redirect_uri", "state", "code_challenge", "response_mode"];
 
 fn identity(world: &World, call: &Call) -> Reply {
-    let login = call.cookie(ID_COOKIE).filter(|id| lock(&world.logins).contains_key(id));
+    let login = call.cookie(ID_COOKIE).filter(|id| world.logins.lock().unwrap().contains_key(id));
 
     match (call.method.as_str(), call.path.as_str()) {
         ("GET", "/") => account(world, login.as_deref()),
@@ -446,13 +320,13 @@ fn identity(world: &World, call: &Call) -> Reply {
         ("GET", "/logout") => log_out(world, call, login.as_deref()),
         ("GET", "/directory") => directory(),
         ("GET", path) if path.starts_with("/avatars/") => avatar(path),
-        _ => not_found(),
+        _ => Reply { status: 404, ..Reply::page("Not found", "<h1>Not found</h1>") },
     }
 }
 
 /// Acme ID's own page about the person, which counts how often they open it.
 fn account(world: &World, login: Option<&str>) -> Reply {
-    let mut logins = lock(&world.logins);
+    let mut logins = world.logins.lock().unwrap();
     let Some(login) = login.and_then(|id| logins.get_mut(id)) else {
         return Reply::page(
             "Acme ID",
@@ -473,19 +347,20 @@ fn account(world: &World, login: Option<&str>) -> Reply {
 }
 
 fn authorize(world: &World, call: &Call, login: Option<&str>) -> Reply {
-    let slow = lock(&world.faults).slow_authorize;
+    let slow = world.faults.lock().unwrap().slow_authorize;
     if let Some(slow) = slow {
         thread::sleep(slow);
     }
-    if call.input("client_id") != app::auth::CLIENT_ID || !is_workbench(&call.input("redirect_uri")) {
-        return Reply::page("Acme ID", "<h1>Acme ID doesn't know this application.</h1>").status(400);
+    if call.input("client_id") != app::auth::CLIENT_ID || !["http://localhost/", "https://workbench.test/"].iter().any(|workbench| call.input("redirect_uri").starts_with(workbench)) {
+        return Reply { status: 400, ..Reply::page("Acme ID", "<h1>Acme ID doesn't know this application.</h1>") };
     }
     let Some(login) = login else {
         let here = format!("/authorize?{}", call.query);
+        let query = form_urlencoded::Serializer::new(String::new()).append_pair("return", &here).finish();
 
-        return Reply::redirect(&format!("/login?return={}", encode(&here)));
+        return Reply { status: 303, headers: vec![("location", format!("/login?{query}"))], body: Vec::new() };
     };
-    let login = lock(&world.logins)[login].clone();
+    let login = world.logins.lock().unwrap()[login].clone();
     if let Some(consent) = login.consent {
         return respond(world, call, Some((login.person, consent)));
     }
@@ -493,7 +368,7 @@ fn authorize(world: &World, call: &Call, login: Option<&str>) -> Reply {
     let (email, name, _) = PEOPLE[login.person];
     let hidden: String = AUTHORIZATION
         .iter()
-        .map(|field| format!("<input type=hidden name={field} value=\"{}\">", escape(&call.input(field))))
+        .map(|field| format!("<input type=hidden name={field} value=\"{}\">", call.input(field).replace('&', "&amp;").replace('<', "&lt;").replace('"', "&quot;")))
         .collect();
     Reply::page(
         "Share your account · Acme ID",
@@ -519,8 +394,8 @@ fn login_form(back: &str, email: &str, problem: &str) -> Reply {
              <label>Email <input type=email name=email value=\"{}\" required></label>\
              <label>Password <input type=password name=password required></label>\
              <button>Continue</button></form>",
-            escape(back),
-            escape(email)
+            back.replace('&', "&amp;").replace('<', "&lt;").replace('"', "&quot;"),
+            email.replace('&', "&amp;").replace('<', "&lt;").replace('"', "&quot;")
         ),
     )
 }
@@ -529,27 +404,27 @@ fn log_in(world: &World, call: &Call) -> Reply {
     let email = call.input("email");
     let person = PEOPLE.iter().position(|(known, _, _)| *known == email);
     let Some(person) = person.filter(|_| call.input("password") == PASSWORD) else {
-        return login_form(&call.input("return"), &email, "That email and password don't match.").status(422);
+        return Reply { status: 422, ..login_form(&call.input("return"), &email, "That email and password don't match.") };
     };
 
-    let id = world.next("login");
-    lock(&world.logins).insert(id.clone(), Login { person, views: 0, consent: None });
+    let id = format!("login-{}", world.counter.fetch_add(1, Ordering::Relaxed) + 1);
+    world.logins.lock().unwrap().insert(id.clone(), Login { person, views: 0, consent: None });
     let back = call.input("return");
     let back = if back.starts_with('/') { back } else { "/".to_owned() };
 
-    Reply::redirect(&back).with("set-cookie", &format!("{ID_COOKIE}={id}; Path=/; HttpOnly; SameSite=Lax"))
+    Reply { status: 303, headers: vec![("location", back), ("set-cookie", format!("{ID_COOKIE}={id}; Path=/; HttpOnly; SameSite=Lax"))], body: Vec::new() }
 }
 
 fn consent(world: &World, call: &Call, login: Option<&str>) -> Reply {
     let Some(login) = login else {
-        return Reply::page("Acme ID", "<h1>Your Acme ID session ended.</h1>").status(403);
+        return Reply { status: 403, ..Reply::page("Acme ID", "<h1>Your Acme ID session ended.</h1>") };
     };
     if call.input("decision") != "allow" {
         return respond(world, call, None);
     }
 
     let consent = Consent { shares_email: call.input("share_email") == "1", organization: call.input("organization") };
-    let mut logins = lock(&world.logins);
+    let mut logins = world.logins.lock().unwrap();
     let login = logins.get_mut(login).expect("the login exists");
     login.consent = Some(consent.clone());
     let person = login.person;
@@ -564,8 +439,8 @@ fn respond(world: &World, call: &Call, allowed: Option<(usize, Consent)>) -> Rep
     let mut answer = vec![("state", call.input("state"))];
     match allowed {
         Some((person, consent)) => {
-            let code = world.next("code");
-            lock(&world.grants).insert(
+            let code = format!("code-{}", world.counter.fetch_add(1, Ordering::Relaxed) + 1);
+            world.grants.lock().unwrap().insert(
                 code.clone(),
                 Grant {
                     person,
@@ -584,7 +459,7 @@ fn respond(world: &World, call: &Call, allowed: Option<(usize, Consent)>) -> Rep
         "form_post" => {
             let fields: String = answer
                 .iter()
-                .map(|(name, value)| format!("<input type=hidden name={name} value=\"{}\">", escape(value)))
+                .map(|(name, value)| format!("<input type=hidden name={name} value=\"{}\">", value.replace('&', "&amp;").replace('<', "&lt;").replace('"', "&quot;")))
                 .collect();
 
             Reply::page(
@@ -592,7 +467,7 @@ fn respond(world: &World, call: &Call, allowed: Option<(usize, Consent)>) -> Rep
                 &format!(
                     "<p>Returning to Workbench…</p><form id=answer method=post action=\"{}\">{fields}<noscript><button>Continue</button></noscript></form>\
                      <script>addEventListener('load', () => document.getElementById('answer').submit())</script>",
-                    escape(&redirect_uri)
+                    redirect_uri.replace('&', "&amp;").replace('<', "&lt;").replace('"', "&quot;")
                 ),
             )
         }
@@ -616,28 +491,28 @@ fn respond(world: &World, call: &Call, allowed: Option<(usize, Consent)>) -> Rep
         _ => {
             let query: String = form_urlencoded::Serializer::new(String::new()).extend_pairs(answer).finish();
 
-            Reply::redirect(&format!("{redirect_uri}?{query}"))
+            Reply { status: 303, headers: vec![("location", format!("{redirect_uri}?{query}"))], body: Vec::new() }
         }
     }
 }
 
 fn token(world: &World, call: &Call) -> Reply {
-    let faults = lock(&world.faults).clone();
+    let faults = world.faults.lock().unwrap().clone();
     if let Some(slow) = faults.slow_token {
         thread::sleep(slow);
     }
     if let Some(status) = faults.token_status {
-        return Reply::json(&serde_json::json!({ "error": "server_error" })).status(status);
+        return Reply { status, headers: vec![("content-type", "application/json".to_owned())], body: serde_json::json!({ "error": "server_error" }).to_string().into_bytes() };
     }
 
-    let refused = Reply::json(&serde_json::json!({ "error": "invalid_grant" })).status(400);
-    let mut grants = lock(&world.grants);
+    let refused = Reply { status: 400, headers: vec![("content-type", "application/json".to_owned())], body: serde_json::json!({ "error": "invalid_grant" }).to_string().into_bytes() };
+    let mut grants = world.grants.lock().unwrap();
     let Some(grant) = grants.get_mut(&call.input("code")).filter(|grant| !grant.is_used) else {
         return refused;
     };
     // A code works once, even when the rest of the request is wrong...
     grant.is_used = true;
-    let challenge = challenge_of(&call.input("code_verifier"));
+    let challenge = URL_SAFE_NO_PAD.encode(Sha256::digest(call.input("code_verifier").as_bytes()));
     if call.input("client_secret") != Partners::default().client_secret
         || call.input("redirect_uri") != grant.redirect_uri
         || challenge != grant.challenge
@@ -645,16 +520,16 @@ fn token(world: &World, call: &Call) -> Reply {
         return refused;
     }
 
-    let token = world.next("token");
-    lock(&world.tokens).insert(token.clone(), grant.clone());
+    let token = format!("token-{}", world.counter.fetch_add(1, Ordering::Relaxed) + 1);
+    world.tokens.lock().unwrap().insert(token.clone(), grant.clone());
 
-    Reply::json(&serde_json::json!({ "access_token": token, "token_type": "Bearer", "expires_in": 3600 }))
+    Reply { status: 200, headers: vec![("content-type", "application/json".to_owned())], body: serde_json::json!({ "access_token": token, "token_type": "Bearer", "expires_in": 3600 }).to_string().into_bytes() }
 }
 
 fn userinfo(world: &World, call: &Call) -> Reply {
-    let token = call.header("authorization").and_then(|value| value.strip_prefix("Bearer "));
-    let Some(grant) = token.and_then(|token| lock(&world.tokens).get(token).cloned()) else {
-        return Reply::json(&serde_json::json!({ "error": "invalid_token" })).status(401);
+    let token = call.headers.get("authorization").and_then(|value| value.strip_prefix("Bearer "));
+    let Some(grant) = token.and_then(|token| world.tokens.lock().unwrap().get(token).cloned()) else {
+        return Reply { status: 401, headers: vec![("content-type", "application/json".to_owned())], body: serde_json::json!({ "error": "invalid_token" }).to_string().into_bytes() };
     };
 
     let (email, name, id) = PEOPLE[grant.person];
@@ -663,22 +538,24 @@ fn userinfo(world: &World, call: &Call) -> Reply {
         person["email"] = email.into();
     }
 
-    Reply::json(&person)
+    Reply { status: 200, headers: vec![("content-type", "application/json".to_owned())], body: person.to_string().into_bytes() }
 }
 
 fn log_out(world: &World, call: &Call, login: Option<&str>) -> Reply {
     if let Some(login) = login {
-        lock(&world.logins).remove(login);
+        world.logins.lock().unwrap().remove(login);
     }
 
     let back = call.input("post_logout_redirect_uri");
-    let reply = if is_workbench(&back) {
-        Reply::redirect(&back)
+    let mut reply = if back.starts_with("http://localhost/") || back.starts_with("https://workbench.test/") {
+        Reply { status: 303, headers: vec![("location", back)], body: Vec::new() }
     } else {
         Reply::page("Signed out · Acme ID", "<h1>You're signed out of Acme ID.</h1><a href='/'>Acme ID</a>")
     };
 
-    reply.with("set-cookie", &format!("{ID_COOKIE}=; Path=/; Max-Age=0"))
+    reply.headers.push(("set-cookie", format!("{ID_COOKIE}=; Path=/; Max-Age=0")));
+
+    reply
 }
 
 /// A picture with the person's number, which takes a moment so that the browser asks for many at once.
@@ -687,16 +564,16 @@ fn avatar(path: &str) -> Reply {
     let name = path.trim_start_matches("/avatars/").trim_end_matches(".svg");
     let hue = name.bytes().fold(0u32, |hue, byte| (hue * 31 + u32::from(byte)) % 360);
 
-    Reply::new(
-        200,
-        "image/svg+xml",
-        format!(
+    Reply {
+        status: 200,
+        headers: vec![("content-type", "image/svg+xml".to_owned()), ("cache-control", "no-store".to_owned())],
+        body: format!(
             "<svg xmlns='http://www.w3.org/2000/svg' width='64' height='64'><rect width='64' height='64' fill='hsl({hue} 60% 45%)'/>\
              <text x='32' y='40' text-anchor='middle' fill='white' font-family='sans-serif'>{}</text></svg>",
-            escape(name)
-        ),
-    )
-    .with("cache-control", "no-store")
+            name.replace('&', "&amp;").replace('<', "&lt;").replace('"', "&quot;")
+        )
+        .into_bytes(),
+    }
 }
 
 pub const DIRECTORY_SIZE: usize = 20_000;
@@ -721,13 +598,13 @@ fn directory() -> Reply {
 
 fn payments(world: &World, call: &Call) -> Reply {
     let Some(order) = call.path.strip_prefix("/checkout/") else {
-        return not_found();
+        return Reply { status: 404, ..Reply::page("Not found", "<h1>Not found</h1>") };
     };
 
     match call.method.as_str() {
         "GET" => checkout(call, order, ""),
         "POST" => pay(world, call, order),
-        _ => not_found(),
+        _ => Reply { status: 404, ..Reply::page("Not found", "<h1>Not found</h1>") },
     }
 }
 
@@ -736,7 +613,7 @@ fn checkout(call: &Call, order: &str, problem: &str) -> Reply {
     let price = format!("${}.{:02}", amount / 100, amount % 100);
     let hidden: String = ["amount", "description", "return_url", "cancel_url"]
         .iter()
-        .map(|field| format!("<input type=hidden name={field} value=\"{}\">", escape(&call.input(field))))
+        .map(|field| format!("<input type=hidden name={field} value=\"{}\">", call.input(field).replace('&', "&amp;").replace('<', "&lt;").replace('"', "&quot;")))
         .collect();
 
     Reply::page(
@@ -752,8 +629,8 @@ fn checkout(call: &Call, order: &str, problem: &str) -> Reply {
              <label><input type=checkbox name=save value=1> Save this card for next time</label>\
              <button>Pay {price}</button></form>\
              <a href=\"{}\">Cancel and return to Workbench</a>",
-            escape(&call.input("description")),
-            escape(&call.input("cancel_url"))
+            call.input("description").replace('&', "&amp;").replace('<', "&lt;").replace('"', "&quot;"),
+            call.input("cancel_url").replace('&', "&amp;").replace('<', "&lt;").replace('"', "&quot;")
         ),
     )
 }
@@ -761,14 +638,14 @@ fn checkout(call: &Call, order: &str, problem: &str) -> Reply {
 fn pay(world: &World, call: &Call, order: &str) -> Reply {
     let card: String = call.input("card").chars().filter(char::is_ascii_digit).collect();
     if card == "4000000000000002" {
-        return checkout(call, order, "Your card was declined.").status(402);
+        return Reply { status: 402, ..checkout(call, order, "Your card was declined.") };
     }
     if card.len() != 16 || call.input("country").is_empty() {
-        return checkout(call, order, "Check the card number and the country.").status(422);
+        return Reply { status: 422, ..checkout(call, order, "Check the card number and the country.") };
     }
 
     let webhook = call_webhook(order);
-    lock(&world.payments).push(Payment {
+    world.payments.lock().unwrap().push(Payment {
         order: order.to_owned(),
         last_four: card[12..].to_owned(),
         country: call.input("country"),
@@ -776,7 +653,7 @@ fn pay(world: &World, call: &Call, order: &str) -> Reply {
         webhook,
     });
 
-    Reply::redirect(&call.input("return_url"))
+    Reply { status: 303, headers: vec![("location", call.input("return_url"))], body: Vec::new() }
 }
 
 /// Tell Workbench about the payment at its public address, as a payment provider would, and
@@ -823,57 +700,66 @@ const TOPICS: [&str; 8] = [
 pub const AUDIT_SIZE: usize = 40_000;
 
 fn help(world: &World, call: &Call) -> Reply {
-    let origin = call.header("origin").unwrap_or_default().to_owned();
+    let origin = call.headers.get("origin").cloned().unwrap_or_default();
     // Only Workbench's pages may read what the API answers...
-    let shared = |reply: Reply| reply.with("access-control-allow-origin", &origin).with("vary", "origin");
+    let shared = |mut reply: Reply| {
+        reply.headers.extend([("access-control-allow-origin", origin.clone()), ("vary", "origin".to_owned())]);
+        reply
+    };
 
     match (call.method.as_str(), call.path.as_str()) {
         ("GET", "/") => help_center(world, call),
         ("GET", "/widget") => widget(),
-        ("GET", "/api/status") => shared(Reply::json(&serde_json::json!([
+        ("GET", "/api/status") => shared(Reply { status: 200, headers: vec![("content-type", "application/json".to_owned())], body: serde_json::json!([
             { "name": "Projects", "state": "operational" },
             { "name": "Notifications", "state": "degraded" },
-        ]))),
-        ("GET", "/api/incidents" | "/api/roadmap") => Reply::json(&serde_json::json!([{ "title": "Slow exports" }])),
-        ("OPTIONS", "/api/notes/1") => shared(Reply::new(204, "text/plain", ""))
-            .with("access-control-allow-methods", "PUT")
-            .with("access-control-allow-headers", "content-type, x-workbench-version")
-            .with("access-control-max-age", "0"),
+        ]).to_string().into_bytes() }),
+        ("GET", "/api/incidents" | "/api/roadmap") => Reply { status: 200, headers: vec![("content-type", "application/json".to_owned())], body: serde_json::json!([{ "title": "Slow exports" }]).to_string().into_bytes() },
+        ("OPTIONS", "/api/notes/1") => shared(Reply {
+            status: 204,
+            headers: vec![
+                ("access-control-allow-methods", "PUT".to_owned()),
+                ("access-control-allow-headers", "content-type, x-workbench-version".to_owned()),
+                ("access-control-max-age", "0".to_owned()),
+            ],
+            body: Vec::new(),
+        }),
         ("PUT", "/api/notes/1") => {
             let note: serde_json::Value = serde_json::from_str(&call.body).unwrap_or_default();
-            lock(&world.notes).push(note["note"].as_str().unwrap_or_default().to_owned());
+            world.notes.lock().unwrap().push(note["note"].as_str().unwrap_or_default().to_owned());
 
-            shared(Reply::json(&note))
+            shared(Reply { status: 200, headers: vec![("content-type", "application/json".to_owned())], body: note.to_string().into_bytes() })
         }
-        ("GET", "/api/visitor") => shared(Reply::json(&serde_json::json!({ "id": call.cookie(HELP_COOKIE) })))
-            .with("access-control-allow-credentials", "true"),
+        ("GET", "/api/visitor") => shared(Reply { status: 200, headers: vec![("content-type", "application/json".to_owned()), ("access-control-allow-credentials", "true".to_owned())], body: serde_json::json!({ "id": call.cookie(HELP_COOKIE) }).to_string().into_bytes() }),
         ("GET", path) if path.starts_with("/api/uptime/") => {
             let month = path.trim_start_matches("/api/uptime/");
             // The longest months answer last...
             thread::sleep(Duration::from_millis(150 * month.len() as u64));
 
-            shared(Reply::json(&serde_json::json!({ "month": month, "percent": 99.9 })))
+            shared(Reply { status: 200, headers: vec![("content-type", "application/json".to_owned())], body: serde_json::json!({ "month": month, "percent": 99.9 }).to_string().into_bytes() })
         }
         ("GET", "/api/audit") => {
             let entries: Vec<_> = (1..=AUDIT_SIZE)
                 .map(|number| serde_json::json!({ "id": number, "actor": "employee@acme.test", "action": format!("project.updated.{number}") }))
                 .collect();
 
-            shared(Reply::json(&entries.into()))
+            shared(Reply { status: 200, headers: vec![("content-type", "application/json".to_owned())], body: serde_json::Value::from(entries).to_string().into_bytes() })
         }
-        _ => not_found(),
+        _ => Reply { status: 404, ..Reply::page("Not found", "<h1>Not found</h1>") },
     }
 }
 
 /// Acme Help's own site, which remembers its visitors with a cookie.
 fn help_center(world: &World, call: &Call) -> Reply {
-    let visitor = call.cookie(HELP_COOKIE).unwrap_or_else(|| world.next("visitor"));
+    let visitor = call.cookie(HELP_COOKIE).unwrap_or_else(|| format!("visitor-{}", world.counter.fetch_add(1, Ordering::Relaxed) + 1));
 
-    Reply::page(
+    let mut reply = Reply::page(
         "Acme Help Center",
         &format!("<h1>Acme Help Center</h1><p id=visitor>You're {visitor}.</p><a href='http://localhost/status'>Back to Workbench</a>"),
-    )
-    .with("set-cookie", &format!("{HELP_COOKIE}={visitor}; Path=/; SameSite=Lax"))
+    );
+    reply.headers.push(("set-cookie", format!("{HELP_COOKIE}={visitor}; Path=/; SameSite=Lax")));
+
+    reply
 }
 
 /// The widget that Workbench frames. It shows three topics until the page around it asks for all.

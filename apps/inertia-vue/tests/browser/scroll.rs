@@ -65,7 +65,7 @@ async fn forward_after_back_starts_the_entry_at_the_top(app: Application) {
 
 #[laravel::test]
 async fn starring_keeps_the_scroll(app: Application) {
-    let journal = journal(&app);
+    let journal = app.swap(Journal::default());
     app.visit("/")
         .execute("window.marker = 'kept'")
         .execute("window.scrollTo(0, 900)")
@@ -83,7 +83,7 @@ async fn starring_keeps_the_scroll(app: Application) {
 
 #[laravel::test]
 async fn starring_twice_unstars(app: Application) {
-    let journal = journal(&app);
+    let journal = app.swap(Journal::default());
     app.visit("/")
         .click("#entry-1 .star")
         .assert_aria_attribute("#entry-1 .star", "pressed", "true")
@@ -254,7 +254,7 @@ async fn stats_wait_until_they_scroll_into_view(app: Application) {
 
 #[laravel::test]
 async fn stats_count_the_stars(app: Application) {
-    let journal = journal(&app);
+    let journal = app.swap(Journal::default());
     journal.state().starred = vec![1, 2, 3];
     app.visit("/")
         .execute("document.getElementById('stats-loading').scrollIntoView()")

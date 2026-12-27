@@ -5,17 +5,13 @@ use std::time::Instant;
 
 use crate::support::*;
 
-fn lines(csv: &str) -> Vec<&str> {
-    csv.lines().collect()
-}
-
 #[laravel::test]
 async fn the_export_has_every_order_and_column(app: Application) {
     app::seed(37).await.expect("the orders should be seeded");
     let page = app.visit("/orders").await;
     let (disposition, csv): (String, String) = page.script(&download_script("#download")).await;
     assert_eq!(disposition, "attachment; filename=\"orders.csv\"", "the export should download as orders.csv");
-    let lines = lines(&csv);
+    let lines = csv.lines().collect::<Vec<_>>();
 
     assert_eq!(lines.len(), 38);
     assert_eq!(lines[0], "Order,Customer,Email,Status,Total,Placed");
@@ -33,7 +29,7 @@ async fn the_export_follows_the_sort(app: Application) {
     let (disposition, csv): (String, String) = page.script(&download_script("#download")).await;
     assert_eq!(disposition, "attachment; filename=\"orders.csv\"", "the export should download as orders.csv");
 
-    assert!(lines(&csv)[1].starts_with("A-1025,"), "{csv}");
+    assert!(csv.lines().collect::<Vec<_>>()[1].starts_with("A-1025,"), "{csv}");
 }
 
 #[laravel::test]
@@ -47,7 +43,7 @@ async fn the_export_follows_the_filters(app: Application) {
     let (disposition, csv): (String, String) = page.script(&download_script("#download")).await;
     assert_eq!(disposition, "attachment; filename=\"orders.csv\"", "the export should download as orders.csv");
 
-    assert_eq!(lines(&csv), ["Order,Customer,Email,Status,Total,Placed", "A-1012,Ada Lovelace,ada@example.com,pending,455.28,2026-10-21", "A-1024,Ada Lovelace,ada@example.com,pending,405.56,2026-10-13", "A-1036,Ada Lovelace,ada@example.com,pending,355.84,2026-10-05"]);
+    assert_eq!(csv.lines().collect::<Vec<_>>(), ["Order,Customer,Email,Status,Total,Placed", "A-1012,Ada Lovelace,ada@example.com,pending,455.28,2026-10-21", "A-1024,Ada Lovelace,ada@example.com,pending,405.56,2026-10-13", "A-1036,Ada Lovelace,ada@example.com,pending,355.84,2026-10-05"]);
 }
 
 #[laravel::test]
@@ -61,8 +57,8 @@ async fn the_export_drops_hidden_columns(app: Application) {
     let (disposition, csv): (String, String) = page.script(&download_script("#download")).await;
     assert_eq!(disposition, "attachment; filename=\"orders.csv\"", "the export should download as orders.csv");
 
-    assert_eq!(lines(&csv)[0], "Order,Customer,Status,Total");
-    assert_eq!(lines(&csv)[1], "A-1001,Donald Knuth,paid,84.19");
+    assert_eq!(csv.lines().collect::<Vec<_>>()[0], "Order,Customer,Status,Total");
+    assert_eq!(csv.lines().collect::<Vec<_>>()[1], "A-1001,Donald Knuth,paid,84.19");
 }
 
 #[laravel::test]
@@ -82,15 +78,15 @@ async fn the_link_names_the_columns_only_when_some_are_hidden(app: Application) 
 async fn exporting_the_selection(app: Application) {
     app::seed(37).await.expect("the orders should be seeded");
     let page = app.visit("/orders")
-        .check(&select_box("A-1002"))
-        .check(&select_box("A-1005"))
+        .check("[data-test=row-A-1002] .row-select")
+        .check("[data-test=row-A-1005] .row-select")
         .await;
     let (disposition, csv): (String, String) = page.script(&download_script("#export-selected")).await;
     assert_eq!(disposition, "attachment; filename=\"orders.csv\"", "the export should download as orders.csv");
 
-    assert_eq!(lines(&csv).len(), 3);
-    assert!(lines(&csv)[1].starts_with("A-1002,Radia Perlman"), "{csv}");
-    assert!(lines(&csv)[2].starts_with("A-1005,Grace Hopper"), "{csv}");
+    assert_eq!(csv.lines().collect::<Vec<_>>().len(), 3);
+    assert!(csv.lines().collect::<Vec<_>>()[1].starts_with("A-1002,Radia Perlman"), "{csv}");
+    assert!(csv.lines().collect::<Vec<_>>()[2].starts_with("A-1005,Grace Hopper"), "{csv}");
 }
 
 #[laravel::test]
@@ -105,7 +101,7 @@ async fn an_edited_name_with_a_comma_is_quoted(app: Application) {
     let (disposition, csv): (String, String) = page.script(&download_script("#download")).await;
     assert_eq!(disposition, "attachment; filename=\"orders.csv\"", "the export should download as orders.csv");
 
-    assert_eq!(lines(&csv)[1], "A-1001,\"Knuth, \"\"Don\"\"\",donald@example.com,paid,84.19,2026-11-12");
+    assert_eq!(csv.lines().collect::<Vec<_>>()[1], "A-1001,\"Knuth, \"\"Don\"\"\",donald@example.com,paid,84.19,2026-11-12");
 }
 
 #[laravel::test]
@@ -161,10 +157,10 @@ async fn downloading_the_page_saves_its_rows_as_shown(app: Application) {
     let (name, csv): (String, String) = page.script(DOWNLOAD_PAGE).await;
 
     assert_eq!(name, "orders-page-1.csv");
-    assert_eq!(lines(&csv).len(), 11, "{csv}");
-    assert_eq!(lines(&csv)[0], "Order,Customer,Email,Status,Total,Placed");
+    assert_eq!(csv.lines().collect::<Vec<_>>().len(), 11, "{csv}");
+    assert_eq!(csv.lines().collect::<Vec<_>>()[0], "Order,Customer,Email,Status,Total,Placed");
     assert_eq!(
-        lines(&csv)[1],
+        csv.lines().collect::<Vec<_>>()[1],
         "A-1001,Donald Knuth,donald@example.com,paid,$84.19,2026-11-12"
     );
 }
@@ -179,7 +175,7 @@ async fn downloading_the_second_page_names_it(app: Application) {
     let (name, csv): (String, String) = page.script(DOWNLOAD_PAGE).await;
 
     assert_eq!(name, "orders-page-2.csv");
-    assert!(lines(&csv)[1].starts_with("A-1011,"), "{csv}");
+    assert!(csv.lines().collect::<Vec<_>>()[1].starts_with("A-1011,"), "{csv}");
 }
 
 #[laravel::test]
@@ -192,9 +188,9 @@ async fn the_page_download_keeps_hidden_columns_out_and_status_edits_in(app: App
         .await;
     let (_, csv): (String, String) = page.script(DOWNLOAD_PAGE).await;
 
-    assert_eq!(lines(&csv)[0], "Order,Customer,Status,Total,Placed");
+    assert_eq!(csv.lines().collect::<Vec<_>>()[0], "Order,Customer,Status,Total,Placed");
     assert_eq!(
-        lines(&csv)[1],
+        csv.lines().collect::<Vec<_>>()[1],
         "A-1001,Donald Knuth,shipped,$84.19,2026-11-12"
     );
 }
@@ -211,7 +207,7 @@ async fn a_page_download_quotes_a_name_with_a_comma(app: Application) {
     let (_, csv): (String, String) = page.script(DOWNLOAD_PAGE).await;
 
     assert_eq!(
-        lines(&csv)[1],
+        csv.lines().collect::<Vec<_>>()[1],
         "A-1001,\"Knuth, \"\"Don\"\"\",donald@example.com,paid,$84.19,2026-11-12"
     );
 }

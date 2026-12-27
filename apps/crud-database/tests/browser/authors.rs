@@ -8,7 +8,7 @@ async fn no_authors_yet(app: Application) {
 #[laravel::test]
 async fn authors_show_their_book_counts(app: Application) {
     catalogue().await;
-    author("Unpublished").await;
+    create!(Author { name: "Unpublished" }).await.expect("the author should be created");
 
     app.visit("/authors")
         .assert_count("#authors li", 4)
@@ -37,7 +37,7 @@ cases!(adds_author {
 });
 
 async fn author_is_rejected(app: Application, name: &str, message: &str) {
-    author("Taken Name").await;
+    create!(Author { name: "Taken Name" }).await.expect("the author should be created");
 
     app.visit("/authors")
         .fill("name", name)

@@ -4,7 +4,7 @@ use crate::support::*;
 
 #[laravel::test]
 async fn seats_are_reserved_and_taken_for_the_next_visitor(app: Application) {
-    let reservations = reservations(&app);
+    let reservations = app.swap(Reservations::default());
 
     app.visit("/")
         .assert_button_disabled("Reserve seats")
@@ -39,13 +39,13 @@ async fn seats_are_reserved_and_taken_for_the_next_visitor(app: Application) {
         .press("Best available")
         .assert_see_in("#total", "£110")
         .await;
-    assert_eq!(chosen(&next).await, ["B4", "B5"]);
+    assert_eq!(next.script::<Vec<String>>("seatMap.chosen").await, ["B4", "B5"]);
 }
 
 /// Two visitors have the chart open, and both want the first seat of the first row.
 #[laravel::test]
 async fn a_seat_that_someone_took_meanwhile_is_refused(app: Application) {
-    let reservations = reservations(&app);
+    let reservations = app.swap(Reservations::default());
     let slow = app.visit("/").click("#seat-A1").click("#seat-A2").fill("Name", "Grace").fill("Email", "grace@example.com").await;
 
     app.visit("/")
@@ -84,7 +84,7 @@ async fn the_basket_empties_one_seat_at_a_time_or_at_once(app: Application) {
         .assert_see_in("#total", "£100")
         .assert_aria_attribute("#seat-W1", "pressed", "false")
         .await;
-    assert_eq!(chosen(&page).await, ["A1", "D2"]);
+    assert_eq!(page.script::<Vec<String>>("seatMap.chosen").await, ["A1", "D2"]);
 
     page.click("#clear").assert_see_in("#count", "No seats").assert_see_in("#total", "£0").assert_button_disabled("Reserve seats").assert_value("seats", "").await;
 }

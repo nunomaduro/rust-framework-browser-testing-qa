@@ -2,10 +2,6 @@ pub use app::models::{Author, Book, Genre};
 pub use laravel::model::create;
 pub use laravel::testing::prelude::*;
 
-pub async fn author(name: &str) -> Author {
-    create!(Author { name }).await.expect("the author should be created")
-}
-
 pub async fn book(author: &Author, title: &str, genre: Genre, year: i64, pages: i64) -> Book {
     create!(Book {
         author_id: author.id,
@@ -20,9 +16,9 @@ pub async fn book(author: &Author, title: &str, genre: Genre, year: i64, pages: 
 
 /// Six books by three authors, with distinct years and page counts.
 pub async fn catalogue() -> Vec<Book> {
-    let christie = author("Agatha Christie").await;
-    let sagan = author("Carl Sagan").await;
-    let woolf = author("Virginia Woolf").await;
+    let christie = create!(Author { name: "Agatha Christie" }).await.expect("the author should be created");
+    let sagan = create!(Author { name: "Carl Sagan" }).await.expect("the author should be created");
+    let woolf = create!(Author { name: "Virginia Woolf" }).await.expect("the author should be created");
 
     vec![
         book(&christie, "Murder on the Orient Express", Genre::Mystery, 1934, 256).await,
@@ -36,7 +32,7 @@ pub async fn catalogue() -> Vec<Book> {
 
 /// `count` books titled `Book 01`, `Book 02`, and so on, by one author.
 pub async fn numbered(count: usize) -> Vec<Book> {
-    let writer = author("Prolific Writer").await;
+    let writer = create!(Author { name: "Prolific Writer" }).await.expect("the author should be created");
     let mut books = Vec::new();
     for n in 1..=count {
         books.push(book(&writer, &format!("Book {n:02}"), Genre::Fiction, 1900 + n as i64, 100 + n as i64).await);

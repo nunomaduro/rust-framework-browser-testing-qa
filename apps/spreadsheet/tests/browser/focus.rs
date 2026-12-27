@@ -4,7 +4,7 @@ use crate::support::*;
 
 #[laravel::test]
 async fn the_active_cell_is_the_grids_only_tab_stop(app: Application) {
-    ledger(&app);
+    app.swap(Ledger::default());
 
     app.visit("/")
         .assert_count("#grid td[tabindex='0']", 1)
@@ -32,7 +32,7 @@ async fn the_active_cell_is_the_grids_only_tab_stop(app: Application) {
 /// Tab moves along the row. At the row's end the grid lets the key go, and the browser moves to the next field.
 #[laravel::test]
 async fn tab_moves_along_the_row_and_leaves_the_grid_at_its_end(app: Application) {
-    ledger(&app);
+    app.swap(Ledger::default());
 
     app.visit("/")
         .keys("C3", ["Tab", "Tab"])
@@ -59,7 +59,7 @@ async fn tab_moves_along_the_row_and_leaves_the_grid_at_its_end(app: Application
 /// The same step presses keys wherever the focus is, and from the top of the page.
 #[laravel::test]
 async fn keys_on_the_focused_element_and_from_the_top_of_the_page(app: Application) {
-    ledger(&app);
+    app.swap(Ledger::default());
 
     app.visit("/")
         .keys(":is(body)", "Tab")
@@ -70,7 +70,7 @@ async fn keys_on_the_focused_element_and_from_the_top_of_the_page(app: Applicati
         .assert_count("#grid tbody tr", 9)
         .assert_focused("A9")
         .keys(":focus", ["x", "Tab"])
-        .assert_script(&cell("A9"), "x")
+        .assert_script("document.getElementById('A9').textContent", "x")
         .assert_focused("B9")
         .await;
 }
@@ -79,7 +79,7 @@ async fn keys_on_the_focused_element_and_from_the_top_of_the_page(app: Applicati
 #[laravel::test]
 #[should_panic(expected = "the element matching `@row-5` isn't visible and focused")]
 async fn keys_on_an_element_that_cant_take_the_focus_fail(app: Application) {
-    ledger(&app);
+    app.swap(Ledger::default());
 
     app.visit("/")
         .click("B2")
@@ -89,7 +89,7 @@ async fn keys_on_an_element_that_cant_take_the_focus_fail(app: Application) {
 
 #[laravel::test]
 async fn the_focus_returns_to_the_cell_after_a_dialog(app: Application) {
-    ledger(&app);
+    app.swap(Ledger::default());
 
     app.visit("/")
         .click("B4")
@@ -105,7 +105,7 @@ async fn the_focus_returns_to_the_cell_after_a_dialog(app: Application) {
         .keys(":focus", "Control+-")
         .accept_dialog()
         .assert_focused("B4")
-        .assert_script(&cell("B4"), "140")
+        .assert_script("document.getElementById('B4').textContent", "140")
         // The note left with its row.
         .assert_count("#grid td.noted", 0)
         .await;
@@ -113,7 +113,7 @@ async fn the_focus_returns_to_the_cell_after_a_dialog(app: Application) {
 
 #[laravel::test]
 async fn the_focus_returns_to_the_grid_when_the_editor_closes(app: Application) {
-    ledger(&app);
+    app.swap(Ledger::default());
 
     app.visit("/")
         .keys("C3", "F2")
@@ -135,6 +135,6 @@ async fn the_focus_returns_to_the_grid_when_the_editor_closes(app: Application) 
         .click("Monthly limit")
         .assert_missing("#editor")
         .assert_focused("Monthly limit")
-        .assert_script(&cell("C3"), "2,951")
+        .assert_script("document.getElementById('C3').textContent", "2,951")
         .await;
 }

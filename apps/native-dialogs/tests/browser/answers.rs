@@ -5,11 +5,11 @@ use crate::support::*;
 
 #[laravel::test]
 async fn a_confirm_takes_cancel_and_then_ok(app: Application) {
-    let drive = drive(&app);
+    let drive = app.swap(Drive::default());
 
     let page = app
         .visit("/")
-        .right_click(&row(PHOTO))
+        .right_click(&format!("[data-test=file-{PHOTO}]"))
         .assert_dialog_opened("Move “Team photo.jpg” to the trash?")
         .dismiss_dialog()
         .assert_see_in("#files", "Team photo.jpg")
@@ -17,7 +17,7 @@ async fn a_confirm_takes_cancel_and_then_ok(app: Application) {
         .await;
     assert!(drive.names(true).is_empty());
 
-    page.right_click(&row(PHOTO))
+    page.right_click(&format!("[data-test=file-{PHOTO}]"))
         .accept_dialog()
         .assert_see_in("#toast", "Moved “Team photo.jpg” to the trash.")
         .assert_dont_see_in("#files", "Team photo.jpg")
@@ -27,7 +27,7 @@ async fn a_confirm_takes_cancel_and_then_ok(app: Application) {
 
 #[laravel::test]
 async fn accepting_a_prompt_returns_its_default_text(app: Application) {
-    let drive = drive(&app);
+    let drive = app.swap(Drive::default());
 
     let page = app
         .visit("/")
@@ -46,7 +46,7 @@ async fn accepting_a_prompt_returns_its_default_text(app: Application) {
 
 #[laravel::test]
 async fn an_empty_answer_isnt_a_dismissal(app: Application) {
-    let drive = drive(&app);
+    let drive = app.swap(Drive::default());
 
     // Cancel returns `null`, which asks for nothing. OK on an empty field returns `""`, which the server refuses.
     app.visit("/")
@@ -69,7 +69,7 @@ async fn an_empty_answer_isnt_a_dismissal(app: Application) {
 
 /// Name a new folder `answer`, and check the name that reached the server and the one the row offers to rename.
 async fn a_folder_is_named(app: Application, answer: &str) {
-    let drive = drive(&app);
+    let drive = app.swap(Drive::default());
 
     let page = app.visit("/").press("New folder").accept_prompt(answer).assert_see_in("#toast", "Created").await;
     assert_eq!(drive.names(false).last().map(String::as_str), Some(answer));
@@ -80,7 +80,7 @@ async fn a_folder_is_named(app: Application, answer: &str) {
         .accept_dialog()
         .assert_see_in("#toast", "The name is the same.")
         .await;
-    assert_eq!(page.attribute(&row(7), "data-name").await.as_deref(), Some(answer));
+    assert_eq!(page.attribute("[data-test=file-7]", "data-name").await.as_deref(), Some(answer));
 }
 
 cases!(a_folder_is_named {
@@ -93,7 +93,7 @@ cases!(a_folder_is_named {
 #[laravel::test]
 #[should_panic(expected = "`accept_prompt(\"Photos\")` failed: expected a prompt to type in, but the open dialog is a confirm")]
 async fn accept_prompt_fails_on_a_confirm(app: Application) {
-    app.visit("/").right_click(&row(PHOTO)).accept_prompt("Photos").await;
+    app.visit("/").right_click(&format!("[data-test=file-{PHOTO}]")).accept_prompt("Photos").await;
 }
 
 #[laravel::test]
@@ -107,5 +107,5 @@ async fn answering_a_dialog_twice_fails(app: Application) {
     expected = "expected a dialog that says `Move “Team photo.jpg” to the trash`, but the open confirm dialog says `Move “Team photo.jpg” to the trash?`"
 )]
 async fn assert_dialog_opened_compares_the_whole_message(app: Application) {
-    app.visit("/").right_click(&row(PHOTO)).assert_dialog_opened("Move “Team photo.jpg” to the trash").await;
+    app.visit("/").right_click(&format!("[data-test=file-{PHOTO}]")).assert_dialog_opened("Move “Team photo.jpg” to the trash").await;
 }

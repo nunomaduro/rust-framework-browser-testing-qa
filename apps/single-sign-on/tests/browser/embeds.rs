@@ -7,12 +7,12 @@ use crate::support::*;
 
 #[laravel::test]
 async fn the_help_widget_sizes_its_frame_from_another_origin(app: Application) {
-    let outside = outside(&app);
+    let outside = outside_at(&app, "127.0.0.1");
 
     let page = app.visit("/").await;
-    sign_in(&page, ADA)
+    sign_in_at_acme(page.click("@sign-in"), ADA).press("Allow").assert_path_is("/dashboard")
         .assert_see_in("#help-state", "Help is ready with 3 topics.")
-        .assert_attribute("#help", "src", &outside.help_url("/widget"))
+        .assert_attribute("#help", "src", &format!("http://127.0.0.1:{}/widget", outside.help))
         .assert_script("document.getElementById('help').contentDocument", ())
         .await;
     let short: u32 =
@@ -29,7 +29,7 @@ async fn the_help_widget_sizes_its_frame_from_another_origin(app: Application) {
 
 #[laravel::test]
 async fn a_script_reads_what_the_api_shares(app: Application) {
-    let outside = outside(&app);
+    let outside = outside_at(&app, "127.0.0.1");
 
     app.visit("/status")
         .press("Check the services")
@@ -38,14 +38,14 @@ async fn a_script_reads_what_the_api_shares(app: Application) {
         .assert_no_javascript_errors()
         .await;
 
-    let asked = &outside.calls(Party::Help, "/api/status")[0];
-    assert_eq!(asked.header("origin"), Some("http://localhost"));
-    assert_eq!(asked.header("cookie"), None);
+    let asked = outside.world.calls.lock().unwrap().iter().find(|call| call.party == Party::Help && call.path == "/api/status").cloned().unwrap();
+    assert_eq!(asked.headers["origin"], "http://localhost");
+    assert_eq!(asked.headers.get("cookie"), None);
 }
 
 #[laravel::test]
 async fn a_script_that_handles_a_blocked_answer_leaves_no_javascript_error(app: Application) {
-    let outside = outside(&app);
+    let outside = outside_at(&app, "127.0.0.1");
 
     app.visit("/status")
         .press("Load the incident log")
@@ -54,14 +54,14 @@ async fn a_script_that_handles_a_blocked_answer_leaves_no_javascript_error(app: 
         .await;
 
     // The server answered. The browser kept the answer from the page...
-    assert_eq!(outside.methods(Party::Help, "/api/incidents"), ["GET"]);
+    assert_eq!(outside.world.calls.lock().unwrap().iter().filter(|call| call.party == Party::Help && call.path == "/api/incidents").map(|call| call.method.as_str()).collect::<Vec<_>>(), ["GET"]);
 }
 
 /// The browser writes "Access to fetch at ... has been blocked by CORS policy" to its console.
 #[laravel::test]
 #[should_panic(expected = "blocked by CORS policy")]
 async fn a_blocked_answer_is_in_the_console(app: Application) {
-    let _outside = outside(&app);
+    let _outside = outside_at(&app, "127.0.0.1");
 
     app.visit("/status")
         .press("Load the incident log")
@@ -73,7 +73,7 @@ async fn a_blocked_answer_is_in_the_console(app: Application) {
 #[laravel::test]
 #[should_panic(expected = "expected no JavaScript errors, but found 1:\n  - TypeError: Failed to fetch")]
 async fn a_script_that_ignores_a_blocked_answer_fails_the_check_for_javascript_errors(app: Application) {
-    let _outside = outside(&app);
+    let _outside = outside_at(&app, "127.0.0.1");
 
     app.visit("/status")
         .press("Load the roadmap")
@@ -85,7 +85,7 @@ async fn a_script_that_ignores_a_blocked_answer_fails_the_check_for_javascript_e
 
 #[laravel::test]
 async fn a_script_asks_before_it_sends_json_to_the_api(app: Application) {
-    let outside = outside(&app);
+    let outside = outside_at(&app, "127.0.0.1");
 
     app.visit("/status")
         .fill("Note for support", "The export takes a minute")
@@ -94,12 +94,12 @@ async fn a_script_asks_before_it_sends_json_to_the_api(app: Application) {
         .assert_no_javascript_errors()
         .await;
 
-    assert_eq!(outside.methods(Party::Help, "/api/notes/1"), ["OPTIONS", "PUT"]);
-    assert_eq!(outside.notes(), ["The export takes a minute"]);
-    let calls = outside.calls(Party::Help, "/api/notes/1");
-    assert_eq!(calls[0].header("access-control-request-method"), Some("PUT"));
-    assert_eq!(calls[0].header("access-control-request-headers"), Some("content-type,x-workbench-version"));
-    assert_eq!(calls[1].header("x-workbench-version"), Some("7"));
+    assert_eq!(outside.world.calls.lock().unwrap().iter().filter(|call| call.party == Party::Help && call.path == "/api/notes/1").map(|call| call.method.as_str()).collect::<Vec<_>>(), ["OPTIONS", "PUT"]);
+    assert_eq!(*outside.world.notes.lock().unwrap(), ["The export takes a minute"]);
+    let calls = outside.world.calls.lock().unwrap().iter().filter(|call| call.party == Party::Help && call.path == "/api/notes/1").cloned().collect::<Vec<_>>();
+    assert_eq!(calls[0].headers["access-control-request-method"], "PUT");
+    assert_eq!(calls[0].headers["access-control-request-headers"], "content-type,x-workbench-version");
+    assert_eq!(calls[1].headers["x-workbench-version"], "7");
 }
 
 /// Acme Help's cookie is `SameSite=Lax`, so a script's request carries it only from the same site.
@@ -111,7 +111,7 @@ async fn the_help_centers_visitor(app: Application, host: &str, shown: &str) {
         .press("Show my help center visitor")
         .assert_see_in("#visitor", "No visitor yet.")
         .click("Open the help center")
-        .assert_url_is(&outside.help_url(""))
+        .assert_url_is(&format!("http://{host}:{}", outside.help))
         .assert_see_in("#visitor", "You're visitor-1.")
         .click("Back to Workbench")
         .assert_url_is("http://localhost/status")
@@ -135,7 +135,7 @@ cases!(the_help_centers_visitor {
 
 #[laravel::test]
 async fn the_network_is_idle_after_the_last_answer_from_another_origin(app: Application) {
-    let outside = outside(&app);
+    let outside = outside_at(&app, "127.0.0.1");
 
     let page = app.visit("/status").await;
     let started = Instant::now();
@@ -144,12 +144,12 @@ async fn the_network_is_idle_after_the_last_answer_from_another_origin(app: Appl
     // The answers took 750, 1050, and 1200 milliseconds, and nothing waited for them but the network...
     assert_eq!(page.text("#history").await, "March: 99.9%January: 99.9%February: 99.9%");
     assert!(started.elapsed() >= Duration::from_millis(1200));
-    assert_eq!(outside.calls(Party::Help, "/api/uptime/February").len(), 1);
+    assert_eq!(outside.world.calls.lock().unwrap().iter().filter(|call| call.party == Party::Help && call.path == "/api/uptime/February").count(), 1);
 }
 
 #[laravel::test]
 async fn a_script_reads_megabytes_from_another_origin(app: Application) {
-    let _outside = outside(&app);
+    let _outside = outside_at(&app, "127.0.0.1");
 
     app.visit("/status")
         .press("Export the audit log")
